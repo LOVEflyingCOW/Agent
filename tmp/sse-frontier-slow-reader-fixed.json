@@ -1,0 +1,673 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "startedAt": "2026-12-08T17:46:13.675Z",
+  "completedAt": "2026-12-08T17:46:36.597Z",
+  "profile": "frontier",
+  "configuration": {
+    "workloadMode": "solo",
+    "levels": [
+      1
+    ],
+    "warmupStreams": 2,
+    "tokenCount": 8,
+    "tokenIntervalMs": 20,
+    "entryIntervalMs": 0,
+    "cooldownMs": 2000,
+    "healthIntervalMs": 100,
+    "requestTimeoutMs": 120000,
+    "maxFirstTokenP99Ms": 30000,
+    "maxTokenIntervalP99Ms": 500,
+    "maxEventIntervalP99Ms": 1000,
+    "maxHealthP99Ms": 2000,
+    "maxAggregateRssMiB": 9000,
+    "maxProcessCount": 128,
+    "maxHandles": 400000,
+    "minAvailableMemoryMiB": 512,
+    "cancellationWaves": 1,
+    "cancellationsPerWave": 1,
+    "abruptDisconnects": 1,
+    "cancellationSpecialistDelayMs": 1500,
+    "slowReaderPauseMs": 1000,
+    "slowReaderTokenCount": 32,
+    "slowReaderTokenIntervalMs": 20,
+    "slowReaderChunkBytes": 8192,
+    "slowReaderPauseAfterTokens": 1,
+    "slowReaderMaxBufferedBytes": 16384,
+    "streamOnlyResponseDelayMs": 200,
+    "stopOnDegradation": true
+  },
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32 10.0.26300",
+    "arch": "x64",
+    "cpuModel": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+    "logicalCpuCount": 16,
+    "totalMemoryGiB": 15.2,
+    "transport": "loopback 127.0.0.1, HTTP/1.1"
+  },
+  "provider": {
+    "baseUrl": "http://127.0.0.1:61439",
+    "endpoint": "http://127.0.0.1:61439/v1/chat/completions",
+    "workloadMode": "solo",
+    "tokenCount": 8,
+    "tokenIntervalMs": 20,
+    "streamOnlyResponseDelayMs": 200,
+    "finalState": {
+      "requests": 9,
+      "streamingRequests": 4,
+      "streamEvents": 53,
+      "roleCounts": {
+        "unknown": 3,
+        "researcher": 3,
+        "coder": 1,
+        "reviewer": 1,
+        "synthesizer": 1
+      },
+      "firstChunkMs": {
+        "samples": 4,
+        "p50": 0.4,
+        "p95": 1.2,
+        "p99": 1.2,
+        "max": 1.2,
+        "mean": 0.5
+      }
+    }
+  },
+  "levels": [
+    {
+      "concurrency": 1,
+      "launchedStreams": 1,
+      "stagedEntryMs": 0.4,
+      "elapsedMs": 199.7,
+      "completed": 1,
+      "failed": 0,
+      "successRate": 100,
+      "streamThroughputPerSecond": 5.01,
+      "aggregateEventRate": 90.1,
+      "aggregateTokenRate": 40.1,
+      "eventCount": 18,
+      "tokenCount": 8,
+      "observedWorkerCount": 0,
+      "survivingWorkerCount": 0,
+      "survivingWorkerPids": [],
+      "providerFirstChunkMs": {
+        "samples": 1,
+        "p50": 0.4,
+        "p95": 0.4,
+        "p99": 0.4,
+        "max": 0.4,
+        "mean": 0.4
+      },
+      "workloadMode": "solo",
+      "harness": {
+        "eventLoopDelayMs": {
+          "p50": 14.16,
+          "p95": 16.1,
+          "p99": 16.13,
+          "max": 16.13
+        },
+        "eventLoopUtilization": {
+          "active": 805.4,
+          "idle": 19176.34,
+          "utilization": 4.03
+        },
+        "cpuCorePercent": 0,
+        "rssMiB": 57.4
+      },
+      "firstEventMs": {
+        "samples": 1,
+        "p50": 4.1,
+        "p95": 4.1,
+        "p99": 4.1,
+        "max": 4.1,
+        "mean": 4.1
+      },
+      "firstTokenMs": {
+        "samples": 1,
+        "p50": 17,
+        "p95": 17,
+        "p99": 17,
+        "max": 17,
+        "mean": 17
+      },
+      "streamDurationMs": {
+        "samples": 1,
+        "p50": 199.6,
+        "p95": 199.6,
+        "p99": 199.6,
+        "max": 199.6,
+        "mean": 199.6
+      },
+      "tokenIntervalMs": {
+        "samples": 7,
+        "p50": 23.4,
+        "p95": 32,
+        "p99": 32,
+        "max": 32,
+        "mean": 26.1
+      },
+      "allEventIntervalMs": {
+        "samples": 17,
+        "p50": 0,
+        "p95": 32,
+        "p99": 32,
+        "max": 32,
+        "mean": 11.5
+      },
+      "healthMs": {
+        "samples": 29,
+        "errors": 0,
+        "p50": 7.1,
+        "p95": 17.9,
+        "p99": 18.1,
+        "max": 18.1,
+        "mean": 9.5,
+        "errorSamples": []
+      },
+      "process": {
+        "samples": 2,
+        "peakProcessCount": 2,
+        "peakWorkerProcessCount": 1,
+        "meanProcessCount": 2,
+        "peakAggregateRssMiB": 80.7,
+        "endAggregateRssMiB": 80.7,
+        "peakHandles": 341,
+        "endHandles": 341,
+        "peakThreads": 19,
+        "aggregateCorePercent": 0,
+        "aggregateCpuPercent": 0,
+        "minAvailableMemoryMiB": 1807.6
+      },
+      "resourceAbort": null,
+      "failures": [],
+      "runIds": [
+        "05702469-d76c-4cb5-a5a8-7c585a34d646"
+      ],
+      "degradation": {
+        "degraded": false,
+        "reasons": []
+      }
+    }
+  ],
+  "warmup": {
+    "streams": 2,
+    "elapsedMs": 248.7,
+    "failures": 0
+  },
+  "cancellationWaves": {
+    "mode": "parallel-durable-dag",
+    "waves": [
+      {
+        "wave": 1,
+        "probes": 1,
+        "passedProbes": 1,
+        "activeWorkerCounts": [
+          2
+        ],
+        "workerExitMs": {
+          "samples": 1,
+          "p50": 9.9,
+          "p95": 9.9,
+          "p99": 9.9,
+          "max": 9.9,
+          "mean": 9.9
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 1,
+            "index": 0,
+            "runId": "426d0504-e797-4301-9f65-b605ce3b3050",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 6.6,
+            "workerExitMs": 9.9,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 35.11779999999999,
+              "firstTokenMs": null,
+              "endMs": 1777.3301000000001,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 17,
+                "task": 13,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "426d0504-e797-4301-9f65-b605ce3b3050",
+              "synthesizerPid": null,
+              "workerPids": [
+                308924,
+                312868,
+                308760
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 308924,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 308924,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 312868,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 312868,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 308760,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "501972ee-2351-4b46-9b8c-972b6e4a5ae2"
+                },
+                "atMs": 1777.3
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      }
+    ],
+    "totalProbes": 1,
+    "passedProbes": 1,
+    "allPassed": true,
+    "activeWorkerCount": {
+      "samples": 1,
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "max": 2,
+      "mean": 2
+    },
+    "workerExitMs": {
+      "samples": 1,
+      "p50": 9.9,
+      "p95": 9.9,
+      "p99": 9.9,
+      "max": 9.9,
+      "mean": 9.9
+    }
+  },
+  "abruptDisconnect": {
+    "mode": "parallel-durable-dag",
+    "waves": [
+      {
+        "wave": 1,
+        "probes": 1,
+        "passedProbes": 1,
+        "activeWorkerCounts": [
+          2
+        ],
+        "workerExitMs": {
+          "samples": 1,
+          "p50": 36.1,
+          "p95": 36.1,
+          "p99": 36.1,
+          "max": 36.1,
+          "mean": 36.1
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 1,
+            "index": 0,
+            "runId": "3e41a7d8-1cd7-4141-aeca-1401afb7ab53",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 36.1,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1730.2024999999994,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "3e41a7d8-1cd7-4141-aeca-1401afb7ab53",
+              "synthesizerPid": null,
+              "workerPids": [
+                313616,
+                308996
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 313616,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 313616,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 308996,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "66161d2a-24cf-4715-b8fc-bc7aa77675a8",
+                  "pid": 308996,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1726.7
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      }
+    ],
+    "totalProbes": 1,
+    "passedProbes": 1,
+    "allPassed": true,
+    "activeWorkerCount": {
+      "samples": 1,
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "max": 2,
+      "mean": 2
+    },
+    "workerExitMs": {
+      "samples": 1,
+      "p50": 36.1,
+      "p95": 36.1,
+      "p99": 36.1,
+      "max": 36.1,
+      "mean": 36.1
+    }
+  },
+  "slowReader": {
+    "outcome": "backpressure_cancelled_and_reaped",
+    "passed": true,
+    "runId": "ae721d40-2be0-4673-95f8-1e99d2f7df6a",
+    "activeRoles": [
+      "researcher",
+      "coder",
+      "reviewer",
+      "synthesizer"
+    ],
+    "observedWorkerCount": 4,
+    "httpStatus": 200,
+    "eventCounts": {
+      "meta": 1,
+      "plan": 1,
+      "agent": 11,
+      "task": 7,
+      "handoff": 3,
+      "token": 2
+    },
+    "firstEventMs": 20,
+    "firstTokenMs": 502.1,
+    "workerExitMs": 2.7,
+    "streamEnded": true,
+    "streamEndMs": 2238.7,
+    "streamError": "The raw SSE response was aborted by the server.",
+    "serverAbortedStream": true,
+    "settledAfterResume": false,
+    "socketAbortedByProbe": true,
+    "closeObservedAt": 2244.5,
+    "resumedAfterPause": true,
+    "persistedStatus": "cancelled",
+    "persistedSpecialistCount": 4,
+    "persistenceError": null,
+    "survivingWorkerPids": [],
+    "maxBufferedBytes": 16384,
+    "tokenCount": 32,
+    "tokenIntervalMs": 20,
+    "chunkBytes": 8192,
+    "pauseAfterTokens": 1,
+    "tokenEventsObserved": 2,
+    "pauseMs": 1000,
+    "process": {
+      "samples": 2,
+      "peakProcessCount": 2,
+      "peakWorkerProcessCount": 1,
+      "meanProcessCount": 2,
+      "peakAggregateRssMiB": 84.8,
+      "endAggregateRssMiB": 84.8,
+      "peakHandles": 347,
+      "endHandles": 347,
+      "peakThreads": 20,
+      "aggregateCorePercent": 9.3,
+      "aggregateCpuPercent": 0.58,
+      "minAvailableMemoryMiB": 1746.7
+    },
+    "elapsedMs": 5504.6,
+    "cleanup": {
+      "tandemStopped": true
+    }
+  },
+  "cleanup": {
+    "tandemStopped": true,
+    "providerStopped": true
+  },
+  "failures": [],
+  "observations": [],
+  "fixture": {
+    "workspaceId": "sse-ba6c146112a9137c86fcd46ea986763804dd5bc5febe1e81",
+    "repositoryKey": "ws-bbbea6d5cfe24f8fb341f26139a5504b",
+    "dataDirectory": "C:\\Users\\LEgion\\AppData\\Local\\Temp\\tandem-sse-capacity-h0Q16j\\data"
+  },
+  "summary": {
+    "workloadMode": "solo",
+    "levelsRun": 1,
+    "highestConcurrency": 1,
+    "highestCompleted": 1,
+    "highestFirstTokenP99Ms": 17,
+    "highestTokenIntervalP99Ms": 32,
+    "highestAllEventIntervalP99Ms": 32,
+    "highestHealthP99Ms": 18.1,
+    "highestAggregateEventRate": 90.1,
+    "highestHarnessEventLoopDelayP99Ms": 16.13,
+    "highestHarnessEventLoopUtilization": 4.03,
+    "firstDegradedConcurrency": null,
+    "cancellationProbes": 1,
+    "cancellationPassedProbes": 1,
+    "cancellationWorkerExitP99Ms": 9.9,
+    "disconnectProbes": 1,
+    "disconnectPassedProbes": 1,
+    "disconnectWorkerExitP99Ms": 36.1,
+    "slowReaderPassed": true,
+    "note": "This is a concurrent long-lived SSE capacity run, not a QPS benchmark."
+  }
+}

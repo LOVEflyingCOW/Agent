@@ -1,0 +1,875 @@
+# Tandem Agent Workspace
+
+**A local-first, inspectable workspace for multi-agent software work.**
+
+<p align="center">
+  <img src="./tandem-final-1440.png" alt="Tandem Agent Workspace showing a multi-agent coding conversation" width="100%" />
+</p>
+
+Tandem combines a polished browser workspace with a durable agent runtime:
+Solo, Team, and dependency-aware DAG runs; real child-process specialists;
+SQLite-backed tasks, leases, checkpoints, and replay; authenticated remote
+workers; Docker/Podman sandboxing for worker execution; repository proposals;
+knowledge retrieval; and bounded multimodal attachments.
+
+This repository is an **engineering preview**. It is intentionally more than a
+prompt wrapper, but it is not presented as a production-ready distributed
+system. Local specialists use OS process isolation, not containers. The
+single-host SQLite control plane is not replicated high availability. These
+boundaries are documented explicitly below.
+
+`Node.js 24+` | `React 19` | `Express 5` | `TypeScript + JavaScript` | `SQLite`
+
+## Contents
+
+- [Why Tandem](#why-tandem)
+- [Capabilities and boundaries](#capabilities-and-boundaries)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Environment setup](#environment-setup)
+- [First workspace](#first-workspace)
+- [Usage](#usage)
+- [Agent modes and execution](#agent-modes-and-execution)
+- [Architecture](#architecture)
+- [Configuration](#configuration)
+- [Remote workers and sandboxing](#remote-workers-and-sandboxing)
+- [API and observability](#api-and-observability)
+- [Knowledge, attachments, and repository changes](#knowledge-attachments-and-repository-changes)
+- [Data and persistence](#data-and-persistence)
+- [Testing and verification](#testing-and-verification)
+- [Performance and stress evidence](#performance-and-stress-evidence)
+- [Troubleshooting](#troubleshooting)
+- [Known limitations](#known-limitations)
+- [Documentation map](#documentation-map)
+- [Implementation and license](#implementation-and-license)
+
+## Why Tandem
+
+Many agent demos simulate a team by sending the same request with four
+different system prompts. Tandem takes a more inspectable approach:
+
+- **Real execution boundaries:** Team and DAG specialist steps run in separate
+  Node child processes. The UI can show process IDs and lifecycle events, not
+  just made-up agent labels.
+- **Data-defined workflows:** A DAG run carries a bounded `taskGraph` with
+  nodes, dependencies, roles, retry policy, and concurrency. The graph is
+  validated, persisted, and streamed to the browser.
+- **Durable runtime state:** Workflows, task attempts, leases, checkpoints, and
+  ordered events live in SQLite. A workflow can be inspected, replayed, resumed,
+  or cancelled through authenticated HTTP endpoints.
+- **Separate worker security boundary:** Remote workers claim authenticated
+  work and execute inside Docker or Podman with no network, a read-only
+  repository mount, a read-only root filesystem, dropped capabilities, and
+  resource limits.
+- **Approval-based repository changes:** Repository edits become reviewable
+  proposals. Applying a proposal checks its baseline and requires explicit
+  owner approval.
+- **Provider portability:** Use Ollama, OpenAI, or another OpenAI-compatible
+  endpoint without changing the application UI or agent runtime.
+- **Local-first operation:** The core application needs Node, a model endpoint,
+  and one SQLite file. Redis, PostgreSQL, a message broker, and a separate
+  orchestration service are not required.
+
+## Capabilities and Boundaries
+
+| Capability            | Implemented in Tandem                                                                           | Honest boundary                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Browser workspace     | Chat, projects, knowledge, agents, workflows, workers, settings, command palette                | Desktop-first operational UI with a responsive mobile layout                   |
+| Solo mode             | One focused coding agent                                                                        | Still depends on the configured model provider                                 |
+| Team mode             | Researcher, coder, reviewer, and synthesizer handoffs in isolated child processes               | Fixed sequential team, not an unrestricted self-organizing swarm               |
+| DAG mode              | Bounded parallel DAG with custom nodes and dependencies                                         | No unrestricted autonomous replanning during a run                             |
+| Durable tasks         | SQLite queues, attempts, leases, fencing tokens, retries, and expiry recovery                   | Single-host SQLite control plane, not replicated queue HA                      |
+| Checkpoint and replay | Durable workflow snapshots and ordered event replay                                             | State replay, not deterministic provider-token replay                          |
+| Remote workers        | Authenticated claim, heartbeat, complete, and fail protocol                                     | Software-signed attestation, not TPM/hardware-rooted attestation               |
+| Container sandbox     | Docker/Podman runner with fail-closed startup                                                   | Real container lifecycle validation is gated and has not run in this workspace |
+| Repository tools      | Bounded reads, tree/list operations, search, proposals, approval, apply, audit history          | No unrestricted generated-code terminal                                        |
+| Knowledge             | Hybrid lexical plus embedding retrieval with local/remote embedding providers                   | Local feature hashing is approximate; no large-corpus relevance benchmark      |
+| Attachments           | Bounded chat attachments and text knowledge ingestion                                           | No universal PDF, Office, archive, audio, or video extraction                  |
+| Identity              | Sessions, CSRF protection, owner/viewer roles, MFA, reauthentication, rate limits, audit events | Single-workspace-oriented tenancy; see the identity boundaries document        |
+| Observability         | Metrics, structured logs, health endpoints, SSE lifecycle tracking                              | Process-local metrics unless external collection is added                      |
+
+## Screenshots
+
+| Agent topology and dependencies                              | Real specialist process activity                                             |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| ![DAG topology in Tandem](./tandem-execution-graph-1440.png) | ![Process-backed agent runtime in Tandem](./tandem-process-runtime-1440.png) |
+
+| Repository proposals and history                                         | Mobile workspace                                   |
+| ------------------------------------------------------------------------ | -------------------------------------------------- |
+| ![Repository proposal history in Tandem](./tandem-code-history-1440.png) | ![Tandem mobile workspace](./tandem-final-390.png) |
+
+## Quick Start
+
+### Prerequisites
+
+- **Node.js 24 or newer**
+- **npm** with the repository lockfile
+- A live model provider, or demo mode for a UI-only walkthrough
+- Optional: Docker or Podman for a remote sandbox worker
+- Optional: Microsoft Edge for the Windows browser E2E test
+
+Verify the runtime first:
+
+```powershell
+node --version
+npm.cmd --version
+```
+
+`node:sqlite` and `process.loadEnvFile()` are required, which is why Node 24 is
+the minimum supported version.
+
+### Run the UI in demo mode
+
+From the repository root:
+
+```powershell
+npm.cmd ci
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set:
+
+```dotenv
+TANDEM_MODEL_PROVIDER=demo
+```
+
+Start the development servers:
+
+```powershell
+npm.cmd run dev
+```
+
+Open:
+
+- Web UI: <http://127.0.0.1:5173>
+- API: <http://127.0.0.1:8787>
+- OpenAPI document: <http://127.0.0.1:8787/api/openapi.json>
+
+Vite serves the frontend on port `5173` and proxies `/api` requests to the API
+on `8787`.
+
+Demo mode exercises the UI and deterministic runtime. It does **not** perform
+real specialist inference and cannot resume a failed model-backed DAG step.
+Configure a live provider when you need actual coding, repository, or workflow
+execution.
+
+### Shell equivalents
+
+The commands above use PowerShell. On macOS or Linux, use `npm ci` and
+`cp .env.example .env` in place of `npm.cmd ci` and `Copy-Item`.
+
+## Environment Setup
+
+The API loads `.env` from the repository root. Restart the server after changing
+provider settings.
+
+### Ollama
+
+The example environment is configured for a local Ollama model:
+
+```dotenv
+TANDEM_MODEL_PROVIDER=ollama
+TANDEM_MODEL=qwen2.5-coder:3b
+TANDEM_MODEL_BASE_URL=http://127.0.0.1:11434/v1
+```
+
+Prepare and run Ollama:
+
+```powershell
+ollama pull qwen2.5-coder:3b
+ollama serve
+```
+
+If Ollama is already running as a desktop service, the final command may not be
+necessary. Then start Tandem with `npm.cmd run dev`.
+
+### OpenAI
+
+```dotenv
+TANDEM_MODEL_PROVIDER=openai
+TANDEM_MODEL=gpt-4.1-mini
+TANDEM_MODEL_BASE_URL=https://api.openai.com/v1
+TANDEM_MODEL_API_KEY=your-api-key
+```
+
+Do not commit `.env` or API keys.
+
+### Another OpenAI-compatible endpoint
+
+```dotenv
+TANDEM_MODEL_PROVIDER=compatible
+TANDEM_MODEL=your-model
+TANDEM_MODEL_BASE_URL=http://127.0.0.1:9000/v1
+TANDEM_MODEL_API_KEY=your-key-if-required
+```
+
+The endpoint must expose an OpenAI-compatible chat-completions API. For
+embedding-backed knowledge search, configure the separate
+`TANDEM_EMBEDDING_*` variables described in
+[.env.example](./.env.example).
+
+If `TANDEM_MODEL_PROVIDER` is absent, the provider bridge falls back to OpenAI
+when `OPENAI_API_KEY` exists; otherwise it uses demo mode. Explicit configuration
+is easier to audit.
+
+### Heterogeneous model routing
+
+The four specialists may use different model names on the same configured
+provider endpoint:
+
+```dotenv
+TANDEM_RESEARCHER_MODEL=qwen2.5-coder:3b
+TANDEM_CODER_MODEL=qwen2.5-coder:7b
+TANDEM_REVIEWER_MODEL=qwen2.5-coder:7b
+TANDEM_SYNTHESIZER_MODEL=qwen2.5-coder:3b
+```
+
+These variables select model names. They do not select separate credentials or
+independent provider endpoints.
+
+### Production-like local run
+
+```powershell
+npm.cmd run build
+npm.cmd start
+```
+
+Open <http://127.0.0.1:8787>. The production API serves the built files from
+`dist/`. Rebuild after frontend changes; `npm.cmd start` does not build them for
+you.
+
+## First Workspace
+
+1. Open the development or production URL.
+2. Select **Register**.
+3. Enter a display name, email, and password.
+4. Submit the form. The first registered user owns the starter workspace.
+
+Registration validation:
+
+- Display name: 2 to 80 characters
+- Email: valid address, no longer than 254 characters
+- Password: 12 to 128 characters
+
+Sessions use an HTTP-only session cookie. Mutating requests also require the
+non-HTTP-only `tandem_csrf` cookie value in the `X-CSRF-Token` header. The
+browser client handles this automatically.
+
+After registration, create a conversation, choose a context and run mode, write
+a request, and select **Send** or press `Ctrl/Cmd+Enter`.
+
+## Usage
+
+### Context modes
+
+- **Workspace** includes repository and project context in the request.
+- **Knowledge** includes retrieved knowledge items in the request.
+
+The composer exposes the current context and run mode before you send.
+
+### Chat attachments
+
+The UI accepts up to 6 files per message and 4 MiB per file. The server accepts
+up to 12 attachment records in a chat request.
+
+Accepted UI types:
+
+```text
+images, PDF, TXT, Markdown, CSV, JSON, TypeScript, TSX, JavaScript, JSX
+```
+
+Attachment handling is intentionally bounded:
+
+- Images are sent to the model only when the configured model accepts image
+  input and `TANDEM_MODEL_VISION=1`, or the model-name heuristic recognizes
+  vision support.
+- Non-image attachment names are included in the request, but arbitrary chat
+  attachments are not universally parsed.
+- PDF files are not OCRed or text-extracted by the chat path.
+- Audio, video, spreadsheets, presentations, archives, and general office
+  documents are not parsed.
+
+For searchable text content, use the Knowledge view instead of attaching a file
+to chat.
+
+### Repository proposals
+
+The coder can inspect repository files through bounded tools and prepare a
+repository proposal. A proposal is not an immediate write:
+
+1. Review the proposed files and baseline.
+2. Approve the proposal.
+3. Apply it explicitly.
+4. The apply step checks that the repository baseline has not changed.
+
+Viewer users can inspect proposals but cannot edit, approve, or apply them.
+Proposal creation, approval, rejection, expiry, apply, and failure are recorded
+as audit events.
+
+## Agent Modes and Execution
+
+### Solo
+
+One focused agent handles the request. Repository tools remain available, but
+there is no specialist handoff.
+
+### Team
+
+Team mode runs four roles in sequence:
+
+```text
+researcher -> coder -> reviewer -> synthesizer
+```
+
+Each specialist runs in a separate Node child process with an isolated request
+boundary. This is real process separation, but it is **not** a container
+boundary.
+
+### DAG
+
+DAG mode accepts a validated `taskGraph`. Ready nodes run concurrently up to the
+graph's `maxConcurrency`, while dependency rules prevent out-of-order work.
+
+The browser's default graph is:
+
+```text
+              +--> architecture --+
+scope --------|                    +--> review --> synthesize
+              +--> risk ----------+
+```
+
+The default graph has five nodes, depth 4, and `maxConcurrency: 3`.
+`architecture` and `risk` become eligible after `scope`; `review` waits for
+both; `synthesize` waits for `review`.
+
+The runtime exposes ordered SSE events including `workflow_event`, `task`,
+`agent`, `token`, `tool_start`, `tool_end`, `error`, and `done`. DAG workflows
+also have durable HTTP inspection, event replay, resume, and cancel endpoints.
+
+The DAG path is selected when a request contains `options.taskGraph`. A minimal
+request body has this shape:
+
+```json
+{
+  "message": "Add request validation and tests.",
+  "options": {
+    "agentMode": "dag",
+    "contextMode": "workspace",
+    "taskGraph": {
+      "name": "Reviewable delivery",
+      "maxConcurrency": 2,
+      "nodes": [
+        {
+          "key": "scope",
+          "role": "researcher",
+          "title": "Scope the change",
+          "dependsOn": []
+        },
+        {
+          "key": "implement",
+          "role": "coder",
+          "title": "Prepare the implementation proposal",
+          "dependsOn": ["scope"]
+        },
+        {
+          "key": "review",
+          "role": "reviewer",
+          "title": "Review correctness and regressions",
+          "dependsOn": ["implement"]
+        },
+        {
+          "key": "synthesize",
+          "role": "synthesizer",
+          "title": "Summarize the verified result",
+          "dependsOn": ["review"]
+        }
+      ]
+    }
+  }
+}
+```
+
+Programmatic callers must also send the session cookie, CSRF header, and the
+currently selected workspace header where applicable. The checked OpenAPI
+document is the authoritative route and schema reference.
+
+## Architecture
+
+```text
+React workspace
+    |
+    | authenticated HTTP + server-sent events
+    v
+Express API
+    |
+    +-- sessions, CSRF, roles, MFA, rate limits, audit, usage
+    +-- streaming admission and SSE lifecycle
+    +-- model-provider bridge and role-based model routing
+    +-- repository tools and approval-based proposals
+    +-- knowledge ingestion and hybrid retrieval
+    |
+    v
+Durable agent runtime
+    |
+    +-- validated task graphs and ready-node scheduling
+    +-- SQLite workflows, tasks, edges, attempts, leases, events
+    +-- local child-process specialist execution
+    +-- checkpoint, replay, resume, retry, and cancellation
+    |
+    +-- authenticated remote worker protocol
+             |
+             v
+        Docker/Podman sandbox
+```
+
+### Project layout
+
+| Path                                  | Responsibility                                                       |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| `src/`                                | React workspace, composer, agent panel, workflow views, worker views |
+| `server/index.mjs`                    | Node HTTP entry point, environment loading, startup, shutdown        |
+| `server/app.mjs`                      | Express routes, authentication middleware, SSE chat, operator APIs   |
+| `server/multi-agent-orchestrator.mjs` | Team and DAG orchestration and child-process specialists             |
+| `server/agent-worker.mjs`             | Process-isolated specialist entry point                              |
+| `server/task-graph.mjs`               | Graph normalization, readiness, and validation helpers               |
+| `server/task-runtime.mjs`             | Durable claims, leases, retries, recovery, and execution             |
+| `server/database.mjs`                 | SQLite schema migrations and workspace persistence                   |
+| `server/worker-api.mjs`               | Remote worker protocol                                               |
+| `scripts/remote-worker.mjs`           | Claim, heartbeat, sandbox execution, and completion                  |
+| `server/sandbox.mjs`                  | Fail-closed Docker/Podman command construction and lifecycle         |
+| `server/provider.mjs`                 | Ollama/OpenAI-compatible provider bridge                             |
+| `server/repository.mjs`               | Repository reads, search, proposal, approval, and apply logic        |
+| `server/semantic-search.mjs`          | Embedding providers and hybrid retrieval                             |
+| `scripts/`                            | Browser E2E, visual QA, remote worker, and stress experiments        |
+| `PROJECT_DOCUMENTATION/`              | Architecture, operation, learning, and boundary documents            |
+
+The API server owns workspace identity, provider credentials, durable state,
+SSE delivery, and operator APIs. Remote workers receive task data and lease
+tokens, not model-provider credentials.
+
+## Configuration
+
+The selected defaults below describe the current repository. The complete,
+annotated environment template is [.env.example](./.env.example), and effective
+limits are catalogued in
+[07-PARAMETERS-AND-DEFAULTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/07-PARAMETERS-AND-DEFAULTS.md).
+
+### Core and persistence
+
+| Variable                          | Default              | Purpose                                    |
+| --------------------------------- | -------------------- | ------------------------------------------ |
+| `HOST`                            | `127.0.0.1`          | API bind address                           |
+| `PORT`                            | `8787`               | API and production web port                |
+| `TANDEM_DATA_DIR`                 | `<repo>/server/data` | SQLite, repositories, and transaction data |
+| `TANDEM_LOG_REQUESTS`             | `0`                  | Request logging toggle                     |
+| `TANDEM_SHUTDOWN_TIMEOUT_MS`      | `10000`              | Graceful shutdown drain                    |
+| `TANDEM_HOUSEKEEPING_INTERVAL_MS` | `3600000`            | Cleanup and retention interval             |
+
+### Model provider
+
+| Variable                   | Default or example          | Purpose                                     |
+| -------------------------- | --------------------------- | ------------------------------------------- |
+| `TANDEM_MODEL_PROVIDER`    | `ollama` in `.env.example`  | `ollama`, `openai`, `compatible`, or `demo` |
+| `TANDEM_MODEL`             | `qwen2.5-coder:3b`          | Default model name                          |
+| `TANDEM_MODEL_BASE_URL`    | `http://127.0.0.1:11434/v1` | OpenAI-compatible base URL                  |
+| `TANDEM_MODEL_API_KEY`     | empty                       | Provider credential                         |
+| `TANDEM_MODEL_TIMEOUT_MS`  | `120000`                    | Provider request timeout                    |
+| `TANDEM_MODEL_VISION`      | `0`                         | Enable image inputs for a compatible model  |
+| `TANDEM_RESEARCHER_MODEL`  | inherits `TANDEM_MODEL`     | Researcher model override                   |
+| `TANDEM_CODER_MODEL`       | inherits `TANDEM_MODEL`     | Coder model override                        |
+| `TANDEM_REVIEWER_MODEL`    | inherits `TANDEM_MODEL`     | Reviewer model override                     |
+| `TANDEM_SYNTHESIZER_MODEL` | inherits `TANDEM_MODEL`     | Synthesizer model override                  |
+
+### Agent graph and admission
+
+| Variable                               | Default   | Purpose                           |
+| -------------------------------------- | --------- | --------------------------------- |
+| `TANDEM_TASK_GRAPH_MAX_NODES`          | `32`      | Maximum graph nodes               |
+| `TANDEM_TASK_GRAPH_MAX_DEPTH`          | `12`      | Maximum dependency depth          |
+| `TANDEM_TASK_GRAPH_MAX_DEPENDENCIES`   | `12`      | Dependencies per node             |
+| `TANDEM_TASK_GRAPH_MAX_CONCURRENCY`    | `8`       | Environment concurrency ceiling   |
+| `TANDEM_TASK_GRAPH_MAX_ATTEMPTS`       | `5`       | Attempt ceiling                   |
+| `TANDEM_TASK_GRAPH_MAX_RETRY_DELAY_MS` | `60000`   | Retry-delay ceiling               |
+| `TANDEM_ADMISSION_CHAT_CAPACITY`       | `64`      | Durable chat-stream admission     |
+| `TANDEM_ADMISSION_WORKFLOW_CAPACITY`   | `16`      | Durable workflow-stream admission |
+| `TANDEM_SSE_MAX_BUFFERED_BYTES`        | `1048576` | Slow-client buffer limit          |
+
+### Knowledge and repository
+
+| Variable                      | Default    | Purpose                      |
+| ----------------------------- | ---------- | ---------------------------- |
+| `TANDEM_EMBEDDING_PROVIDER`   | `auto`     | `local`, `remote`, or `auto` |
+| `TANDEM_EMBEDDING_BASE_URL`   | empty      | Remote embedding endpoint    |
+| `TANDEM_EMBEDDING_MODEL`      | empty      | Remote embedding model       |
+| `TANDEM_EMBEDDING_DIMENSIONS` | `192`      | Local embedding dimensions   |
+| `TANDEM_EMBEDDING_TIMEOUT_MS` | `10000`    | Remote embedding timeout     |
+| `TANDEM_REPOSITORY_MAX_FILES` | `1000`     | Indexed repository files     |
+| `TANDEM_REPOSITORY_MAX_BYTES` | `52428800` | Indexed repository bytes     |
+
+### Security and retention
+
+| Variable                          | Default             | Purpose                         |
+| --------------------------------- | ------------------- | ------------------------------- |
+| `TANDEM_SESSION_HOURS`            | `168`               | Session lifetime                |
+| `TANDEM_COOKIE_SECURE`            | deployment-specific | Secure cookie flag behind HTTPS |
+| `TANDEM_ALLOWED_ORIGINS`          | empty               | Allowed browser origins         |
+| `TANDEM_ADMIN_EMAILS`             | empty               | Metrics/admin access            |
+| `TANDEM_OPERATOR_EMAILS`          | empty               | Metrics/operator access         |
+| `TANDEM_WORKFLOW_RETENTION_DAYS`  | `90`                | Workflow history retention      |
+| `TANDEM_AGENT_RETENTION_DAYS`     | `90`                | Agent run retention             |
+| `TANDEM_KNOWLEDGE_RETENTION_DAYS` | `30`                | Knowledge retention             |
+| `TANDEM_AUDIT_RETENTION_DAYS`     | `365`               | Audit retention                 |
+
+Read
+[07-PARAMETERS-AND-DEFAULTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/07-PARAMETERS-AND-DEFAULTS.md)
+before raising graph concurrency or retry limits. Validation ceilings,
+environment ceilings, and SQLite persistence clamps are separate layers.
+
+## Remote Workers and Sandboxing
+
+Local specialists are child processes. A remote worker provides a stronger
+runtime boundary by executing tasks inside Docker or Podman.
+
+Worker requirements:
+
+- Docker or Podman is installed and running.
+- The sandbox image already exists locally. The runner uses `--pull=never`.
+- The worker has a repository path and an explicit executor command.
+- The worker is registered by the workspace owner.
+- The worker receives a one-time bearer token.
+
+Example worker configuration:
+
+```dotenv
+TANDEM_WORKER_URL=http://127.0.0.1:8787/api/worker
+TANDEM_WORKER_TOKEN=one-time-registration-token
+TANDEM_WORKER_ROLES=researcher,coder,reviewer,synthesizer
+TANDEM_WORKER_CONCURRENCY=1
+TANDEM_WORKER_EXECUTOR=node
+TANDEM_WORKER_EXECUTOR_ARGS_JSON=["executor.mjs"]
+TANDEM_WORKER_REPOSITORY=C:\absolute\path\to\repository
+TANDEM_SANDBOX_RUNTIME=auto
+TANDEM_SANDBOX_IMAGE=node:22-bookworm-slim
+```
+
+Start the worker:
+
+```powershell
+npm.cmd run worker
+```
+
+The worker refuses to run unless its registration reports a container sandbox.
+There is no host-execution fallback.
+
+Fixed sandbox controls include:
+
+```text
+--rm
+--init
+--pull=never
+--network=none
+--read-only
+--cap-drop=ALL
+--security-opt=no-new-privileges
+--user=65534:65534
+repository mounted read-only at /workspace
+```
+
+The UI can inspect and disable workers and revoke worker signing keys. Worker
+registration itself is an owner-only API operation.
+
+Worker attestation is software-signed nonce verification. It is not TPM-backed
+or hardware-rooted remote attestation. The sandbox command and lifecycle tests
+are implemented, but the real container test remains gated because Docker's
+Linux engine was unavailable when this workspace was validated.
+
+See
+[03-DISTRIBUTED-WORKERS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/03-DISTRIBUTED-WORKERS.md),
+[06-SANDBOX-THREAT-MODEL.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/06-SANDBOX-THREAT-MODEL.md),
+and
+[26-SANDBOX-BOUNDARIES.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/26-SANDBOX-BOUNDARIES.md)
+for the complete protocol and threat model.
+
+## API and Observability
+
+The checked OpenAPI document is available while the API is running at
+<http://127.0.0.1:8787/api/openapi.json> and is generated from
+`server/openapi.mjs`.
+
+Useful endpoints:
+
+| Method | Path                              | Purpose                             |
+| ------ | --------------------------------- | ----------------------------------- |
+| `GET`  | `/api/health/live`                | Process liveness                    |
+| `GET`  | `/api/health/ready`               | Database and schema readiness       |
+| `POST` | `/api/chat`                       | Authenticated chat and SSE stream   |
+| `GET`  | `/api/agent-workflows`            | List durable workflows              |
+| `GET`  | `/api/agent-workflows/:id`        | Inspect workflow and tasks          |
+| `GET`  | `/api/agent-workflows/:id/events` | Incremental event replay            |
+| `POST` | `/api/agent-workflows/:id/resume` | Resume a durable workflow           |
+| `POST` | `/api/agent-workflows/:id/cancel` | Cancel a workflow                   |
+| `POST` | `/api/workers/register`           | Register an owner-controlled worker |
+| `GET`  | `/api/workers`                    | Inspect workers                     |
+| `GET`  | `/api/knowledge/search`           | Hybrid knowledge search             |
+| `GET`  | `/api/metrics`                    | Operator metrics scrape             |
+| `POST` | `/api/repository/proposals`       | Prepare a repository proposal       |
+
+Basic health check:
+
+```powershell
+curl.exe http://127.0.0.1:8787/api/health/live
+curl.exe http://127.0.0.1:8787/api/health/ready
+```
+
+Important: readiness checks database availability and schema state. It reports
+provider configuration metadata but does not perform a live model inference.
+A ready API can still reject a chat if the model URL is unreachable, credentials
+are invalid, or the selected model does not exist.
+
+`/api/metrics` requires an authenticated email listed in
+`TANDEM_ADMIN_EMAILS` or `TANDEM_OPERATOR_EMAILS`. Metrics are process-local
+unless you add an external collector and aggregation layer.
+
+## Knowledge, Attachments, and Repository Changes
+
+### Knowledge ingestion
+
+The Knowledge view accepts bounded text files and builds a searchable,
+workspace-scoped index:
+
+- Maximum text file: 1 MiB
+- Target chunk size: 900 characters
+- Chunk overlap: 120 characters
+- Retrieval combines lexical matching with embedding similarity
+- Embeddings may be local, remote, or automatic
+- Remote embedding failures fall back to the local index and report the fallback
+
+The local embedding path uses deterministic feature hashing. It is useful for
+small local corpora, but no large-corpus relevance benchmark has been published
+for this implementation.
+
+### Chat attachments
+
+Chat attachments and knowledge ingestion are separate paths:
+
+| Boundary             | Chat attachments           | Knowledge ingestion                |
+| -------------------- | -------------------------- | ---------------------------------- |
+| UI count             | 6 files                    | Knowledge-specific controls        |
+| Per-file limit       | 4 MiB                      | 1 MiB text                         |
+| Server request count | 12 records                 | Bounded knowledge items            |
+| Text extraction      | Not universal              | Supported text formats are chunked |
+| Images               | Optional model vision path | Not a vision-indexing pipeline     |
+
+Do not treat chat attachments as universal document intelligence. For structured
+search over text, ingest the content into Knowledge first.
+
+See
+[29-MULTIMODAL-PARSER-BOUNDARIES.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md)
+for exact formats and behavior.
+
+## Data and Persistence
+
+By default, durable data is stored under `server/data/`:
+
+```text
+server/data/
+  tandem.sqlite
+  repositories/
+  transactions/
+```
+
+Set `TANDEM_DATA_DIR` to move all durable data elsewhere:
+
+```dotenv
+TANDEM_DATA_DIR=C:\tandem-data
+```
+
+SQLite stores workspace state, sessions, conversations, agent runs, workflows,
+tasks, attempts, leases, events, knowledge, proposals, usage, and audit records.
+The database uses WAL mode and transactional claims, but it remains a
+single-host control plane.
+
+For a consistent online backup, stop the server or copy these files as one set:
+
+```text
+tandem.sqlite
+tandem.sqlite-wal
+tandem.sqlite-shm
+```
+
+Do not copy only the main SQLite file while the API is writing.
+
+## Testing and Verification
+
+### Standard commands
+
+| Command                  | What it checks                                     |
+| ------------------------ | -------------------------------------------------- |
+| `npm.cmd run typecheck`  | Server `checkJs` contracts and TypeScript projects |
+| `npm.cmd run test`       | Backend and frontend unit/integration suites       |
+| `npm.cmd run test:e2e`   | Production build plus headless Microsoft Edge E2E  |
+| `npm.cmd run build`      | TypeScript build and Vite production bundle        |
+| `npm.cmd run verify`     | Typecheck, all tests, and production build         |
+| `npm.cmd run audit:docs` | Markdown links inside `PROJECT_DOCUMENTATION`      |
+| `npm.cmd run qa:visual`  | Visual QA capture workflow                         |
+
+Run the main gate:
+
+```powershell
+npm.cmd run verify
+```
+
+Run browser E2E:
+
+```powershell
+npm.cmd run test:e2e
+```
+
+### Latest recorded repository results
+
+These are verification snapshots, not guarantees for a different host:
+
+- Backend: 110 tests discovered; 109 passed; 1 gated real-container test skipped.
+- Frontend: 23 tests passed across 5 files.
+- Build: 1,852 transformed modules and 31 chunks.
+- Main JavaScript chunks: 315.32 kB and 168.98 kB.
+- Browser E2E: passed in headless Microsoft Edge.
+- Recorded production dependency audit: 0 vulnerabilities.
+
+The browser E2E covers registration, a production-frontend DAG chat, five
+persisted child-process PIDs, ordered SSE events, conversation reload, resume of
+a failed synthesizer, event replay, and cancellation with provider cleanup and
+process reaping.
+
+The real-container lifecycle test is implemented but gated. Enable it by
+providing a locally available image through `TANDEM_SANDBOX_TEST_IMAGE` and a
+working Docker or Podman Linux engine.
+
+`.github/workflows/ci.yml` configures locked-install verification, a Windows
+browser job, and an Ubuntu real-container job. This directory is not a Git
+repository, so hosted CI has not been observed.
+
+## Performance and Stress Evidence
+
+The benchmark scripts are experiments, not service-level agreements. Do not run
+them against a production data directory or an API serving real users.
+
+| Command                          | Experiment                            |
+| -------------------------------- | ------------------------------------- |
+| `npm.cmd run bench:quick`        | Quick HTTP API load profile           |
+| `npm.cmd run bench:sse:quick`    | Quick long-lived SSE capacity profile |
+| `npm.cmd run bench:dag`          | DAG concurrency and process cleanup   |
+| `npm.cmd run bench:scale`        | Scaled HTTP experiment                |
+| `npm.cmd run bench:breaking`     | Breaking-point experiment             |
+| `npm.cmd run bench:sse:frontier` | Single-process SSE frontier sweep     |
+
+Recorded host-specific results:
+
+- A one-process Solo SSE sweep passed through 512 concurrent streams.
+- The same experiment degraded at 768 streams.
+- A 4,096-stream run completed only as a breaking-point experiment.
+- Four process-isolated DAG workflows ran 16 overlapping specialist workers
+  with health p99 at 45.8 ms and no surviving worker process afterward.
+- An 8,192-stream run was skipped because available memory was below the chosen
+  safety margin.
+
+These numbers measure event-loop responsiveness, event interval behavior,
+admission, and cleanup under synthetic load. For this product, long-lived SSE
+responsiveness and cancellation behavior matter more than a simple
+request-per-second number.
+
+Full methodology and raw profiles are in
+[13-STRESS-VALIDATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/13-STRESS-VALIDATION.md).
+
+## Troubleshooting
+
+| Symptom                                  | Check                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `node:sqlite` import fails               | Install Node.js 24+ and run the import smoke test from the Windows runbook                         |
+| API starts in demo mode unexpectedly     | Set `TANDEM_MODEL_PROVIDER` explicitly and restart the API                                         |
+| Ollama calls fail                        | Confirm `ollama serve`, the model name, and the `/v1` base URL                                     |
+| API is ready but chat inference fails    | `/api/health/ready` does not call the model; inspect provider credentials, URL, and model name     |
+| `EADDRINUSE`                             | Change `PORT` or stop the process using `8787`                                                     |
+| Browser mutations return `403`           | Confirm session and `tandem_csrf` cookie presence; the browser client adds `X-CSRF-Token`          |
+| Registration is rejected                 | Use a 2-80 character name and a 12-128 character password                                          |
+| Demo resume returns `503`                | Resume requires a configured live model provider                                                   |
+| DAG resume conflicts                     | Use the agent run ID belonging to the workflow and the correct event cursor                        |
+| Worker refuses to start                  | Confirm container registration, Docker/Podman availability, and a local sandbox image              |
+| Sandbox image is missing                 | Pre-pull or build the image; Tandem never pulls it implicitly                                      |
+| SSE disconnects under load               | Review admission capacities, slow-client buffering, reverse-proxy timeouts, and client consumption |
+| SQLite reports a busy or locked database | Keep one writer authority per data directory; do not share a non-WAL copy across hosts             |
+| Production page is blank                 | Run `npm.cmd run build` before `npm.cmd start`                                                     |
+| PDF attachment has no parsed text        | Chat attachments do not OCR PDFs; ingest supported text into Knowledge                             |
+
+The detailed operational guide is
+[10-OPERATIONS-AND-TROUBLESHOOTING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/10-OPERATIONS-AND-TROUBLESHOOTING.md).
+For Windows-specific setup, use
+[12-WINDOWS-RUNBOOK.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/12-WINDOWS-RUNBOOK.md).
+
+## Known Limitations
+
+- SQLite is a single-host control plane, not a replicated high-availability
+  database.
+- One Node API process shares one event loop. Child specialists move work off
+  the main orchestration path, but the scheduler and API still share a process.
+- Local specialists use OS child-process isolation, not container isolation.
+- Remote worker container execution exists, but the real lifecycle test remains
+  skipped in this workspace because Docker's Linux engine was unavailable.
+- Worker attestation is software-signed, not TPM/hardware-rooted.
+- Checkpoint and event replay restore durable state; they do not replay
+  deterministic provider tokens.
+- Chat attachment parsing and knowledge extraction are bounded. There is no
+  universal document-intelligence pipeline.
+- Embedding retrieval has relevance tests but no large-corpus benchmark.
+- Browser E2E coverage is Microsoft Edge on Windows only.
+- The CI workflow is configured but has not run on a hosted Git service from
+  this directory.
+- Stress results are host-specific experiments, not capacity guarantees.
+- There is no unrestricted generated-code terminal.
+- The repository does not implement a multi-host scheduler, distributed SQLite,
+  or hardware-backed worker identity.
+
+## Documentation Map
+
+The current runtime source of truth is
+[PROJECT_DOCUMENTATION/production-runtime-upgrade](./PROJECT_DOCUMENTATION/production-runtime-upgrade/README.md).
+
+| Document                                                                                                                                      | Focus                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [00-BUILD-LOG.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/00-BUILD-LOG.md)                                                         | Build chronology and verification snapshot |
+| [01-ARCHITECTURE-AND-FLOW.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/01-ARCHITECTURE-AND-FLOW.md)                                 | Components and request paths               |
+| [02-DAG-AND-DYNAMIC-TOPOLOGY.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/02-DAG-AND-DYNAMIC-TOPOLOGY.md)                           | Graph model and scheduling                 |
+| [03-DISTRIBUTED-WORKERS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/03-DISTRIBUTED-WORKERS.md)                                     | Worker protocol                            |
+| [04-LEASES-RETRIES-AND-RECOVERY.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/04-LEASES-RETRIES-AND-RECOVERY.md)                     | Task ownership and recovery                |
+| [05-CHECKPOINTS-REPLAY-AND-RESUME.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/05-CHECKPOINTS-REPLAY-AND-RESUME.md)                 | Durable replay and resume                  |
+| [06-SANDBOX-THREAT-MODEL.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/06-SANDBOX-THREAT-MODEL.md)                                   | Container boundary                         |
+| [07-PARAMETERS-AND-DEFAULTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/07-PARAMETERS-AND-DEFAULTS.md)                             | Effective parameters and clamps            |
+| [08-ALTERNATIVES-AND-TRADE-OFFS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/08-ALTERNATIVES-AND-TRADE-OFFS.md)                     | Why the current architecture was selected  |
+| [09-BUG-HISTORY.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/09-BUG-HISTORY.md)                                                     | Bugs found and fixes                       |
+| [10-OPERATIONS-AND-TROUBLESHOOTING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/10-OPERATIONS-AND-TROUBLESHOOTING.md)               | Operation and recovery                     |
+| [11-LEARNING-GUIDE.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/11-LEARNING-GUIDE.md)                                               | Guided source study                        |
+| [12-WINDOWS-RUNBOOK.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/12-WINDOWS-RUNBOOK.md)                                             | Windows setup and diagnostics              |
+| [13-STRESS-VALIDATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/13-STRESS-VALIDATION.md)                                         | Stress profiles and results                |
+| [14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md) | Frontend and sandbox verification          |
+| [15-PRODUCTION-HARDENING-BACKLOG.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/15-PRODUCTION-HARDENING-BACKLOG.md)                   | Remaining production work                  |
+| [16-METRICS-CONTRACT.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/16-METRICS-CONTRACT.md)                                           | Metrics names and semantics                |
+| [17-BROWSER-E2E.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/17-BROWSER-E2E.md)                                                     | Browser E2E evidence                       |
+| [18-SERVER-TYPE-CONTRACTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md)                                 | Static server contracts                    |
+| [19-CI-PIPELINE.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/19-CI-PIPELINE.md)                                                     | CI design                                  |
+| [24-SEMANTIC-SEARCH.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/24-SEMANTIC-SEARCH.md)                                             | Knowledge retrieval                        |
+| [25-RUNTIME-BOUNDARIES.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/25-RUNTIME-BOUNDARIES.md)                                       | Overall runtime limits                     |
+| [29-MULTIMODAL-PARSER-BOUNDARIES.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md)                   | Attachment and parser limits               |
+
+## Implementation and License
+
+Tandem is original integration work built with standard open-source libraries,
+operating-system facilities, and AI assistance. It is not a copy of another
+agent product's repository. The distinct parts are the workspace model, runtime
+contracts, orchestration, durable state model, worker protocol, sandbox wrapper,
+tests, and operating documentation assembled here.
+
+The project uses Express, React, TypeScript, Vite, Zod, Node's built-in SQLite
+API, Docker/Podman command-line interfaces, and OpenAI-compatible provider APIs.
+
+No root `LICENSE` file is currently included. Do not assume permission to
+redistribute this repository until the owner adds an explicit license.

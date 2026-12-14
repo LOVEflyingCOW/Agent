@@ -1,0 +1,333 @@
+{
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32 10.0.26300",
+    "arch": "x64",
+    "cpuCount": 16,
+    "cpuModel": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+    "totalMemoryGiB": 15.2,
+    "transport": "loopback 127.0.0.1, Node fetch, keep-alive",
+    "requestsPerLevel": 400,
+    "warmupPerLevel": 20
+  },
+  "benchmarks": [
+    {
+      "label": "health/live (no auth, no DB)",
+      "concurrency": 1,
+      "completed": 400,
+      "seconds": 5.686,
+      "qps": 70.4,
+      "p50_ms": 15.4,
+      "p95_ms": 16.3,
+      "p99_ms": 16.7,
+      "max_ms": 18.3,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "health/ready (SQLite probe)",
+      "concurrency": 1,
+      "completed": 400,
+      "seconds": 5.76,
+      "qps": 69.4,
+      "p50_ms": 15.5,
+      "p95_ms": 16.6,
+      "p99_ms": 17.6,
+      "max_ms": 19.2,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "auth/session (session lookup)",
+      "concurrency": 1,
+      "completed": 400,
+      "seconds": 5.686,
+      "qps": 70.4,
+      "p50_ms": 15.4,
+      "p95_ms": 16.8,
+      "p99_ms": 17.4,
+      "max_ms": 17.9,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "workspace GET (auth + snapshot)",
+      "concurrency": 1,
+      "completed": 400,
+      "seconds": 5.889,
+      "qps": 67.9,
+      "p50_ms": 15.5,
+      "p95_ms": 16.9,
+      "p99_ms": 17.5,
+      "max_ms": 19.6,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "repository/tree (repo scan)",
+      "concurrency": 1,
+      "completed": 400,
+      "seconds": 5.811,
+      "qps": 68.8,
+      "p50_ms": 15.4,
+      "p95_ms": 16.6,
+      "p99_ms": 17.4,
+      "max_ms": 19.4,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "health/live (no auth, no DB)",
+      "concurrency": 10,
+      "completed": 400,
+      "seconds": 0.25,
+      "qps": 1600.8,
+      "p50_ms": 5.6,
+      "p95_ms": 11.3,
+      "p99_ms": 16.5,
+      "max_ms": 18.1,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "health/ready (SQLite probe)",
+      "concurrency": 10,
+      "completed": 400,
+      "seconds": 0.274,
+      "qps": 1462.2,
+      "p50_ms": 6,
+      "p95_ms": 10.6,
+      "p99_ms": 20,
+      "max_ms": 20.6,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "auth/session (session lookup)",
+      "concurrency": 10,
+      "completed": 400,
+      "seconds": 0.31,
+      "qps": 1292.4,
+      "p50_ms": 6.9,
+      "p95_ms": 12.8,
+      "p99_ms": 23.7,
+      "max_ms": 24.1,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "workspace GET (auth + snapshot)",
+      "concurrency": 10,
+      "completed": 400,
+      "seconds": 0.294,
+      "qps": 1362.4,
+      "p50_ms": 6.8,
+      "p95_ms": 9.9,
+      "p99_ms": 14.9,
+      "max_ms": 15.2,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "repository/tree (repo scan)",
+      "concurrency": 10,
+      "completed": 400,
+      "seconds": 0.423,
+      "qps": 944.9,
+      "p50_ms": 10.1,
+      "p95_ms": 17,
+      "p99_ms": 22.7,
+      "max_ms": 23,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "health/live (no auth, no DB)",
+      "concurrency": 50,
+      "completed": 400,
+      "seconds": 0.207,
+      "qps": 1928.4,
+      "p50_ms": 24.9,
+      "p95_ms": 39.9,
+      "p99_ms": 44.3,
+      "max_ms": 45.8,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "health/ready (SQLite probe)",
+      "concurrency": 50,
+      "completed": 400,
+      "seconds": 0.19,
+      "qps": 2100.3,
+      "p50_ms": 23.8,
+      "p95_ms": 26.6,
+      "p99_ms": 26.9,
+      "max_ms": 26.9,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "auth/session (session lookup)",
+      "concurrency": 50,
+      "completed": 400,
+      "seconds": 0.248,
+      "qps": 1615.4,
+      "p50_ms": 30,
+      "p95_ms": 38.2,
+      "p99_ms": 38.7,
+      "max_ms": 38.7,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "workspace GET (auth + snapshot)",
+      "concurrency": 50,
+      "completed": 400,
+      "seconds": 0.277,
+      "qps": 1443.3,
+      "p50_ms": 33.2,
+      "p95_ms": 45.2,
+      "p99_ms": 45.7,
+      "max_ms": 46,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "repository/tree (repo scan)",
+      "concurrency": 50,
+      "completed": 400,
+      "seconds": 0.376,
+      "qps": 1065.1,
+      "p50_ms": 46,
+      "p95_ms": 53.1,
+      "p99_ms": 53.7,
+      "max_ms": 64.3,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "health/live (no auth, no DB)",
+      "concurrency": 100,
+      "completed": 400,
+      "seconds": 0.239,
+      "qps": 1676.9,
+      "p50_ms": 50.6,
+      "p95_ms": 91,
+      "p99_ms": 93.1,
+      "max_ms": 94.4,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "health/ready (SQLite probe)",
+      "concurrency": 100,
+      "completed": 400,
+      "seconds": 0.186,
+      "qps": 2145.1,
+      "p50_ms": 45.6,
+      "p95_ms": 52.9,
+      "p99_ms": 53.7,
+      "max_ms": 53.8,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "auth/session (session lookup)",
+      "concurrency": 100,
+      "completed": 400,
+      "seconds": 0.245,
+      "qps": 1631.1,
+      "p50_ms": 60,
+      "p95_ms": 68.5,
+      "p99_ms": 72,
+      "max_ms": 73.8,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "workspace GET (auth + snapshot)",
+      "concurrency": 100,
+      "completed": 400,
+      "seconds": 0.246,
+      "qps": 1629.2,
+      "p50_ms": 58,
+      "p95_ms": 70.7,
+      "p99_ms": 71.9,
+      "max_ms": 72.4,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    },
+    {
+      "label": "repository/tree (repo scan)",
+      "concurrency": 100,
+      "completed": 400,
+      "seconds": 0.325,
+      "qps": 1229.5,
+      "p50_ms": 79.4,
+      "p95_ms": 93.2,
+      "p99_ms": 93.4,
+      "max_ms": 93.4,
+      "errors": 0,
+      "statuses": {
+        "200": 400
+      }
+    }
+  ],
+  "concurrencyWrite": {
+    "label": "50 concurrent PUT /api/workspace, same revision",
+    "startingRevision": 1,
+    "finalRevision": 2,
+    "seconds": 0.071,
+    "statuses": {
+      "200": 1,
+      "409": 49
+    }
+  },
+  "rateLimit": {
+    "label": "default public rate limit, sequential 700 GET /api/health/live",
+    "firstRejectedAtRequest": 121,
+    "statuses": {
+      "200": 120,
+      "429": 580
+    }
+  }
+}

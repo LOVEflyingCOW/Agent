@@ -1,0 +1,489 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "startedAt": "2026-12-07T07:01:22.968Z",
+  "completedAt": "2026-12-07T07:01:48.123Z",
+  "profile": "full",
+  "configuration": {
+    "levels": [
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
+    "warmupStreams": 2,
+    "tokenCount": 72,
+    "tokenIntervalMs": 20,
+    "healthIntervalMs": 100,
+    "requestTimeoutMs": 60000,
+    "maxFirstTokenP99Ms": 20000,
+    "maxTokenIntervalP99Ms": 200,
+    "maxHealthP99Ms": 1000,
+    "stopOnDegradation": true
+  },
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32 10.0.26300",
+    "arch": "x64",
+    "cpuModel": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+    "logicalCpuCount": 16,
+    "totalMemoryGiB": 15.2,
+    "transport": "loopback 127.0.0.1, HTTP/1.1"
+  },
+  "provider": {
+    "baseUrl": "http://127.0.0.1:56997",
+    "endpoint": "http://127.0.0.1:56997/v1/chat/completions",
+    "tokenCount": 72,
+    "tokenIntervalMs": 20,
+    "finalState": {
+      "requests": 492,
+      "streamingRequests": 123,
+      "streamEvents": 8785,
+      "roleCounts": {
+        "researcher": 123,
+        "coder": 123,
+        "reviewer": 123,
+        "synthesizer": 123
+      },
+      "firstChunkMs": {
+        "samples": 123,
+        "p50": 0.2,
+        "p95": 0.3,
+        "p99": 0.4,
+        "max": 0.5,
+        "mean": 0.2
+      }
+    }
+  },
+  "levels": [
+    {
+      "concurrency": 8,
+      "elapsedMs": 2839.3,
+      "completed": 8,
+      "failed": 0,
+      "successRate": 100,
+      "streamThroughputPerSecond": 2.82,
+      "aggregateEventRate": 276.1,
+      "aggregateTokenRate": 202.9,
+      "eventCount": 784,
+      "tokenCount": 576,
+      "observedWorkerCount": 8,
+      "firstEventMs": {
+        "samples": 8,
+        "p50": 61.1,
+        "p95": 93.8,
+        "p99": 93.8,
+        "max": 93.8,
+        "mean": 56.4
+      },
+      "firstTokenMs": {
+        "samples": 8,
+        "p50": 601.1,
+        "p95": 640.1,
+        "p99": 640.1,
+        "max": 640.1,
+        "mean": 594.4
+      },
+      "streamDurationMs": {
+        "samples": 8,
+        "p50": 2776.5,
+        "p95": 2836.9,
+        "p99": 2836.9,
+        "max": 2836.9,
+        "mean": 2760.6
+      },
+      "tokenIntervalMs": {
+        "samples": 568,
+        "p50": 31,
+        "p95": 32.6,
+        "p99": 33.7,
+        "max": 34.4,
+        "mean": 30.3
+      },
+      "allEventIntervalMs": {
+        "samples": 776,
+        "p50": 30.7,
+        "p95": 33.8,
+        "p99": 109.8,
+        "max": 117.6,
+        "mean": 27.9
+      },
+      "healthMs": {
+        "samples": 25,
+        "errors": 0,
+        "p50": 16.6,
+        "p95": 28.9,
+        "p99": 47.9,
+        "max": 47.9,
+        "mean": 12.9,
+        "errorSamples": []
+      },
+      "process": {
+        "samples": 11,
+        "rssMiB": 85,
+        "rssDeltaMiB": 1,
+        "handles": 274,
+        "threads": 17,
+        "cpuPercent": 0.45,
+        "corePercent": 7.15
+      },
+      "failures": [],
+      "runIds": [
+        "21626f8e-c726-495b-b9ce-3b7fcc018caa",
+        "f0d409bf-ba75-4887-a337-b694dfe66958",
+        "2a83bcdb-9c0e-44a9-9bb9-c40710b7922d",
+        "478c847e-1712-4fbf-868a-a5170dbc5a8f",
+        "1d31b15c-a998-4d31-9fdf-a9524d12e235",
+        "11e6bdf7-7a8d-42a7-9780-0386a057d32b",
+        "4cb0b855-2f2c-4356-9571-43be75d73eab",
+        "ff3d477b-b938-46e6-9991-d6ba98ea7405"
+      ],
+      "degradation": {
+        "degraded": false,
+        "reasons": []
+      }
+    },
+    {
+      "concurrency": 16,
+      "elapsedMs": 3356.1,
+      "completed": 16,
+      "failed": 0,
+      "successRate": 100,
+      "streamThroughputPerSecond": 4.77,
+      "aggregateEventRate": 467.2,
+      "aggregateTokenRate": 343.3,
+      "eventCount": 1568,
+      "tokenCount": 1152,
+      "observedWorkerCount": 16,
+      "firstEventMs": {
+        "samples": 16,
+        "p50": 93.3,
+        "p95": 195.7,
+        "p99": 195.7,
+        "max": 195.7,
+        "mean": 96.8
+      },
+      "firstTokenMs": {
+        "samples": 16,
+        "p50": 1098,
+        "p95": 1172.3,
+        "p99": 1172.3,
+        "max": 1172.3,
+        "mean": 1098.2
+      },
+      "streamDurationMs": {
+        "samples": 16,
+        "p50": 3283,
+        "p95": 3354.1,
+        "p99": 3354.1,
+        "max": 3354.1,
+        "mean": 3261.5
+      },
+      "tokenIntervalMs": {
+        "samples": 1136,
+        "p50": 30.9,
+        "p95": 32.9,
+        "p99": 34.2,
+        "max": 50.7,
+        "mean": 30.3
+      },
+      "allEventIntervalMs": {
+        "samples": 1552,
+        "p50": 30.8,
+        "p95": 103.5,
+        "p99": 153.5,
+        "max": 186.7,
+        "mean": 32.6
+      },
+      "healthMs": {
+        "samples": 26,
+        "errors": 0,
+        "p50": 18.5,
+        "p95": 61.6,
+        "p99": 91.9,
+        "max": 91.9,
+        "mean": 25,
+        "errorSamples": []
+      },
+      "process": {
+        "samples": 13,
+        "rssMiB": 94.1,
+        "rssDeltaMiB": 7.8,
+        "handles": 289,
+        "threads": 17,
+        "cpuPercent": 1.48,
+        "corePercent": 23.74
+      },
+      "failures": [],
+      "runIds": [
+        "dd5dd6a4-a2b9-4fa0-82a9-7d706aae404f",
+        "b7356b52-8c4e-4fe5-bdb1-f7e1e1d23791",
+        "10c4980c-3a5e-4798-a976-66263a881232",
+        "5017b8df-e76a-4f0b-9ac5-ab1e40eea441",
+        "25420767-00c5-4fd1-81ea-4e149b4c642d",
+        "cce0c355-cfd7-4202-80f7-b35842d41842",
+        "f4a7c81f-a666-4832-80e7-dee1c0d94840",
+        "556521e2-c4ba-492f-a187-979d389ec3c1",
+        "ed323def-d9b1-4dd3-8b4d-35727993f5b3",
+        "4bc3e3f9-87e5-48e3-9dea-c9bb1baff73b",
+        "bdecd142-7b18-4ff0-8c5d-65dea687f598",
+        "2bedfc9b-d7ac-499b-8aab-18d4e4df5869",
+        "cf1784b8-bcfb-4557-85b2-d7507744dfb1",
+        "4c2297ec-c414-41a1-9516-0f99fa568309",
+        "8fa7de35-a813-4c3b-b92d-72b553972267",
+        "efc2dd2c-8430-44e4-ab9c-d62e5cf1ca8f"
+      ],
+      "degradation": {
+        "degraded": false,
+        "reasons": []
+      }
+    },
+    {
+      "concurrency": 32,
+      "elapsedMs": 4438.6,
+      "completed": 32,
+      "failed": 0,
+      "successRate": 100,
+      "streamThroughputPerSecond": 7.21,
+      "aggregateEventRate": 706.5,
+      "aggregateTokenRate": 519.1,
+      "eventCount": 3136,
+      "tokenCount": 2304,
+      "observedWorkerCount": 32,
+      "firstEventMs": {
+        "samples": 32,
+        "p50": 224.3,
+        "p95": 438.3,
+        "p99": 455,
+        "max": 455,
+        "mean": 222.6
+      },
+      "firstTokenMs": {
+        "samples": 32,
+        "p50": 2266.8,
+        "p95": 2334.7,
+        "p99": 2339.5,
+        "max": 2339.5,
+        "mean": 2220.7
+      },
+      "streamDurationMs": {
+        "samples": 32,
+        "p50": 4346.1,
+        "p95": 4432.3,
+        "p99": 4433.7,
+        "max": 4433.7,
+        "mean": 4284.4
+      },
+      "tokenIntervalMs": {
+        "samples": 2272,
+        "p50": 30.7,
+        "p95": 33.5,
+        "p99": 50.5,
+        "max": 94.9,
+        "mean": 28.8
+      },
+      "allEventIntervalMs": {
+        "samples": 3104,
+        "p50": 30.6,
+        "p95": 171,
+        "p99": 334.7,
+        "max": 517,
+        "mean": 41.9
+      },
+      "healthMs": {
+        "samples": 26,
+        "errors": 0,
+        "p50": 18.8,
+        "p95": 366.2,
+        "p99": 374,
+        "max": 374,
+        "mean": 67,
+        "errorSamples": []
+      },
+      "process": {
+        "samples": 17,
+        "rssMiB": 109,
+        "rssDeltaMiB": 5.6,
+        "handles": 447,
+        "threads": 17,
+        "cpuPercent": 2.62,
+        "corePercent": 41.89
+      },
+      "failures": [],
+      "runIds": [
+        "4ed235ab-564c-459d-83ab-958ece644ef4",
+        "f177e322-eeec-4fb0-be9e-a86748000882",
+        "15e93b43-e2b8-4a2c-9724-ba905f504567",
+        "bb87bfcc-f3e7-4cd6-91e9-f14250f08ce4",
+        "e5bec386-39c5-44b4-a2c1-f024d1b67f84",
+        "f7ccc481-109b-4516-a003-a2dd81be43da",
+        "a8d2e9f6-a54f-4911-a738-e60964c4cad2",
+        "d69bb2fa-08e5-427d-bc03-22385da3023e",
+        "58685866-892a-42bf-b531-2f6756948dfb",
+        "093b9d97-9c29-47f7-ab22-b35f52df060f",
+        "8e4a631c-a830-4081-8dd3-a6f5afb1ea5b",
+        "9b37aca2-89bf-4933-93db-245be2a0a607",
+        "77f71702-cf18-49f9-9513-33e67f52e9e7",
+        "97831a6f-b9fb-487f-af65-d3d125d0b687",
+        "6f9d165c-cdf2-403d-9524-fb3263edb428",
+        "3d5c845b-06c9-4ac6-bf94-5dd220a4d99c",
+        "e07901c3-671d-4a33-a010-b2316164b13a",
+        "854a0561-c50e-4175-8188-6e2854d7a171",
+        "299ed3d1-15da-4f1d-aa5e-d188c276cb6e",
+        "c1b32178-cab6-42fb-8e67-705dc0f446f0"
+      ],
+      "degradation": {
+        "degraded": false,
+        "reasons": []
+      }
+    },
+    {
+      "concurrency": 64,
+      "elapsedMs": 7594.2,
+      "completed": 64,
+      "failed": 0,
+      "successRate": 100,
+      "streamThroughputPerSecond": 8.43,
+      "aggregateEventRate": 825.9,
+      "aggregateTokenRate": 606.8,
+      "eventCount": 6272,
+      "tokenCount": 4608,
+      "observedWorkerCount": 64,
+      "firstEventMs": {
+        "samples": 64,
+        "p50": 468.8,
+        "p95": 1057.2,
+        "p99": 1131.5,
+        "max": 1131.5,
+        "mean": 500
+      },
+      "firstTokenMs": {
+        "samples": 64,
+        "p50": 5390.2,
+        "p95": 5472.1,
+        "p99": 5545.8,
+        "max": 5545.8,
+        "mean": 5395.4
+      },
+      "streamDurationMs": {
+        "samples": 64,
+        "p50": 7435.9,
+        "p95": 7535.3,
+        "p99": 7583.8,
+        "max": 7583.8,
+        "mean": 7396.1
+      },
+      "tokenIntervalMs": {
+        "samples": 4544,
+        "p50": 29.8,
+        "p95": 36.2,
+        "p99": 47.6,
+        "max": 114.8,
+        "mean": 27.5
+      },
+      "allEventIntervalMs": {
+        "samples": 6208,
+        "p50": 29.7,
+        "p95": 433.2,
+        "p99": 798.8,
+        "max": 1284.8,
+        "mean": 71.1
+      },
+      "healthMs": {
+        "samples": 26,
+        "errors": 0,
+        "p50": 21.3,
+        "p95": 757.7,
+        "p99": 1084,
+        "max": 1084,
+        "mean": 189.3,
+        "errorSamples": []
+      },
+      "process": {
+        "samples": 30,
+        "rssMiB": 144.4,
+        "rssDeltaMiB": 31.7,
+        "handles": 655,
+        "threads": 17,
+        "cpuPercent": 4.22,
+        "corePercent": 67.49
+      },
+      "failures": [],
+      "runIds": [
+        "4e077b46-9d02-41d0-9e11-97aeee748467",
+        "b70936b1-cfd7-4569-adbc-4b15a021dcf1",
+        "fa58e929-0b7e-4f07-9983-6d48d770a4c5",
+        "dfa4ed11-a7c6-4562-b424-523c9f251b2f",
+        "8365dba0-4be0-43e4-bdfd-e0b5598e446b",
+        "2ecc2c97-95da-4211-888a-2a257a062831",
+        "65763b9a-875c-4dab-93d8-20a19964b8f0",
+        "591506e7-45ca-4922-9f2c-5ffd3a587152",
+        "4db68d0a-a3e9-42b8-b214-726154864a5d",
+        "163d87d4-2baa-43fe-bc8b-2559446b4953",
+        "7d7de8d0-6821-4550-bb98-0d9ad2906b75",
+        "347ac3c1-90a7-4998-b339-99add806ca5c",
+        "ebab8a3f-327f-4560-a163-d1a2b1a2faa7",
+        "afc7206a-5066-4645-8f21-024e7866dfa9",
+        "7329904c-6390-4e43-a5a4-19d9be0e52c1",
+        "9bfc17eb-4aba-4034-becf-0c4f62bba540",
+        "d60e5ae4-a3da-42cc-bde0-7aece60e0c77",
+        "00971d24-fc83-450f-b04a-4e20d04b6265",
+        "82dd38b9-ce73-4934-8c6e-2ba7534c63bd",
+        "1603f3e6-9ba9-4b37-a273-1afc70c5c99b"
+      ],
+      "degradation": {
+        "degraded": true,
+        "reasons": [
+          "health p99 1084ms exceeded 1000ms"
+        ]
+      }
+    }
+  ],
+  "warmup": {
+    "streams": 2,
+    "elapsedMs": 2621.7,
+    "failures": 0
+  },
+  "cancellation": {
+    "runId": "8cb212bd-2cd1-4cd3-a924-b9c2b464d080",
+    "synthesizerPid": 110408,
+    "cancelHttpStatus": 202,
+    "cancelHttpMs": 9.3,
+    "cancelRequested": true,
+    "workerExitMs": 48.6,
+    "streamEndMs": 48.6,
+    "streamObserved": true,
+    "persistedStatus": "cancelled",
+    "persistedSpecialistCount": 4
+  },
+  "cleanup": {
+    "tandemStopped": true,
+    "providerStopped": true
+  },
+  "failures": [],
+  "observations": [
+    {
+      "stage": "level",
+      "concurrency": 64,
+      "message": "Stopped at the first degraded level: health p99 1084ms exceeded 1000ms"
+    }
+  ],
+  "fixture": {
+    "workspaceId": "sse-00f3d07b1d1b9a7acdbbfe3d42fee54df956924688f8b0bf",
+    "repositoryKey": "ws-2af3203dd6874706b6a97d53019299c0",
+    "dataDirectory": "C:\\Users\\LEgion\\AppData\\Local\\Temp\\tandem-sse-capacity-qqvmB9\\data"
+  },
+  "summary": {
+    "levelsRun": 4,
+    "highestConcurrency": 64,
+    "highestCompleted": 64,
+    "highestFirstTokenP99Ms": 5545.8,
+    "highestTokenIntervalP99Ms": 47.6,
+    "highestHealthP99Ms": 1084,
+    "highestAggregateEventRate": 825.9,
+    "firstDegradedConcurrency": 64,
+    "cancellationWorkerExitMs": 48.6,
+    "note": "This is a concurrent long-lived SSE capacity run, not a QPS benchmark."
+  }
+}

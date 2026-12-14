@@ -1,0 +1,14 @@
+node_modules
+dist
+.env
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+.chrome-test*
+server/data/*.json
+server/data/*.sqlite
+server/data/*.sqlite-shm
+server/data/*.sqlite-wal
+.tandem/
+*.log
+.DS_Store

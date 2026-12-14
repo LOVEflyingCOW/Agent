@@ -1,0 +1,5328 @@
+{
+  "schemaVersion": 1,
+  "status": "failed_assertions",
+  "startedAt": "2026-12-08T17:42:09.358Z",
+  "completedAt": "2026-12-08T17:43:15.437Z",
+  "profile": "frontier",
+  "configuration": {
+    "workloadMode": "solo",
+    "levels": [
+      768,
+      1024,
+      1536
+    ],
+    "warmupStreams": 2,
+    "tokenCount": 48,
+    "tokenIntervalMs": 20,
+    "entryIntervalMs": 0,
+    "cooldownMs": 2000,
+    "healthIntervalMs": 100,
+    "requestTimeoutMs": 120000,
+    "maxFirstTokenP99Ms": 30000,
+    "maxTokenIntervalP99Ms": 500,
+    "maxEventIntervalP99Ms": 1000,
+    "maxHealthP99Ms": 2000,
+    "maxAggregateRssMiB": 9000,
+    "maxProcessCount": 128,
+    "maxHandles": 400000,
+    "minAvailableMemoryMiB": 512,
+    "cancellationWaves": 4,
+    "cancellationsPerWave": 4,
+    "abruptDisconnects": 4,
+    "cancellationSpecialistDelayMs": 1500,
+    "slowReaderPauseMs": 3000,
+    "slowReaderTokenCount": 16384,
+    "slowReaderTokenIntervalMs": 1,
+    "slowReaderChunkBytes": 8192,
+    "slowReaderPauseAfterTokens": 2,
+    "slowReaderMaxBufferedBytes": 16384,
+    "streamOnlyResponseDelayMs": 200,
+    "stopOnDegradation": true
+  },
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32 10.0.26300",
+    "arch": "x64",
+    "cpuModel": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+    "logicalCpuCount": 16,
+    "totalMemoryGiB": 15.2,
+    "transport": "loopback 127.0.0.1, HTTP/1.1"
+  },
+  "provider": {
+    "baseUrl": "http://127.0.0.1:53181",
+    "endpoint": "http://127.0.0.1:53181/v1/chat/completions",
+    "workloadMode": "solo",
+    "tokenCount": 48,
+    "tokenIntervalMs": 20,
+    "streamOnlyResponseDelayMs": 200,
+    "finalState": {
+      "requests": 850,
+      "streamingRequests": 771,
+      "streamEvents": 36963,
+      "roleCounts": {
+        "unknown": 770,
+        "researcher": 33,
+        "coder": 28,
+        "reviewer": 18,
+        "synthesizer": 1
+      },
+      "firstChunkMs": {
+        "samples": 771,
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.3,
+        "max": 1,
+        "mean": 0.1
+      }
+    }
+  },
+  "levels": [
+    {
+      "concurrency": 768,
+      "launchedStreams": 768,
+      "stagedEntryMs": 152.5,
+      "elapsedMs": 6137.7,
+      "completed": 768,
+      "failed": 0,
+      "successRate": 100,
+      "streamThroughputPerSecond": 125.13,
+      "aggregateEventRate": 7257.4,
+      "aggregateTokenRate": 6006.1,
+      "eventCount": 44544,
+      "tokenCount": 36864,
+      "observedWorkerCount": 0,
+      "survivingWorkerCount": 0,
+      "survivingWorkerPids": [],
+      "providerFirstChunkMs": {
+        "samples": 768,
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.3,
+        "max": 0.8,
+        "mean": 0.1
+      },
+      "workloadMode": "solo",
+      "harness": {
+        "eventLoopDelayMs": {
+          "p50": 10.38,
+          "p95": 30.47,
+          "p99": 46.63,
+          "max": 59.97
+        },
+        "eventLoopUtilization": {
+          "active": 383474.45,
+          "idle": 230320.17,
+          "utilization": 62.48
+        },
+        "cpuCorePercent": 73.8,
+        "rssMiB": 236.5
+      },
+      "firstEventMs": {
+        "samples": 768,
+        "p50": 1672.6,
+        "p95": 2803.3,
+        "p99": 2892.8,
+        "max": 2916.5,
+        "mean": 1691.9
+      },
+      "firstTokenMs": {
+        "samples": 768,
+        "p50": 3528.4,
+        "p95": 3564.7,
+        "p99": 3579.5,
+        "max": 3580.4,
+        "mean": 3504
+      },
+      "streamDurationMs": {
+        "samples": 768,
+        "p50": 5518.7,
+        "p95": 5985.7,
+        "p99": 6014.6,
+        "max": 6064.5,
+        "mean": 5385.3
+      },
+      "tokenIntervalMs": {
+        "samples": 36096,
+        "p50": 0,
+        "p95": 178.5,
+        "p99": 398.7,
+        "max": 806.4,
+        "mean": 40
+      },
+      "allEventIntervalMs": {
+        "samples": 43776,
+        "p50": 0,
+        "p95": 186.2,
+        "p99": 1707,
+        "max": 2801.5,
+        "mean": 64.8
+      },
+      "healthMs": {
+        "samples": 21,
+        "errors": 1,
+        "p50": 12.6,
+        "p95": 844.4,
+        "p99": 1075.9,
+        "max": 1075.9,
+        "mean": 146.3,
+        "errorSamples": [
+          "The operation was aborted due to timeout"
+        ]
+      },
+      "process": {
+        "samples": 5,
+        "peakProcessCount": 2,
+        "peakWorkerProcessCount": 1,
+        "meanProcessCount": 2,
+        "peakAggregateRssMiB": 269.1,
+        "endAggregateRssMiB": 269.1,
+        "peakHandles": 1866,
+        "endHandles": 1866,
+        "peakThreads": 19,
+        "aggregateCorePercent": 92.3,
+        "aggregateCpuPercent": 5.77,
+        "minAvailableMemoryMiB": 1662.2
+      },
+      "resourceAbort": null,
+      "failures": [],
+      "runIds": [
+        "2c2c87f0-3a1a-4fb8-b364-80ed46649423",
+        "f68af8c2-1646-40ea-851c-5cd6974a6340",
+        "dc6dd391-82ed-4635-9089-e4213e16a07f",
+        "3615286f-5617-4d99-a902-ec4189c39e97",
+        "9b6b7e36-0230-43f5-a375-70cdd95bbbd2",
+        "e61963c1-576a-4683-8c99-9b882f9fc7e7",
+        "b7b3903b-cb48-4579-9a49-cb0f3206fb57",
+        "b39f4a17-2bcf-4627-a6ee-76c03f82128a",
+        "1ec310f1-00c9-41d3-a364-ca4ac577e27e",
+        "6f9899a9-fe0f-40fe-aefc-6bbb4e37401f",
+        "516e2559-15a6-4158-9804-cb7896d74351",
+        "c27dcbe8-5fcf-443f-b511-3d9bc2d33ace",
+        "c388cf2d-2c62-4613-8064-2fa9d26b4ef1",
+        "84d74fb5-9e1f-43be-a998-8f32a5e71890",
+        "e5713dac-c2f7-475d-a1aa-3b6e3d72d8e0",
+        "d83b4f90-763d-4469-8dac-911cd6c5709c",
+        "245937a1-3df4-43ff-b3a6-cf747d2aa7ea",
+        "0aa3496c-25c8-47ee-aea5-e4181d27a83b",
+        "002322d3-43c7-41c5-9c2e-5d6b154f7e16",
+        "635de484-eec6-4524-a279-e88d6619ce49"
+      ],
+      "degradation": {
+        "degraded": true,
+        "reasons": [
+          "all-event interval p99 1707ms exceeded 1000ms",
+          "1 health probes failed"
+        ]
+      }
+    }
+  ],
+  "warmup": {
+    "streams": 2,
+    "elapsedMs": 1159.8,
+    "failures": 0
+  },
+  "cancellationWaves": {
+    "mode": "parallel-durable-dag",
+    "waves": [
+      {
+        "wave": 1,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          3,
+          3,
+          3,
+          2
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 40.3,
+          "p95": 45.3,
+          "p99": 45.3,
+          "max": 45.3,
+          "mean": 33.5
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 1,
+            "index": 0,
+            "runId": "53814aa0-2a45-42c2-a0e3-718fbd26a9f6",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 8.9,
+            "workerExitMs": 45.3,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 51.05729999999858,
+              "firstTokenMs": null,
+              "endMs": 1863.8211999999985,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "53814aa0-2a45-42c2-a0e3-718fbd26a9f6",
+              "synthesizerPid": null,
+              "workerPids": [
+                316676,
+                315980,
+                308424
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 316676,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 316676,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 315980,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 308424,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 315980,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 308424,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "3a6f365f-a335-4d78-bd78-580f38188e84"
+                },
+                "atMs": 1863.8
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 1,
+            "index": 1,
+            "runId": "ee9663a3-340b-44c2-a508-d081fd498158",
+            "activeRoles": [
+              "researcher",
+              "reviewer",
+              "coder"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 8.9,
+            "workerExitMs": 39.7,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 66.7994000000017,
+              "firstTokenMs": null,
+              "endMs": 1890.4189000000006,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "ee9663a3-340b-44c2-a508-d081fd498158",
+              "synthesizerPid": null,
+              "workerPids": [
+                310692,
+                208980,
+                316176
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 310692,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 310692,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 208980,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 316176,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 316176,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 208980,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "be9e7ed1-61fc-4ecc-be42-f41ee5d1be7f"
+                },
+                "atMs": 1890.4
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 1,
+            "index": 2,
+            "runId": "f1b6e413-6fb1-48f9-bc97-86279a438650",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 4.3,
+            "workerExitMs": 8.7,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 83.69790000000103,
+              "firstTokenMs": null,
+              "endMs": 1936.596300000001,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "f1b6e413-6fb1-48f9-bc97-86279a438650",
+              "synthesizerPid": null,
+              "workerPids": [
+                282692,
+                312900,
+                309232
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 282692,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 282692,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 312900,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 309232,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 312900,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 309232,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "cb80fbe5-0e74-4247-80d8-767e8d4a6636"
+                },
+                "atMs": 1936.6
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 1,
+            "index": 3,
+            "runId": "24d7da2e-9084-4ba7-9d12-e400f0417f2c",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 9.2,
+            "workerExitMs": 40.3,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 102.97980000000098,
+              "firstTokenMs": null,
+              "endMs": 1944.5864999999994,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 17,
+                "task": 13,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "24d7da2e-9084-4ba7-9d12-e400f0417f2c",
+              "synthesizerPid": null,
+              "workerPids": [
+                311016,
+                316024,
+                264736
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 311016,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 311016,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 316024,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 316024,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 264736,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "c43a6e45-ef08-4984-ac30-838ef8e2192d"
+                },
+                "atMs": 1944.6
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "wave": 2,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          3,
+          3,
+          2,
+          3
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 13.7,
+          "p95": 44,
+          "p99": 44,
+          "max": 44,
+          "mean": 18.6
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 2,
+            "index": 0,
+            "runId": "c5856522-bebf-489b-a408-d975fd015947",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 9.5,
+            "workerExitMs": 44,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 24.83560000000034,
+              "firstTokenMs": null,
+              "endMs": 1833.9763000000003,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "c5856522-bebf-489b-a408-d975fd015947",
+              "synthesizerPid": null,
+              "workerPids": [
+                300908,
+                309856,
+                309992
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 300908,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 300908,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 309856,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 309992,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 309856,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 309992,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "27821bbc-f41f-4def-93d0-88c0b062fe77"
+                },
+                "atMs": 1834
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 2,
+            "index": 1,
+            "runId": "26babee4-15bf-4a0f-8e9b-fd5234bd7dd7",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 8.9,
+            "workerExitMs": 13.7,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 41.54100000000108,
+              "firstTokenMs": null,
+              "endMs": 1857.6719000000012,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "26babee4-15bf-4a0f-8e9b-fd5234bd7dd7",
+              "synthesizerPid": null,
+              "workerPids": [
+                312360,
+                263808,
+                285112
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 312360,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 312360,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 263808,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 285112,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 263808,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 285112,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "0b19338c-c984-4e13-93fc-0f0ffccb3bef"
+                },
+                "atMs": 1857.7
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 2,
+            "index": 2,
+            "runId": "64e62223-f681-441c-a1fb-a860ff56ecd6",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 5.8,
+            "workerExitMs": 9.4,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 58.155000000000655,
+              "firstTokenMs": null,
+              "endMs": 1883.1257000000005,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 17,
+                "task": 13,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "64e62223-f681-441c-a1fb-a860ff56ecd6",
+              "synthesizerPid": null,
+              "workerPids": [
+                314292,
+                308956,
+                273392
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 314292,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 314292,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 308956,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 308956,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 273392,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "2ed2bd8d-ffa0-4604-ab28-f55e14618de5"
+                },
+                "atMs": 1883.1
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 2,
+            "index": 3,
+            "runId": "718b5737-1886-42f5-8635-a421264f27a1",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 3.6,
+            "workerExitMs": 7.4,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 75.48549999999886,
+              "firstTokenMs": null,
+              "endMs": 1902.9920999999995,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "718b5737-1886-42f5-8635-a421264f27a1",
+              "synthesizerPid": null,
+              "workerPids": [
+                307928,
+                310260,
+                203332
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 307928,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 307928,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 310260,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 203332,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 310260,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 203332,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "067afe0c-483c-4d37-a481-f939f486aae2"
+                },
+                "atMs": 1903
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "wave": 3,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          3,
+          3,
+          2,
+          3
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 14.3,
+          "p95": 14.5,
+          "p99": 14.5,
+          "max": 14.5,
+          "mean": 11.8
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 3,
+            "index": 0,
+            "runId": "82ba522a-b7d7-4eb2-89fe-55f663c317c9",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 9.2,
+            "workerExitMs": 14.3,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 28.383899999998903,
+              "firstTokenMs": null,
+              "endMs": 1827.5371999999988,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "82ba522a-b7d7-4eb2-89fe-55f663c317c9",
+              "synthesizerPid": null,
+              "workerPids": [
+                313496,
+                305820,
+                312212
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 313496,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 313496,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 305820,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 312212,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 305820,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 312212,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "b97a49d6-764c-4096-8017-7107515052d7"
+                },
+                "atMs": 1827.5
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 3,
+            "index": 1,
+            "runId": "e7610cee-d2ea-4268-ba1c-e32ca20804c3",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 4.5,
+            "workerExitMs": 8,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 49.71320000000014,
+              "firstTokenMs": null,
+              "endMs": 1872.4195999999993,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "e7610cee-d2ea-4268-ba1c-e32ca20804c3",
+              "synthesizerPid": null,
+              "workerPids": [
+                303160,
+                316876,
+                308532
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 303160,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 303160,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 316876,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 308532,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 316876,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 308532,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "9ecf39c8-8e5e-4863-827c-16443b1814f5"
+                },
+                "atMs": 1872.4
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 3,
+            "index": 2,
+            "runId": "a624ce31-a33c-4dc3-bb85-d98737d713bb",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 9.3,
+            "workerExitMs": 14.5,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 67.75410000000011,
+              "firstTokenMs": null,
+              "endMs": 1880.8078000000005,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 17,
+                "task": 13,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "a624ce31-a33c-4dc3-bb85-d98737d713bb",
+              "synthesizerPid": null,
+              "workerPids": [
+                305456,
+                306100,
+                315396
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 305456,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 305456,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 306100,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 306100,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 315396,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "b16c8e38-3d2d-44c3-8442-f466e690695e"
+                },
+                "atMs": 1880.8
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 3,
+            "index": 3,
+            "runId": "6a892a9f-cb51-493e-9a7d-e18c199e0b83",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 5.6,
+            "workerExitMs": 10.4,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 85.95419999999831,
+              "firstTokenMs": null,
+              "endMs": 1938.8201999999983,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 17,
+                "task": 13,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "6a892a9f-cb51-493e-9a7d-e18c199e0b83",
+              "synthesizerPid": null,
+              "workerPids": [
+                312464,
+                307704,
+                304212
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 312464,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 312464,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 307704,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 304212,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 307704,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 304212,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "ca110164-b2fa-4b5c-9e4a-6fe55fad35e8"
+                },
+                "atMs": 1938.8
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "wave": 4,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          3,
+          2,
+          3,
+          2
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 17.9,
+          "p95": 42.1,
+          "p99": 42.1,
+          "max": 42.1,
+          "mean": 20.8
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 4,
+            "index": 0,
+            "runId": "9376c8ef-b3e8-4bfe-858f-f5291135b373",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 9.3,
+            "workerExitMs": 42.1,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 19.926299999999173,
+              "firstTokenMs": null,
+              "endMs": 1811.7479999999996,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 18,
+                "task": 14,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "9376c8ef-b3e8-4bfe-858f-f5291135b373",
+              "synthesizerPid": null,
+              "workerPids": [
+                313096,
+                176644,
+                308660
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 313096,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 313096,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 176644,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 308660,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 176644,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 308660,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "5223970d-76a9-4252-9131-bf6b1f7dc5fd"
+                },
+                "atMs": 1811.7
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 4,
+            "index": 1,
+            "runId": "1205a523-f7a9-4807-9946-4dc0419719fb",
+            "activeRoles": [
+              "researcher",
+              "reviewer"
+            ],
+            "activeWorkerCount": 2,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 6,
+            "workerExitMs": 9.5,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 36.66770000000179,
+              "firstTokenMs": null,
+              "endMs": 1857.5577999999987,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 16,
+                "task": 12,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "1205a523-f7a9-4807-9946-4dc0419719fb",
+              "synthesizerPid": null,
+              "workerPids": [
+                282868,
+                305900,
+                312120
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 282868,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 282868,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 305900,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 305900,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 312120,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "1d1a0fe4-f41d-4836-ba40-bfb5b1c07525"
+                },
+                "atMs": 1857.5
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 4,
+            "index": 2,
+            "runId": "2d0a60f2-e78b-494f-96e3-35b8c620dddd",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 9,
+            "workerExitMs": 13.6,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 53.97819999999774,
+              "firstTokenMs": null,
+              "endMs": 1890.5845000000008,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 17,
+                "task": 13,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "2d0a60f2-e78b-494f-96e3-35b8c620dddd",
+              "synthesizerPid": null,
+              "workerPids": [
+                314856,
+                316140,
+                312420
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 314856,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 314856,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 316140,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 312420,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 316140,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 312420,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "09bb03ab-5eb0-4ab8-843d-9855e2d43066"
+                },
+                "atMs": 1890.6
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 4,
+            "index": 3,
+            "runId": "ac141b51-7650-4c02-8ee5-422e86df2245",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "cancelHttpStatus": 202,
+            "cancelHttpMs": 14.3,
+            "workerExitMs": 17.9,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": 71.78200000000288,
+              "firstTokenMs": null,
+              "endMs": 1907.2390000000014,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 17,
+                "task": 13,
+                "workflow_event": 6,
+                "done": 1
+              },
+              "runId": "ac141b51-7650-4c02-8ee5-422e86df2245",
+              "synthesizerPid": null,
+              "workerPids": [
+                311048,
+                296728,
+                315384
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 311048,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 311048,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 296728,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": 296728,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "cancelled",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "cancelled",
+                  "pid": 315384,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": "cancelled",
+              "error": null,
+              "lastEvent": {
+                "event": "done",
+                "data": {
+                  "status": "cancelled",
+                  "requestId": "7e9438cd-b3ad-424a-9918-e58b0872d1cb"
+                },
+                "atMs": 1907.2
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      }
+    ],
+    "totalProbes": 16,
+    "passedProbes": 16,
+    "allPassed": true,
+    "activeWorkerCount": {
+      "samples": 16,
+      "p50": 3,
+      "p95": 3,
+      "p99": 3,
+      "max": 3,
+      "mean": 2.7
+    },
+    "workerExitMs": {
+      "samples": 16,
+      "p50": 14.3,
+      "p95": 45.3,
+      "p99": 45.3,
+      "max": 45.3,
+      "mean": 21.2
+    }
+  },
+  "abruptDisconnect": {
+    "mode": "parallel-durable-dag",
+    "waves": [
+      {
+        "wave": 1,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 33,
+          "p95": 35.3,
+          "p99": 35.3,
+          "max": 35.3,
+          "mean": 32.9
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 1,
+            "index": 0,
+            "runId": "ac39cbc1-ba60-4709-a92c-7c119872f676",
+            "activeRoles": [
+              "researcher",
+              "reviewer"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 30.4,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1789.512700000003,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "ac39cbc1-ba60-4709-a92c-7c119872f676",
+              "synthesizerPid": null,
+              "workerPids": [
+                306440,
+                315916
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 306440,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 306440,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 315916,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "aa465eba-3f22-424a-9d0c-3e42d1e4109c",
+                  "pid": 315916,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1777.8
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 1,
+            "index": 1,
+            "runId": "6fe5959b-949d-448f-b29b-e82977279e53",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 35.3,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1794.3154000000031,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "6fe5959b-949d-448f-b29b-e82977279e53",
+              "synthesizerPid": null,
+              "workerPids": [
+                252444,
+                312140
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 252444,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 252444,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 312140,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "2b8f6369-cd1a-4477-a4a2-026d9e38fc03",
+                  "pid": 312140,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1784.1
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 1,
+            "index": 2,
+            "runId": "09b3d4c7-1485-4724-879a-1e8933126434",
+            "activeRoles": [
+              "researcher",
+              "reviewer"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 32.8,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1853.9694000000018,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "09b3d4c7-1485-4724-879a-1e8933126434",
+              "synthesizerPid": null,
+              "workerPids": [
+                312684,
+                313916
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 312684,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 312684,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 313916,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "a6af811c-76d9-4f97-a5f9-a0bfd34defa9",
+                  "pid": 313916,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1851.6
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 1,
+            "index": 3,
+            "runId": "2ba0be64-068c-4725-99fb-6c87fdbb9950",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 33,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1885.3869000000013,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "2ba0be64-068c-4725-99fb-6c87fdbb9950",
+              "synthesizerPid": null,
+              "workerPids": [
+                317208,
+                316924
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 317208,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 317208,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 316924,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "afaa3dd1-4b13-4653-84c8-7936e27b92f6",
+                  "pid": 316924,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1867.1
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "wave": 2,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          2,
+          3,
+          3,
+          2
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 33.3,
+          "p95": 35.9,
+          "p99": 35.9,
+          "max": 35.9,
+          "mean": 32.4
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 2,
+            "index": 0,
+            "runId": "8329b117-6795-4aca-b6bc-f6c34fa32669",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 29.1,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1869.9860999999983,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "8329b117-6795-4aca-b6bc-f6c34fa32669",
+              "synthesizerPid": null,
+              "workerPids": [
+                310768,
+                309008
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 310768,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 310768,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 309008,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "c1f429c8-3dee-4d76-82be-cbd1a58232d9",
+                  "pid": 309008,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1851.6
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 2,
+            "index": 1,
+            "runId": "d0b7d22e-2ad9-4019-a40c-10b322b250f7",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "workerExitMs": 35.9,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1780.8647999999994,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 15,
+                "task": 11,
+                "workflow_event": 4
+              },
+              "runId": "d0b7d22e-2ad9-4019-a40c-10b322b250f7",
+              "synthesizerPid": null,
+              "workerPids": [
+                317048,
+                281608,
+                306716
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 317048,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 317048,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 281608,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 306716,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "bcda8594-6748-4760-afe1-62c7ef180559",
+                  "pid": 306716,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1769.9
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 2,
+            "index": 2,
+            "runId": "1c375735-92f4-4ab0-8d2c-939c4c56ec80",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "workerExitMs": 31.3,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1814.5517,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 15,
+                "task": 11,
+                "workflow_event": 4
+              },
+              "runId": "1c375735-92f4-4ab0-8d2c-939c4c56ec80",
+              "synthesizerPid": null,
+              "workerPids": [
+                314084,
+                317028,
+                304064
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 314084,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 314084,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 317028,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 304064,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "69654494-38dc-4d66-aa1a-02afd8775dd8",
+                  "pid": 304064,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1809.4
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 2,
+            "index": 3,
+            "runId": "beb905d7-4861-446a-aa59-1fa79ae6a043",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 33.3,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1848.362000000001,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "beb905d7-4861-446a-aa59-1fa79ae6a043",
+              "synthesizerPid": null,
+              "workerPids": [
+                313436,
+                312452
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 313436,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 313436,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 312452,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "7f97a0f8-165e-4620-adc4-3ac0eb7e2277",
+                  "pid": 312452,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1837
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "wave": 3,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          3,
+          2,
+          2,
+          3
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 39.3,
+          "p95": 41.5,
+          "p99": 41.5,
+          "max": 41.5,
+          "mean": 37.8
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 3,
+            "index": 0,
+            "runId": "27b77dbc-1398-485a-9350-9b3c8cf5d463",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "workerExitMs": 41.5,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1782.4696999999978,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 15,
+                "task": 11,
+                "workflow_event": 4
+              },
+              "runId": "27b77dbc-1398-485a-9350-9b3c8cf5d463",
+              "synthesizerPid": null,
+              "workerPids": [
+                315088,
+                312992,
+                265368
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 315088,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 315088,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 312992,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 265368,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "6a9cf940-c2ff-48df-aa48-37b11b73d1df",
+                  "pid": 265368,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1758.1
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 3,
+            "index": 1,
+            "runId": "68cf7576-7750-4755-8818-3b40e6a7183e",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 39.3,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1784.4974000000002,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "68cf7576-7750-4755-8818-3b40e6a7183e",
+              "synthesizerPid": null,
+              "workerPids": [
+                308412,
+                316156
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 308412,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 308412,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 316156,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "2baa70ff-1f74-4b15-964e-12223494ae10",
+                  "pid": 316156,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1779.1
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 3,
+            "index": 2,
+            "runId": "1b0cfdfc-cf02-4ce5-92d6-0a358ad3ff9b",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 36.8,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1851.9665999999997,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "1b0cfdfc-cf02-4ce5-92d6-0a358ad3ff9b",
+              "synthesizerPid": null,
+              "workerPids": [
+                306196,
+                282568
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 306196,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 306196,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 282568,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "f241c9ea-abbc-4b73-9ab1-dfacf5effa57",
+                  "pid": 282568,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1821.6
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 3,
+            "index": 3,
+            "runId": "0183c97c-9754-4804-9767-161999180c86",
+            "activeRoles": [
+              "researcher",
+              "reviewer",
+              "coder"
+            ],
+            "activeWorkerCount": 3,
+            "workerExitMs": 33.6,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1887.7274999999972,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 15,
+                "task": 11,
+                "workflow_event": 4
+              },
+              "runId": "0183c97c-9754-4804-9767-161999180c86",
+              "synthesizerPid": null,
+              "workerPids": [
+                311484,
+                309904,
+                306664
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 311484,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 311484,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 309904,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 306664,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "5f5964fa-abd4-45a1-86fc-23bd8b7140a6",
+                  "pid": 306664,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1872.6
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "wave": 4,
+        "probes": 4,
+        "passedProbes": 4,
+        "activeWorkerCounts": [
+          2,
+          3,
+          2,
+          3
+        ],
+        "workerExitMs": {
+          "samples": 4,
+          "p50": 32.2,
+          "p95": 38.7,
+          "p99": 38.7,
+          "max": 38.7,
+          "mean": 33.3
+        },
+        "failures": [],
+        "samples": [
+          {
+            "wave": 4,
+            "index": 0,
+            "runId": "915d508d-c3ea-4483-82ed-5259771c43fb",
+            "activeRoles": [
+              "researcher",
+              "reviewer"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 38.7,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1881.3876999999993,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "915d508d-c3ea-4483-82ed-5259771c43fb",
+              "synthesizerPid": null,
+              "workerPids": [
+                317284,
+                299788
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 317284,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 317284,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 299788,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "88b00390-6f63-4f18-a5d8-696d945ab30c",
+                  "pid": 299788,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1878.9
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 4,
+            "index": 1,
+            "runId": "c7592e46-ea63-44dd-8a0e-3371a535880e",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "workerExitMs": 31.2,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1791.3453999999983,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 15,
+                "task": 11,
+                "workflow_event": 4
+              },
+              "runId": "c7592e46-ea63-44dd-8a0e-3371a535880e",
+              "synthesizerPid": null,
+              "workerPids": [
+                310132,
+                204212,
+                311440
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 310132,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 310132,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 204212,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 311440,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "2cab2c64-011b-4263-9a73-04cc55984663",
+                  "pid": 311440,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1772.6
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 4,
+            "index": 2,
+            "runId": "53989823-40bb-4b7d-b5a5-3e63f164e839",
+            "activeRoles": [
+              "researcher",
+              "coder"
+            ],
+            "activeWorkerCount": 2,
+            "workerExitMs": 32.2,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 2,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1824.6906999999992,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 14,
+                "task": 10,
+                "workflow_event": 4
+              },
+              "runId": "53989823-40bb-4b7d-b5a5-3e63f164e839",
+              "synthesizerPid": null,
+              "workerPids": [
+                305788,
+                314780
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 305788,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 305788,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 314780,
+                  "taskKey": "implement"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "implement",
+                  "taskKey": "implement",
+                  "role": "coder",
+                  "name": "Coder",
+                  "status": "working",
+                  "sequence": 2,
+                  "attempt": 1,
+                  "executionId": "5d80e99d-4999-4fd5-b0dc-f10f2086afd0",
+                  "pid": 314780,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1815.3
+              }
+            },
+            "passed": true,
+            "error": null
+          },
+          {
+            "wave": 4,
+            "index": 3,
+            "runId": "bd8a84a0-1ae6-43ec-9826-15f81094d7e9",
+            "activeRoles": [
+              "researcher",
+              "coder",
+              "reviewer"
+            ],
+            "activeWorkerCount": 3,
+            "workerExitMs": 31.1,
+            "allWorkersReaped": true,
+            "persistedStatus": "cancelled",
+            "persistedSpecialistCount": 3,
+            "stream": {
+              "httpStatus": 200,
+              "contentType": "text/event-stream; charset=utf-8",
+              "firstEventMs": null,
+              "firstTokenMs": null,
+              "endMs": 1854.4750999999997,
+              "eventCounts": {
+                "meta": 1,
+                "plan": 1,
+                "agent": 15,
+                "task": 11,
+                "workflow_event": 4
+              },
+              "runId": "bd8a84a0-1ae6-43ec-9826-15f81094d7e9",
+              "synthesizerPid": null,
+              "workerPids": [
+                306564,
+                315508,
+                312508
+              ],
+              "agentEvents": [
+                {
+                  "role": "researcher",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "synthesizer",
+                  "status": "queued",
+                  "pid": null,
+                  "taskKey": "synthesize"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "working",
+                  "pid": 306564,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": 306564,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "researcher",
+                  "status": "completed",
+                  "pid": null,
+                  "taskKey": "research"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": null,
+                  "taskKey": "review"
+                },
+                {
+                  "role": "coder",
+                  "status": "working",
+                  "pid": 315508,
+                  "taskKey": "implement"
+                },
+                {
+                  "role": "reviewer",
+                  "status": "working",
+                  "pid": 312508,
+                  "taskKey": "review"
+                }
+              ],
+              "finalStatus": null,
+              "error": "Simulated abrupt client disconnect.",
+              "lastEvent": {
+                "event": "agent",
+                "data": {
+                  "id": "review",
+                  "taskKey": "review",
+                  "role": "reviewer",
+                  "name": "Reviewer",
+                  "status": "working",
+                  "sequence": 3,
+                  "attempt": 1,
+                  "executionId": "f6e2d71c-fa09-4a84-a534-a92c5352b705",
+                  "pid": 312508,
+                  "model": "sse-capacity-model",
+                  "toolCallCount": 0
+                },
+                "atMs": 1850.5
+              }
+            },
+            "passed": true,
+            "error": null
+          }
+        ]
+      }
+    ],
+    "totalProbes": 16,
+    "passedProbes": 16,
+    "allPassed": true,
+    "activeWorkerCount": {
+      "samples": 16,
+      "p50": 2,
+      "p95": 3,
+      "p99": 3,
+      "max": 3,
+      "mean": 2.4
+    },
+    "workerExitMs": {
+      "samples": 16,
+      "p50": 33.3,
+      "p95": 41.5,
+      "p99": 41.5,
+      "max": 41.5,
+      "mean": 34.1
+    }
+  },
+  "slowReader": {
+    "outcome": "probe_failed",
+    "passed": false,
+    "error": "Error: Slow-reader probe never reached a paused synthesizer stream: {\"statusCode\":200,\"runId\":\"13343fa6-209f-4f8b-8e0b-0719acf36d1a\",\"synthesizerPid\":316380,\"workerPids\":[275284,310776,309092,316380],\"eventCounts\":{\"meta\":1,\"plan\":1,\"agent\":11,\"task\":7,\"handoff\":3},\"error\":\"The raw SSE response was aborted by the server.\",\"lastEvent\":{\"event\":\"agent\",\"data\":{\"id\":\"synthesizer\",\"role\":\"synthesizer\",\"name\":\"Synthesizer\",\"status\":\"working\",\"sequence\":4,\"executionId\":\"9b605a63-7ba9-417e-833d-00c6a2e61b18\",\"pid\":316380,\"model\":\"tandem-slow-reader-benchmark\",\"toolCallCount\":0},\"atMs\":477}}\n    at runSlowReaderProbe (file:///C:/Users/LEgion/Desktop/backend/Agent/scripts/sse-capacity.mjs:1865:13)\n    at async file:///C:/Users/LEgion/Desktop/backend/Agent/scripts/sse-capacity.mjs:403:23",
+    "elapsedMs": 33311.7,
+    "cleanup": {
+      "tandemStopped": true
+    }
+  },
+  "cleanup": {
+    "tandemStopped": true,
+    "providerStopped": true
+  },
+  "failures": [
+    {
+      "stage": "slow_reader",
+      "message": "The slow-reader probe did not settle with all observed workers reaped."
+    }
+  ],
+  "observations": [
+    {
+      "stage": "level",
+      "concurrency": 768,
+      "message": "Stopped at the first degraded level: all-event interval p99 1707ms exceeded 1000ms; 1 health probes failed"
+    }
+  ],
+  "fixture": {
+    "workspaceId": "sse-959cfc57885fb9ac965319ac6639d80200dbed15d0089738",
+    "repositoryKey": "ws-ff2f4f361464432b8e403ef56ac5c5d5",
+    "dataDirectory": "C:\\Users\\LEgion\\AppData\\Local\\Temp\\tandem-sse-capacity-63HiNN\\data"
+  },
+  "summary": {
+    "workloadMode": "solo",
+    "levelsRun": 1,
+    "highestConcurrency": 768,
+    "highestCompleted": 768,
+    "highestFirstTokenP99Ms": 3579.5,
+    "highestTokenIntervalP99Ms": 398.7,
+    "highestAllEventIntervalP99Ms": 1707,
+    "highestHealthP99Ms": 1075.9,
+    "highestAggregateEventRate": 7257.4,
+    "highestHarnessEventLoopDelayP99Ms": 46.63,
+    "highestHarnessEventLoopUtilization": 62.48,
+    "firstDegradedConcurrency": 768,
+    "cancellationProbes": 16,
+    "cancellationPassedProbes": 16,
+    "cancellationWorkerExitP99Ms": 45.3,
+    "disconnectProbes": 16,
+    "disconnectPassedProbes": 16,
+    "disconnectWorkerExitP99Ms": 41.5,
+    "slowReaderPassed": false,
+    "note": "This is a concurrent long-lived SSE capacity run, not a QPS benchmark."
+  }
+}

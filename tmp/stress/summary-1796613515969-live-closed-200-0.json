@@ -1,0 +1,158 @@
+{
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "expected 2xx response": {
+                    "passes": 25127,
+                    "fails": 0,
+                    "name": "expected 2xx response",
+                    "path": "::expected 2xx response",
+                    "id": "d89f95a8a46703c6d4f2401f7faff37e"
+                }
+            },
+        "name": ""
+    },
+    "metrics": {
+        "http_req_connecting": {
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 4.8001,
+            "avg": 0.0063910415091336,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0
+        },
+        "http_reqs": {
+            "count": 25127,
+            "rate": 6228.783693581225
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 5.2205,
+            "med": 29.1986,
+            "p(90)": 40.1496,
+            "p(95)": 41.0474,
+            "p(99)": 43.1476,
+            "max": 89.9802,
+            "avg": 31.860267819477265
+        },
+        "stress_success_rate": {
+            "passes": 25127,
+            "fails": 0,
+            "value": 1
+        },
+        "data_sent": {
+            "count": 2814224,
+            "rate": 697623.7736810972
+        },
+        "http_req_duration": {
+            "med": 29.1986,
+            "p(90)": 40.1496,
+            "p(95)": 41.0474,
+            "p(99)": 43.1476,
+            "max": 89.9802,
+            "avg": 31.860267819477265,
+            "min": 5.2205
+        },
+        "vus_max": {
+            "min": 200,
+            "max": 200,
+            "value": 200
+        },
+        "stress_status_200": {
+            "count": 25127,
+            "rate": 6228.783693581225
+        },
+        "iteration_duration": {
+            "med": 29.2367,
+            "p(90)": 40.2077,
+            "p(95)": 41.101249999999986,
+            "p(99)": 43.168096,
+            "max": 94.1892,
+            "avg": 31.937584689776,
+            "min": 6.2496
+        },
+        "http_req_blocked": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 4.8001,
+            "avg": 0.008412560194213398,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_waiting": {
+            "max": 89.4647,
+            "avg": 31.829788231782764,
+            "min": 5.2205,
+            "med": 29.1766,
+            "p(90)": 40.12364,
+            "p(95)": 40.991879999999995,
+            "p(99)": 43.144
+        },
+        "vus": {
+            "min": 200,
+            "max": 200,
+            "value": 200
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 25127,
+            "value": 0
+        },
+        "data_received": {
+            "count": 21508712,
+            "rate": 5331838.841705528
+        },
+        "http_req_receiving": {
+            "avg": 0.021962800971067006,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0.5192,
+            "max": 1.6204
+        },
+        "stress_status_2xx": {
+            "count": 25127,
+            "rate": 6228.783693581225
+        },
+        "iterations": {
+            "count": 25127,
+            "rate": 6228.783693581225
+        },
+        "http_req_sending": {
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0.5134739999999998,
+            "max": 4.5728,
+            "avg": 0.00851678672344491,
+            "min": 0
+        },
+        "stress_request_duration": {
+            "p(99)": 43.1476,
+            "max": 89.9802,
+            "avg": 31.860267819477265,
+            "min": 5.2205,
+            "med": 29.1986,
+            "p(90)": 40.1496,
+            "p(95)": 41.0474
+        },
+        "checks": {
+            "passes": 25127,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_tls_handshaking": {
+            "p(99)": 0,
+            "max": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        }
+    }
+}

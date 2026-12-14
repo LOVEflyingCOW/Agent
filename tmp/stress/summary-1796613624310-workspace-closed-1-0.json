@@ -1,0 +1,158 @@
+{
+    "metrics": {
+        "http_req_waiting": {
+            "max": 4.9166,
+            "avg": 0.6290206762028631,
+            "min": 0,
+            "med": 0.5038,
+            "p(90)": 1.01425,
+            "p(95)": 1.5137,
+            "p(99)": 2.50885
+        },
+        "stress_status_2xx": {
+            "rate": 768.9535167599117,
+            "count": 3076
+        },
+        "stress_success_rate": {
+            "passes": 3076,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_receiving": {
+            "min": 0,
+            "med": 0.55625,
+            "p(90)": 0.8423,
+            "p(95)": 0.946775,
+            "p(99)": 4.397825,
+            "max": 21.4569,
+            "avg": 0.6618960338101428
+        },
+        "vus": {
+            "value": 1,
+            "min": 1,
+            "max": 1
+        },
+        "http_reqs": {
+            "count": 3076,
+            "rate": 768.9535167599117
+        },
+        "http_req_duration": {
+            "max": 22.1781,
+            "avg": 1.291741970091027,
+            "min": 0,
+            "med": 1.0859,
+            "p(90)": 1.5088499999999998,
+            "p(95)": 1.67115,
+            "p(99)": 5.6124
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(95)": 1.67115,
+            "p(99)": 5.6124,
+            "max": 22.1781,
+            "avg": 1.291741970091027,
+            "min": 0,
+            "med": 1.0859,
+            "p(90)": 1.5088499999999998
+        },
+        "http_req_tls_handshaking": {
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "avg": 0
+        },
+        "checks": {
+            "fails": 0,
+            "passes": 3076,
+            "value": 1
+        },
+        "data_sent": {
+            "count": 919724,
+            "rate": 229917.10151121364
+        },
+        "iterations": {
+            "count": 3076,
+            "rate": 768.9535167599117
+        },
+        "http_req_sending": {
+            "max": 1.0025,
+            "avg": 0.000825260078023407,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0
+        },
+        "http_req_blocked": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 1.539,
+            "avg": 0.0005003250975292588,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 3076,
+            "value": 0
+        },
+        "iteration_duration": {
+            "avg": 1.2999704486345895,
+            "min": 0,
+            "med": 1.0873,
+            "p(90)": 1.5104,
+            "p(95)": 1.725325,
+            "p(99)": 5.6124,
+            "max": 22.1781
+        },
+        "stress_status_200": {
+            "count": 3076,
+            "rate": 768.9535167599117
+        },
+        "stress_request_duration": {
+            "med": 1.0859,
+            "p(90)": 1.5088499999999998,
+            "p(95)": 1.67115,
+            "p(99)": 5.6124,
+            "max": 22.1781,
+            "avg": 1.291741970091027,
+            "min": 0
+        },
+        "vus_max": {
+            "value": 1,
+            "min": 1,
+            "max": 1
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 1.539,
+            "avg": 0.0005003250975292588,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0
+        },
+        "data_received": {
+            "rate": 79220667.11067314,
+            "count": 316901824
+        }
+    },
+    "root_group": {
+        "groups": {},
+        "checks": {
+                "expected 2xx response": {
+                    "path": "::expected 2xx response",
+                    "id": "d89f95a8a46703c6d4f2401f7faff37e",
+                    "passes": 3076,
+                    "fails": 0,
+                    "name": "expected 2xx response"
+                }
+            },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+}

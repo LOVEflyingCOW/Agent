@@ -1,0 +1,162 @@
+{
+    "metrics": {
+        "vus_max": {
+            "value": 2400,
+            "min": 2400,
+            "max": 2400
+        },
+        "http_req_failed": {
+            "passes": 153897,
+            "fails": 7104,
+            "value": 0.9558760504593139
+        },
+        "iterations": {
+            "count": 161001,
+            "rate": 17638.10249946026
+        },
+        "stress_success_rate": {
+            "passes": 7104,
+            "fails": 153897,
+            "value": 0.04412394954068608
+        },
+        "stress_request_duration": {
+            "p(95)": 0,
+            "p(99)": 1212.8171,
+            "max": 4966.8731,
+            "avg": 49.18282936814057,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0
+        },
+        "http_req_receiving": {
+            "p(95)": 0,
+            "p(99)": 0.3122,
+            "max": 130.6495,
+            "avg": 0.008842888553487244,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0
+        },
+        "data_sent": {
+            "count": 2124096,
+            "rate": 232700.56065921043
+        },
+        "http_req_tls_handshaking": {
+            "p(99)": 0,
+            "max": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_waiting": {
+            "avg": 49.16831370302047,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 1212.5516,
+            "max": 4966.8731
+        },
+        "data_received": {
+            "count": 731882496,
+            "rate": 80179741.00787456
+        },
+        "http_req_sending": {
+            "avg": 0.005672776566605178,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 35.7233
+        },
+        "stress_status_2xx": {
+            "count": 7104,
+            "rate": 778.2627446796336
+        },
+        "stress_status_200": {
+            "count": 7104,
+            "rate": 778.2627446796336
+        },
+        "checks": {
+            "passes": 7104,
+            "fails": 153897,
+            "value": 0.04412394954068608
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 1114.6515640625,
+            "min": 27.7685,
+            "med": 1064.04795,
+            "p(90)": 1383.1049499999995,
+            "p(95)": 2810.5852549999995,
+            "p(99)": 4581.101029,
+            "max": 4966.8731
+        },
+        "http_req_duration": {
+            "avg": 49.18282936814057,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 1212.8171,
+            "max": 4966.8731
+        },
+        "http_req_blocked": {
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 114.107,
+            "avg": 0.2503503586934235
+        },
+        "iteration_duration": {
+            "avg": 122.55101129496157,
+            "min": 0,
+            "med": 71.3139,
+            "p(90)": 194.1174,
+            "p(95)": 260.2151,
+            "p(99)": 1215.7975,
+            "max": 4966.8731
+        },
+        "http_reqs": {
+            "count": 161001,
+            "rate": 17638.10249946026
+        },
+        "vus": {
+            "value": 262,
+            "min": 262,
+            "max": 2400
+        },
+        "http_req_connecting": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 94.0278,
+            "avg": 0.24879858448084077,
+            "min": 0,
+            "med": 0
+        },
+        "stress_network_errors": {
+            "count": 153897,
+            "rate": 16859.839754780627
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "expected 2xx response": {
+                    "id": "d89f95a8a46703c6d4f2401f7faff37e",
+                    "passes": 7104,
+                    "fails": 153897,
+                    "name": "expected 2xx response",
+                    "path": "::expected 2xx response"
+                }
+            }
+    }
+}

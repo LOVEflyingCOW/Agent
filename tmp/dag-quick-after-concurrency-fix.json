@@ -1,0 +1,760 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "startedAt": "2026-12-08T17:31:22.244Z",
+  "completedAt": "2026-12-08T17:31:44.435Z",
+  "profile": "quick",
+  "configuration": {
+    "levels": [
+      1,
+      2,
+      4
+    ],
+    "entryIntervalMs": 15,
+    "roleDelayMs": 600,
+    "firstTokenDelayMs": 35,
+    "tokenCount": 12,
+    "tokenIntervalMs": 8,
+    "requestTimeoutMs": 90000,
+    "healthIntervalMs": 100,
+    "cooldownMs": 1000,
+    "cleanupTimeoutMs": 15000,
+    "maxFirstEventP99Ms": 10000,
+    "maxFirstTokenP99Ms": 30000,
+    "maxHealthP99Ms": 2000,
+    "maxDagWallP99Ms": 60000,
+    "maxProcessCount": 384,
+    "maxAggregateRssMiB": 8000,
+    "maxHandles": 200000,
+    "minAvailableMemoryMiB": 512,
+    "minimumOverlapMs": 100,
+    "stopOnDegradation": true
+  },
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32 10.0.26300",
+    "arch": "x64",
+    "cpuModel": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+    "logicalCpuCount": 16,
+    "totalMemoryGiB": 15.2,
+    "freeMemoryGiBAtStart": 1.1,
+    "topology": "One Tandem API process, one mock provider process, and one OS child process per active specialist",
+    "transport": "loopback 127.0.0.1, HTTP/1.1"
+  },
+  "fixture": {
+    "workspaceId": "dag-4e0cecc041ff5a51bed7073cb99abf77802818376136d39c",
+    "repositoryKey": "ws-6839f6c78b7a44fc86336ad750a1087a",
+    "dataDirectory": "C:\\Users\\LEgion\\AppData\\Local\\Temp\\tandem-dag-capacity-lrxzqt\\data"
+  },
+  "provider": {
+    "baseUrl": "http://127.0.0.1:59320",
+    "endpoint": "http://127.0.0.1:59320/v1/chat/completions",
+    "roleDelayMs": 600,
+    "firstTokenDelayMs": 35,
+    "tokenCount": 12,
+    "tokenIntervalMs": 8,
+    "finalState": {
+      "requests": 28,
+      "roleCounts": {
+        "researcher": 7,
+        "coder": 7,
+        "reviewer": 7,
+        "synthesizer": 7
+      },
+      "roleMaxActive": {
+        "researcher": 4,
+        "coder": 4,
+        "reviewer": 4,
+        "synthesizer": 4
+      },
+      "streamingRequests": 7,
+      "streamEvents": 84,
+      "firstTokenMs": {
+        "samples": 7,
+        "min": 36.2,
+        "p50": 39.6,
+        "p95": 43.7,
+        "p99": 43.7,
+        "max": 43.7,
+        "mean": 39.2
+      }
+    }
+  },
+  "levels": [
+    {
+      "dagCount": 1,
+      "launchedDags": 1,
+      "stagedEntryMs": 0.8,
+      "elapsedMs": 1864,
+      "completed": 1,
+      "failed": 0,
+      "successRate": 100,
+      "expectedSpecialistExecutions": 4,
+      "observedWorkerCount": 4,
+      "survivingWorkerCount": 0,
+      "survivingWorkerPids": [],
+      "cleanupMs": 1214.7,
+      "firstEventMs": {
+        "samples": 1,
+        "min": 40.6,
+        "p50": 40.6,
+        "p95": 40.6,
+        "p99": 40.6,
+        "max": 40.6,
+        "mean": 40.6
+      },
+      "firstTokenMs": {
+        "samples": 1,
+        "min": 1729.7,
+        "p50": 1729.7,
+        "p95": 1729.7,
+        "p99": 1729.7,
+        "max": 1729.7,
+        "mean": 1729.7
+      },
+      "dagWallMs": {
+        "samples": 1,
+        "min": 1863.7,
+        "p50": 1863.7,
+        "p95": 1863.7,
+        "p99": 1863.7,
+        "max": 1863.7,
+        "mean": 1863.7
+      },
+      "eventIntervalMs": {
+        "samples": 66,
+        "min": 0,
+        "p50": 0,
+        "p95": 94,
+        "p99": 646.7,
+        "max": 646.7,
+        "mean": 27.6
+      },
+      "tokenIntervalMs": {
+        "samples": 11,
+        "min": 7,
+        "p50": 10.1,
+        "p95": 14.4,
+        "p99": 14.4,
+        "max": 14.4,
+        "mean": 10.5
+      },
+      "healthMs": {
+        "samples": 33,
+        "errors": 0,
+        "min": 8.3,
+        "p50": 11.5,
+        "p95": 19.2,
+        "p99": 21.6,
+        "max": 21.6,
+        "mean": 12.1,
+        "errorSamples": []
+      },
+      "overlapMs": {
+        "samples": 1,
+        "min": 599.1,
+        "p50": 599.1,
+        "p95": 599.1,
+        "p99": 599.1,
+        "max": 599.1,
+        "mean": 599.1
+      },
+      "minimumObservedOverlapMs": 599.1,
+      "provider": {
+        "requests": 4,
+        "roleCounts": {
+          "researcher": 1,
+          "coder": 1,
+          "reviewer": 1,
+          "synthesizer": 1
+        },
+        "maxActiveByRole": {
+          "researcher": 1,
+          "coder": 1,
+          "reviewer": 1,
+          "synthesizer": 1
+        }
+      },
+      "persistence": {
+        "verifiedDags": 1,
+        "expectedDags": 1,
+        "persistedSpecialistExecutions": 4,
+        "persistedCompletedTasks": 4
+      },
+      "process": {
+        "samples": 2,
+        "peakProcessCount": 4,
+        "peakWorkerProcessCount": 3,
+        "meanProcessCount": 3,
+        "peakAggregateRssMiB": 133.4,
+        "endAggregateRssMiB": 133.4,
+        "peakHandles": 545,
+        "endHandles": 545,
+        "peakThreads": 32,
+        "aggregateCorePercent": 22,
+        "aggregateCpuPercent": 1.38,
+        "minAvailableMemoryMiB": 973.2
+      },
+      "resourceAbort": null,
+      "diagnostics": [
+        {
+          "dagId": "l1-d001-8c693e",
+          "ok": true,
+          "runId": "5a0f9d26-9378-47e0-ab1e-819338bcb706",
+          "workflowId": "ec1e7813-69bc-427a-bb17-41a15f84cb14",
+          "finalStatus": "completed",
+          "firstEventMs": 40.6,
+          "firstTokenMs": 1729.7,
+          "wallMs": 1863.7,
+          "eventCounts": {
+            "meta": 1,
+            "plan": 1,
+            "agent": 24,
+            "task": 20,
+            "workflow_event": 8,
+            "token": 12,
+            "done": 1
+          },
+          "completedRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "distinctWorkerPids": [
+            304224,
+            305412,
+            265992,
+            301564
+          ],
+          "providerRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "providerRolesComplete": true,
+          "specialistOverlapMs": 599.1,
+          "error": null
+        }
+      ],
+      "failures": [],
+      "elapsedTotalMs": 4914.6,
+      "degradation": {
+        "degraded": false,
+        "reasons": [],
+        "previous": null
+      }
+    },
+    {
+      "dagCount": 2,
+      "launchedDags": 2,
+      "stagedEntryMs": 19.4,
+      "elapsedMs": 1858.1,
+      "completed": 2,
+      "failed": 0,
+      "successRate": 100,
+      "expectedSpecialistExecutions": 8,
+      "observedWorkerCount": 8,
+      "survivingWorkerCount": 0,
+      "survivingWorkerPids": [],
+      "cleanupMs": 1263.7,
+      "firstEventMs": {
+        "samples": 2,
+        "min": 26.6,
+        "p50": 26.6,
+        "p95": 27.4,
+        "p99": 27.4,
+        "max": 27.4,
+        "mean": 27
+      },
+      "firstTokenMs": {
+        "samples": 2,
+        "min": 1647.7,
+        "p50": 1647.7,
+        "p95": 1690.6,
+        "p99": 1690.6,
+        "max": 1690.6,
+        "mean": 1669.2
+      },
+      "dagWallMs": {
+        "samples": 2,
+        "min": 1791.8,
+        "p50": 1791.8,
+        "p95": 1839.1,
+        "p99": 1839.1,
+        "max": 1839.1,
+        "mean": 1815.5
+      },
+      "eventIntervalMs": {
+        "samples": 132,
+        "min": 0,
+        "p50": 0,
+        "p95": 93.1,
+        "p99": 611.1,
+        "max": 638.1,
+        "mean": 27.1
+      },
+      "tokenIntervalMs": {
+        "samples": 22,
+        "min": 0.5,
+        "p50": 12.5,
+        "p95": 21.4,
+        "p99": 21.5,
+        "max": 21.5,
+        "mean": 11.8
+      },
+      "healthMs": {
+        "samples": 32,
+        "errors": 0,
+        "min": 1.6,
+        "p50": 10.7,
+        "p95": 17.1,
+        "p99": 27.3,
+        "max": 27.3,
+        "mean": 10.5,
+        "errorSamples": []
+      },
+      "overlapMs": {
+        "samples": 2,
+        "min": 587.4,
+        "p50": 587.4,
+        "p95": 592.7,
+        "p99": 592.7,
+        "max": 592.7,
+        "mean": 590.1
+      },
+      "minimumObservedOverlapMs": 587.4,
+      "provider": {
+        "requests": 8,
+        "roleCounts": {
+          "researcher": 2,
+          "coder": 2,
+          "reviewer": 2,
+          "synthesizer": 2
+        },
+        "maxActiveByRole": {
+          "researcher": 2,
+          "coder": 2,
+          "reviewer": 2,
+          "synthesizer": 2
+        }
+      },
+      "persistence": {
+        "verifiedDags": 2,
+        "expectedDags": 2,
+        "persistedSpecialistExecutions": 8,
+        "persistedCompletedTasks": 8
+      },
+      "process": {
+        "samples": 2,
+        "peakProcessCount": 3,
+        "peakWorkerProcessCount": 2,
+        "meanProcessCount": 2.5,
+        "peakAggregateRssMiB": 128.6,
+        "endAggregateRssMiB": 128.6,
+        "peakHandles": 566,
+        "endHandles": 566,
+        "peakThreads": 32,
+        "aggregateCorePercent": 24.6,
+        "aggregateCpuPercent": 1.54,
+        "minAvailableMemoryMiB": 980.5
+      },
+      "resourceAbort": null,
+      "diagnostics": [
+        {
+          "dagId": "l2-d001-95f4f2",
+          "ok": true,
+          "runId": "d003cc14-dc71-4c44-a264-02e2b95ea466",
+          "workflowId": "3c690002-98d9-4582-b4e5-d2255b009b02",
+          "finalStatus": "completed",
+          "firstEventMs": 27.4,
+          "firstTokenMs": 1647.7,
+          "wallMs": 1791.8,
+          "eventCounts": {
+            "meta": 1,
+            "plan": 1,
+            "agent": 24,
+            "task": 20,
+            "workflow_event": 8,
+            "token": 12,
+            "done": 1
+          },
+          "completedRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "distinctWorkerPids": [
+            307204,
+            301096,
+            278492,
+            182572
+          ],
+          "providerRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "providerRolesComplete": true,
+          "specialistOverlapMs": 592.7,
+          "error": null
+        },
+        {
+          "dagId": "l2-d002-56d620",
+          "ok": true,
+          "runId": "184bc21b-2fb4-4a83-a41e-650e04adb475",
+          "workflowId": "862a2e4e-d533-44da-98c4-6f4bda1ebf27",
+          "finalStatus": "completed",
+          "firstEventMs": 26.6,
+          "firstTokenMs": 1690.6,
+          "wallMs": 1839.1,
+          "eventCounts": {
+            "meta": 1,
+            "plan": 1,
+            "agent": 24,
+            "task": 20,
+            "workflow_event": 8,
+            "token": 12,
+            "done": 1
+          },
+          "completedRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "distinctWorkerPids": [
+            280912,
+            279972,
+            306996,
+            260020
+          ],
+          "providerRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "providerRolesComplete": true,
+          "specialistOverlapMs": 587.4,
+          "error": null
+        }
+      ],
+      "failures": [],
+      "elapsedTotalMs": 4919.2,
+      "degradation": {
+        "degraded": false,
+        "reasons": [],
+        "previous": 1
+      }
+    },
+    {
+      "dagCount": 4,
+      "launchedDags": 4,
+      "stagedEntryMs": 50.7,
+      "elapsedMs": 1963,
+      "completed": 4,
+      "failed": 0,
+      "successRate": 100,
+      "expectedSpecialistExecutions": 16,
+      "observedWorkerCount": 16,
+      "survivingWorkerCount": 0,
+      "survivingWorkerPids": [],
+      "cleanupMs": 1323.1,
+      "firstEventMs": {
+        "samples": 4,
+        "min": 30.4,
+        "p50": 35,
+        "p95": 37,
+        "p99": 37,
+        "max": 37,
+        "mean": 34.7
+      },
+      "firstTokenMs": {
+        "samples": 4,
+        "min": 1754.4,
+        "p50": 1757.7,
+        "p95": 1767.9,
+        "p99": 1767.9,
+        "max": 1767.9,
+        "mean": 1760.5
+      },
+      "dagWallMs": {
+        "samples": 4,
+        "min": 1907,
+        "p50": 1908.7,
+        "p95": 1916,
+        "p99": 1916,
+        "max": 1916,
+        "mean": 1911.1
+      },
+      "eventIntervalMs": {
+        "samples": 264,
+        "min": 0,
+        "p50": 0,
+        "p95": 106.8,
+        "p99": 614.7,
+        "max": 661.6,
+        "mean": 28.4
+      },
+      "tokenIntervalMs": {
+        "samples": 44,
+        "min": 6.4,
+        "p50": 10.3,
+        "p95": 17.8,
+        "p99": 18,
+        "max": 18,
+        "mean": 11.7
+      },
+      "healthMs": {
+        "samples": 34,
+        "errors": 0,
+        "min": 1.5,
+        "p50": 11.5,
+        "p95": 23.1,
+        "p99": 45.8,
+        "max": 45.8,
+        "mean": 12.5,
+        "errorSamples": []
+      },
+      "overlapMs": {
+        "samples": 4,
+        "min": 575.1,
+        "p50": 575.4,
+        "p95": 587.4,
+        "p99": 587.4,
+        "max": 587.4,
+        "mean": 580.4
+      },
+      "minimumObservedOverlapMs": 575.1,
+      "provider": {
+        "requests": 16,
+        "roleCounts": {
+          "researcher": 4,
+          "coder": 4,
+          "reviewer": 4,
+          "synthesizer": 4
+        },
+        "maxActiveByRole": {
+          "researcher": 4,
+          "coder": 4,
+          "reviewer": 4,
+          "synthesizer": 4
+        }
+      },
+      "persistence": {
+        "verifiedDags": 4,
+        "expectedDags": 4,
+        "persistedSpecialistExecutions": 16,
+        "persistedCompletedTasks": 16
+      },
+      "process": {
+        "samples": 1,
+        "peakProcessCount": 2,
+        "peakWorkerProcessCount": 1,
+        "meanProcessCount": 2,
+        "peakAggregateRssMiB": 80.2,
+        "endAggregateRssMiB": 80.2,
+        "peakHandles": 349,
+        "endHandles": 349,
+        "peakThreads": 20,
+        "aggregateCorePercent": 0,
+        "aggregateCpuPercent": 0,
+        "minAvailableMemoryMiB": 1049
+      },
+      "resourceAbort": null,
+      "diagnostics": [
+        {
+          "dagId": "l3-d001-8ee670",
+          "ok": true,
+          "runId": "19e1add9-7548-43ed-9465-8a388c08a699",
+          "workflowId": "409cc66f-461d-40b8-8398-5e04e86a83da",
+          "finalStatus": "completed",
+          "firstEventMs": 30.4,
+          "firstTokenMs": 1762.1,
+          "wallMs": 1908.7,
+          "eventCounts": {
+            "meta": 1,
+            "plan": 1,
+            "agent": 24,
+            "task": 20,
+            "workflow_event": 8,
+            "token": 12,
+            "done": 1
+          },
+          "completedRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "distinctWorkerPids": [
+            307772,
+            307696,
+            306008,
+            279096
+          ],
+          "providerRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "providerRolesComplete": true,
+          "specialistOverlapMs": 575.1,
+          "error": null
+        },
+        {
+          "dagId": "l3-d002-4c7787",
+          "ok": true,
+          "runId": "8adbd15c-138b-4448-9c0b-edbb64b5a530",
+          "workflowId": "7990775e-25ca-4caa-9504-0e50b95eac96",
+          "finalStatus": "completed",
+          "firstEventMs": 35,
+          "firstTokenMs": 1754.4,
+          "wallMs": 1916,
+          "eventCounts": {
+            "meta": 1,
+            "plan": 1,
+            "agent": 24,
+            "task": 20,
+            "workflow_event": 8,
+            "token": 12,
+            "done": 1
+          },
+          "completedRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "distinctWorkerPids": [
+            307884,
+            306912,
+            263456,
+            305940
+          ],
+          "providerRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "providerRolesComplete": true,
+          "specialistOverlapMs": 583.8,
+          "error": null
+        },
+        {
+          "dagId": "l3-d003-1f73f3",
+          "ok": true,
+          "runId": "8cc8d772-9128-4ad4-bab1-37565c3afc5a",
+          "workflowId": "1e785878-82c2-4ad9-970d-0fef0a577d18",
+          "finalStatus": "completed",
+          "firstEventMs": 36.4,
+          "firstTokenMs": 1757.7,
+          "wallMs": 1907,
+          "eventCounts": {
+            "meta": 1,
+            "plan": 1,
+            "agent": 24,
+            "task": 20,
+            "workflow_event": 8,
+            "token": 12,
+            "done": 1
+          },
+          "completedRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "distinctWorkerPids": [
+            262588,
+            263368,
+            266216,
+            305208
+          ],
+          "providerRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "providerRolesComplete": true,
+          "specialistOverlapMs": 587.4,
+          "error": null
+        },
+        {
+          "dagId": "l3-d004-be2405",
+          "ok": true,
+          "runId": "6979fd99-15d8-4965-8d45-1bf5db04dd53",
+          "workflowId": "9853ddb0-d6cd-4fea-9ad6-447f76727117",
+          "finalStatus": "completed",
+          "firstEventMs": 37,
+          "firstTokenMs": 1767.9,
+          "wallMs": 1912.8,
+          "eventCounts": {
+            "meta": 1,
+            "plan": 1,
+            "agent": 24,
+            "task": 20,
+            "workflow_event": 8,
+            "token": 12,
+            "done": 1
+          },
+          "completedRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "distinctWorkerPids": [
+            260928,
+            306060,
+            267644,
+            304552
+          ],
+          "providerRoles": [
+            "researcher",
+            "coder",
+            "reviewer",
+            "synthesizer"
+          ],
+          "providerRolesComplete": true,
+          "specialistOverlapMs": 575.4,
+          "error": null
+        }
+      ],
+      "failures": [],
+      "elapsedTotalMs": 5209.5,
+      "degradation": {
+        "degraded": false,
+        "reasons": [],
+        "previous": 2
+      }
+    }
+  ],
+  "cleanup": {
+    "tandemStopped": true,
+    "providerStopped": true
+  },
+  "failures": [],
+  "observations": [],
+  "summary": {
+    "levelsRun": 3,
+    "highestDagConcurrency": 4,
+    "highestCompletedDags": 4,
+    "highestObservedWorkers": 16,
+    "highestFirstTokenP99Ms": 1767.9,
+    "highestHealthP99Ms": 45.8,
+    "highestDagWallP99Ms": 1916,
+    "highestOverlapP50Ms": 575.4,
+    "persistedSpecialistExecutions": 28,
+    "persistedCompletedTasks": 28,
+    "firstDegradedDagConcurrency": null,
+    "note": "This measures real process-isolated DAG fan-out and long-lived SSE behavior, not request QPS."
+  }
+}
