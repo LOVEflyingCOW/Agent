@@ -254,10 +254,13 @@ npm.cmd audit --omit=dev --audit-level=high
 0 vulnerabilities
 ```
 
-The skipped backend test is the real-container lifecycle test. It is gated by
-`TANDEM_SANDBOX_TEST_IMAGE`. Docker Desktop's Linux engine was not running on
-2026-12-09, so the real container boundary remains unverified in this
-workspace.
+The real-container lifecycle test was skipped on 2026-12-09 because it is
+gated by `TANDEM_SANDBOX_TEST_IMAGE` and Docker Desktop's Linux engine was not
+running. That historical limitation was resolved on 2026-12-16: Docker Engine
+29.3.1 started successfully, `node:24-slim` and `tandem-specialist:local` were
+prepared, the focused sandbox and specialist tests passed 13 of 13, and the
+Docker-backed full verification passed 133 of 134 backend tests with only the
+unset PostgreSQL integration test skipped.
 
 The DAG HTTP path is now covered directly rather than inferred from store
 tests:

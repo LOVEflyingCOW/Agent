@@ -21,9 +21,12 @@ failed to connect to the docker API at
 npipe:////./pipe/dockerDesktopLinuxEngine
 ```
 
-The Docker CLI is present, but the Linux engine is unavailable. Real container
-isolation therefore cannot be certified in this environment. The application
-continues to fail closed when a requested container runtime is unavailable.
+The Docker CLI was present, but the Linux engine was unavailable on
+2026-12-10. That historical blocker was resolved on 2026-12-16 by enabling the
+WSL2 and Virtual Machine Platform features and restoring
+`hypervisorlaunchtype auto`. Docker Engine 29.3.1 now reports Linux/amd64 with
+16 logical CPUs. The real sandbox and specialist container tests both pass
+locally; Podman remains unverified.
 
 ## Current Outcome
 
@@ -132,6 +135,7 @@ As of 2026-12-10:
 | Date       | Scope                          | Evidence                                                                                              | Result                                                                                                                                                                                                                             |
 | ---------- | ------------------------------ | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-10 | Docker engine preflight        | `docker version --format '{{json .Server}}'`                                                          | Blocked: engine pipe unavailable                                                                                                                                                                                                   |
+| 2026-12-16 | Docker engine + real containers | `docker info`; `node --test server/sandbox.test.mjs server/specialist-container.test.mjs`              | Passed: Engine 29.3.1 Linux/amd64, 16 CPUs; `node:24-slim` and `tandem-specialist:local`; 13/13 focused tests; no new stopped containers remained                                                            |
 | 2026-12-10 | Backend regression             | `npm.cmd run verify`                                                                                  | 110 discovered, 109 passed, 0 failed, 1 gated Docker test skipped                                                                                                                                                                  |
 | 2026-12-10 | Frontend unit/component tests  | `npm.cmd run test:web`                                                                                | 5 files, 23 tests passed                                                                                                                                                                                                           |
 | 2026-12-10 | Production build               | `npm.cmd run build`                                                                                   | TypeScript and Vite build passed: 1,852 modules, 31 chunks, no large-chunk warning; main JS chunks 315.32 kB and 168.98 kB                                                                                                         |

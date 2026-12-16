@@ -125,9 +125,11 @@ TANDEM_SANDBOX_TEST_IMAGE=node:24-slim
 and runs the backend suite. The real-container test is therefore no longer an
 undocumented environment variable that only a developer can remember.
 
-The Docker Desktop Linux engine remains unavailable in this local workspace,
-and the hosted container job has not run. The local backend suite still skips
-only the gated container test.
+The earlier local Docker Desktop blocker was resolved on 2026-12-16. Docker
+Engine 29.3.1 built `tandem-specialist:local`, and the real sandbox and
+specialist tests passed 13 of 13 together. The hosted container job remains
+unobserved because the workspace has not been connected to GitHub's hosted
+Actions service.
 
 ## Workflow Controls
 

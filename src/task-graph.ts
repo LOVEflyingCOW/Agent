@@ -82,9 +82,6 @@ export function runOptionsForMode(
   return {
     agentMode,
     contextMode,
-    ...(agentMode === "dag"
-      ? { taskGraph: cloneTaskGraph(createDefaultTaskGraph()) }
-      : {}),
   };
 }
 

@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Sidebar } from "./Sidebar";
 import { Toast } from "./Toast";
 import type { SettingsTab } from "./SettingsModal";
@@ -25,7 +33,6 @@ import {
   mergePlanTasks,
   normalizeAgentStatus,
   normalizeTaskStatus,
-  runOptionsForMode,
 } from "../task-graph";
 import {
   markWorkspaceDirty,
@@ -497,8 +504,6 @@ export function WorkspaceApp({
   const activeProject = projects.find(
     (project) => project.id === currentProjectId,
   );
-  const messages = activeConversation?.messages || [];
-  const tasks = activeConversation?.tasks || [];
   const indexedSources = library.filter((item) => item.indexed).length;
   const workspaceSnapshot = useMemo<WorkspaceSnapshot>(
     () => ({
@@ -521,12 +526,13 @@ export function WorkspaceApp({
       workflows,
     ],
   );
+  const initialWorkspaceSnapshotRef = useRef(workspaceSnapshot);
 
   useEffect(() => {
     workspaceSnapshotRef.current = workspaceSnapshot;
   }, [workspaceSnapshot]);
 
-  const notify = (message: string) => setToast(message);
+  const notify = useCallback((message: string) => setToast(message), []);
 
   const uploadKnowledgeFiles = async (
     files: File[],
@@ -646,11 +652,12 @@ export function WorkspaceApp({
 
     const hydrate = async () => {
       try {
-        const localLibrary = withSeedKnowledge(workspaceSnapshot.library);
+        const initialSnapshot = initialWorkspaceSnapshotRef.current;
+        const localLibrary = withSeedKnowledge(initialSnapshot.library);
         const localSnapshot =
-          localLibrary === workspaceSnapshot.library
-            ? workspaceSnapshot
-            : { ...workspaceSnapshot, library: localLibrary };
+          localLibrary === initialSnapshot.library
+            ? initialSnapshot
+            : { ...initialSnapshot, library: localLibrary };
         const existing = await workspaceClient.loadSnapshot();
 
         if (!canMutate) {
@@ -690,7 +697,7 @@ export function WorkspaceApp({
           markWorkspaceSynced(storageScope, existing);
           setWorkspaceSync(localSync?.dirty ? "conflict" : "synced");
           if (localSync?.dirty) {
-            notify(
+          setToast(
               "A newer workspace was found on the server. Local demo data was refreshed.",
             );
           }
@@ -729,21 +736,18 @@ export function WorkspaceApp({
     return () => {
       disposed = true;
     };
-  }, [canMutate]);
-
-  useEffect(() => {
-    if (!workspaceReady || !canMutate) return;
-    const serialized = JSON.stringify(workspaceSnapshot);
-    if (serialized === lastSavedSnapshotRef.current) return;
-    markWorkspaceDirty(storageScope);
-
-    const timeout = window.setTimeout(() => {
-      pendingSnapshotRef.current = workspaceSnapshot;
-      void flushWorkspaceSave();
-    }, 420);
-
-    return () => window.clearTimeout(timeout);
-  }, [canMutate, workspaceReady, workspaceSnapshot]);
+  }, [
+    canMutate,
+    setActiveConversationId,
+    setAgents,
+    setConversations,
+    setLibrary,
+    setProjects,
+    setSettings,
+    setWorkflows,
+    storageScope,
+    workspaceClient,
+  ]);
 
   useEffect(() => {
     if (!workspaceReady || !canMutate) return;
@@ -761,7 +765,7 @@ export function WorkspaceApp({
     };
   }, [canMutate, storageScope, workspaceReady]);
 
-  const flushWorkspaceSave = async () => {
+  const flushWorkspaceSave = useCallback(async () => {
     if (!canMutate) return;
     if (saveInFlightRef.current) return;
     saveInFlightRef.current = true;
@@ -806,7 +810,27 @@ export function WorkspaceApp({
     }
 
     saveInFlightRef.current = false;
-  };
+  }, [canMutate, notify, storageScope, workspaceClient]);
+
+  useEffect(() => {
+    if (!workspaceReady || !canMutate) return;
+    const serialized = JSON.stringify(workspaceSnapshot);
+    if (serialized === lastSavedSnapshotRef.current) return;
+    markWorkspaceDirty(storageScope);
+
+    const timeout = window.setTimeout(() => {
+      pendingSnapshotRef.current = workspaceSnapshot;
+      void flushWorkspaceSave();
+    }, 420);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    canMutate,
+    flushWorkspaceSave,
+    storageScope,
+    workspaceReady,
+    workspaceSnapshot,
+  ]);
 
   useEffect(() => {
     if (!toast) return;
@@ -951,7 +975,14 @@ export function WorkspaceApp({
           reconciledWorkflowIdsRef.current.delete(target.workflowId);
         });
     }
-  }, [canMutate, conversations, setAgents, setConversations, workspaceReady]);
+  }, [
+    canMutate,
+    conversations,
+    setAgents,
+    setConversations,
+    workspaceClient,
+    workspaceReady,
+  ]);
 
   useEffect(() => {
     if (!canMutate || conversations.length) return;
@@ -1102,10 +1133,7 @@ export function WorkspaceApp({
       notify("Viewer access is read-only.");
       return;
     }
-    const runOptions =
-      options.agentMode === "dag" && !options.taskGraph
-        ? runOptionsForMode("dag", options.contextMode)
-        : options;
+    const runOptions = options;
     const taskGraph =
       runOptions.agentMode === "dag" ? runOptions.taskGraph : undefined;
     const userMessage: Message = {

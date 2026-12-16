@@ -560,6 +560,160 @@ const migrations = [
       }
     },
   },
+  {
+    version: 10,
+    name: "durable_conversations_planner_dlq_and_metrics",
+    up(db) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS conversations (
+          id TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'active'
+            CHECK(status IN ('active', 'archived')),
+          summary TEXT,
+          message_count INTEGER NOT NULL DEFAULT 0,
+          last_message_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          deleted_at TEXT,
+          UNIQUE(id, workspace_id),
+          FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS conversations_workspace_idx
+          ON conversations(workspace_id, status, updated_at DESC);
+
+        CREATE UNIQUE INDEX IF NOT EXISTS conversations_workspace_active_idx
+          ON conversations(workspace_id)
+          WHERE status = 'active' AND deleted_at IS NULL;
+
+        CREATE TABLE IF NOT EXISTS conversation_messages (
+          id TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL,
+          conversation_id TEXT NOT NULL,
+          sequence INTEGER NOT NULL,
+          role TEXT NOT NULL CHECK(role IN ('user', 'assistant', 'system')),
+          content TEXT NOT NULL,
+          attachments_json TEXT NOT NULL DEFAULT '[]',
+          agent_run_id TEXT,
+          input_tokens INTEGER NOT NULL DEFAULT 0,
+          output_tokens INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'complete',
+          error TEXT,
+          created_at TEXT NOT NULL,
+          UNIQUE(conversation_id, sequence),
+          FOREIGN KEY(conversation_id, workspace_id)
+            REFERENCES conversations(id, workspace_id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS conversation_messages_workspace_idx
+          ON conversation_messages(workspace_id, conversation_id, sequence DESC);
+
+        CREATE INDEX IF NOT EXISTS conversation_messages_run_idx
+          ON conversation_messages(workspace_id, agent_run_id);
+
+        CREATE TABLE IF NOT EXISTS planner_runs (
+          id TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL,
+          conversation_id TEXT,
+          prompt TEXT NOT NULL,
+          graph_json TEXT,
+          source TEXT NOT NULL CHECK(source IN ('model', 'fallback')),
+          status TEXT NOT NULL CHECK(status IN ('running', 'completed', 'failed')),
+          provider TEXT,
+          model TEXT,
+          error TEXT,
+          created_at TEXT NOT NULL,
+          completed_at TEXT,
+          FOREIGN KEY(conversation_id, workspace_id)
+            REFERENCES conversations(id, workspace_id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS planner_runs_workspace_idx
+          ON planner_runs(workspace_id, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS dead_letters (
+          id TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL,
+          workflow_id TEXT NOT NULL,
+          task_id TEXT NOT NULL,
+          attempt_id TEXT NOT NULL,
+          failure_reason TEXT NOT NULL,
+          payload_json TEXT NOT NULL,
+          replay_status TEXT NOT NULL DEFAULT 'pending'
+            CHECK(replay_status IN ('pending', 'replayed', 'ignored')),
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          replayed_at TEXT,
+          UNIQUE(workspace_id, attempt_id),
+          FOREIGN KEY(workflow_id) REFERENCES agent_workflows(id) ON DELETE CASCADE,
+          FOREIGN KEY(task_id) REFERENCES agent_tasks(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS dead_letters_workspace_idx
+          ON dead_letters(workspace_id, replay_status, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS provider_transitions (
+          id TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL,
+          from_provider TEXT,
+          from_model TEXT,
+          to_provider TEXT NOT NULL,
+          to_model TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          rollback_target_json TEXT NOT NULL,
+          actor_user_id TEXT,
+          result TEXT NOT NULL CHECK(result IN ('applied', 'rejected', 'rolled_back')),
+          created_at TEXT NOT NULL,
+          FOREIGN KEY(actor_user_id) REFERENCES users(id) ON DELETE SET NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS provider_transitions_workspace_idx
+          ON provider_transitions(workspace_id, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS external_metric_snapshots (
+          id TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL,
+          collector_id TEXT NOT NULL,
+          observed_process TEXT NOT NULL,
+          metrics_json TEXT NOT NULL,
+          observed_at TEXT NOT NULL,
+          received_at TEXT NOT NULL,
+          UNIQUE(workspace_id, collector_id, observed_process, observed_at),
+          FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS external_metric_snapshots_workspace_idx
+          ON external_metric_snapshots(workspace_id, received_at DESC);
+      `);
+    },
+  },
+  {
+    version: 11,
+    name: "concurrent_conversations_and_workspace_provider_state",
+    up(db) {
+      db.exec(`
+        DROP INDEX IF EXISTS conversations_workspace_active_idx;
+
+        ALTER TABLE provider_transitions
+          ADD COLUMN rollback_of_transition_id TEXT;
+
+        CREATE TABLE IF NOT EXISTS workspace_provider_state (
+          workspace_id TEXT PRIMARY KEY,
+          mode TEXT NOT NULL CHECK(mode IN ('demo', 'live')),
+          provider TEXT NOT NULL,
+          model TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          revision INTEGER NOT NULL DEFAULT 1,
+          updated_by TEXT,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+          FOREIGN KEY(updated_by) REFERENCES users(id) ON DELETE SET NULL
+        );
+      `);
+    },
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = migrations.at(-1)?.version || 0;

@@ -66,19 +66,20 @@ export function usePersistentState<T>(
       ? (initialValue as () => T)()
       : initialValue;
   });
+  const scopedStorageKey = storageKey(scope, key);
 
   useEffect(() => {
     if (options.readOnly) return;
     const timeout = window.setTimeout(() => {
       try {
-        window.localStorage.setItem(storageKey(scope, key), serialize(value));
+        window.localStorage.setItem(scopedStorageKey, serialize(value));
       } catch {
         // Storage can be unavailable or full. The in-memory workspace stays usable.
       }
     }, 180);
 
     return () => window.clearTimeout(timeout);
-  }, [key, options.readOnly, scope.userId, scope.workspaceId, value]);
+  }, [options.readOnly, scopedStorageKey, value]);
 
   return [value, setValue];
 }

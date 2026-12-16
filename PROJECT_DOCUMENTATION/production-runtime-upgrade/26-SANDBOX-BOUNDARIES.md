@@ -5,8 +5,10 @@
 Completed on 2026-12-10 as production-hardening backlog item 17.
 
 The sandbox wrapper is implemented and fails closed when a supported container
-runtime is unavailable. Real container lifecycle validation remains blocked in
-this workspace because the Docker Linux engine is unavailable.
+runtime is unavailable. On 2026-12-16, Docker Engine 29.3.1 and
+`node:24-slim` passed the real container lifecycle test locally, including the
+read-only bind mount, network isolation, unprivileged user, resource limits,
+JSON output, and cleanup. Podman remains a supported but unverified runtime.
 
 ## Implementation
 

@@ -15,7 +15,6 @@ import {
   GitBranch,
   History,
   Menu,
-  MessageSquareText,
   MoreHorizontal,
   PanelRight,
   RotateCcw,
@@ -28,7 +27,7 @@ import {
   ThumbsUp,
   Workflow,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { formatBytes, initialsFor } from "../lib";
@@ -109,7 +108,10 @@ export function WorkspaceView({
 }: WorkspaceViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const userInitials = initialsFor(user.displayName, user.email);
-  const messages = conversation?.messages || [];
+  const messages = useMemo(
+    () => conversation?.messages || [],
+    [conversation?.messages],
+  );
   const tasks = conversation?.tasks || [];
   const latestArtifact =
     [...messages].reverse().find((message) => message.artifact)?.artifact ||

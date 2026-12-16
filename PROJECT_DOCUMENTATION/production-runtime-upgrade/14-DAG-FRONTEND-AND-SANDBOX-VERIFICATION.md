@@ -173,6 +173,14 @@ reported that the Docker Desktop Linux engine pipe was unavailable. Therefore:
 - real-container execution is not claimed;
 - Windows bind-mount behavior is not claimed.
 
+The Docker backend was repaired later by enabling the WSL2 and Virtual Machine
+Platform features and restoring `hypervisorlaunchtype auto`. On 2026-12-16,
+Docker Engine 29.3.1 and `node:24-slim` passed the real lifecycle test, and
+`tandem-specialist:local` passed the real specialist container test. The
+focused suite reported 13 passed, 0 failed, and 0 skipped. This verifies the
+tested Windows/Docker Desktop bind mount; it does not claim Podman or every
+possible host path mapping.
+
 ## Commands and Results
 
 The complete suite is split so that Node's test runner does not discover

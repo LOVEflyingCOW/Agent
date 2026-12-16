@@ -79,9 +79,9 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: {
     title: "Tandem Agent Workspace API",
-    version: "0.4.0",
+    version: "0.5.0",
     description:
-      "Cookie-session API for workspaces, knowledge, repository proposals, durable agent workflows, and server-sent agent streams. The worker protocol uses a separate one-time bearer token and fenced task leases.",
+      "Cookie-session API for tenant-isolated workspaces, durable conversations, autonomous planning, provider rollback, dead-letter recovery, multimodal attachment parsing, external metrics, repository proposals, durable agent workflows, and server-sent agent streams. The worker protocol uses a separate one-time bearer token and fenced task leases.",
   },
   servers: [
     {
@@ -149,7 +149,7 @@ export const openApiDocument = {
                 configured: false,
               },
               checks: { database: "up", schema: "current" },
-              schema: { current: true, version: 9 },
+              schema: { current: true, version: 11 },
               requestId: "8f9f90f5-8a47-42db-bcd7-5d7d1ff34cc1",
               timestamp: "2026-12-10T08:00:00.000Z",
             },
@@ -172,7 +172,7 @@ export const openApiDocument = {
                 configured: false,
               },
               checks: { database: "down", schema: "stale" },
-              schema: { current: false, version: 8, expected: 9 },
+              schema: { current: false, version: 10, expected: 11 },
               requestId: "8f9f90f5-8a47-42db-bcd7-5d7d1ff34cc1",
               timestamp: "2026-12-10T08:00:00.000Z",
             },
@@ -659,13 +659,496 @@ export const openApiDocument = {
         },
       },
     },
+    "/conversations": {
+      get: {
+        tags: ["Agents"],
+        operationId: "listConversations",
+        summary: "List durable workspace conversations",
+        security: [readSecurity],
+        parameters: [
+          workspaceHeader,
+          queryLimit,
+          {
+            name: "before",
+            in: "query",
+            description: "Return conversations updated before this ISO timestamp.",
+            schema: { type: "string", format: "date-time" },
+          },
+          {
+            name: "includeArchived",
+            in: "query",
+            description: "Include archived conversations.",
+            schema: { type: "boolean", default: false },
+          },
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("ConversationListResponse"),
+            "Conversation summaries ordered by most recent activity.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+        },
+      },
+      post: {
+        tags: ["Agents"],
+        operationId: "createConversation",
+        summary: "Create or resume a durable conversation",
+        security: [writeSecurity],
+        parameters: [workspaceHeader],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: schemaRef("ConversationCreateRequest"),
+            },
+          },
+        },
+        responses: {
+          201: jsonResponse(
+            schemaRef("ConversationResponse"),
+            "The conversation is active.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          409: errorResponse("The supplied conversation identifier is unavailable."),
+        },
+      },
+    },
+    "/conversations/{conversationId}": {
+      get: {
+        tags: ["Agents"],
+        operationId: "getConversation",
+        summary: "Read a durable conversation",
+        security: [readSecurity],
+        parameters: [
+          workspaceHeader,
+          pathParameter("conversationId", "Conversation identifier."),
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("ConversationResponse"),
+            "Conversation metadata.",
+          ),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+          404: errorResponse("The conversation was not found in this workspace."),
+        },
+      },
+      patch: {
+        tags: ["Agents"],
+        operationId: "updateConversation",
+        summary: "Update or archive a durable conversation",
+        security: [writeSecurity],
+        parameters: [
+          workspaceHeader,
+          pathParameter("conversationId", "Conversation identifier."),
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: schemaRef("ConversationUpdateRequest"),
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse(
+            schemaRef("ConversationResponse"),
+            "Updated conversation metadata.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          404: errorResponse("The conversation was not found in this workspace."),
+        },
+      },
+    },
+    "/conversations/{conversationId}/messages": {
+      get: {
+        tags: ["Agents"],
+        operationId: "listConversationMessages",
+        summary: "Read a page of durable conversation history",
+        security: [readSecurity],
+        parameters: [
+          workspaceHeader,
+          pathParameter("conversationId", "Conversation identifier."),
+          {
+            name: "limit",
+            in: "query",
+            description: "Maximum number of messages to return.",
+            schema: {
+              type: "integer",
+              minimum: 1,
+              maximum: 200,
+              default: 50,
+            },
+          },
+          {
+            name: "beforeSequence",
+            in: "query",
+            description: "Return messages with a lower sequence number.",
+            schema: { type: "integer", minimum: 1 },
+          },
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("ConversationMessagesResponse"),
+            "Messages in ascending sequence order plus backward pagination metadata.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+          404: errorResponse("The conversation was not found in this workspace."),
+        },
+      },
+    },
+    "/planner/runs": {
+      get: {
+        tags: ["Agents"],
+        operationId: "listPlannerRuns",
+        summary: "List durable autonomous planner runs",
+        security: [readSecurity],
+        parameters: [workspaceHeader, queryLimit],
+        responses: {
+          200: jsonResponse(
+            schemaRef("PlannerRunListResponse"),
+            "Planner runs ordered by newest creation time.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+        },
+      },
+      post: {
+        tags: ["Agents"],
+        operationId: "createPlannerRun",
+        summary: "Create and execute an autonomous task-graph plan",
+        description:
+          "Uses a configured live model when available and falls back to a bounded deterministic DAG. The returned graph can be supplied to POST /chat as options.taskGraph.",
+        security: [writeSecurity],
+        parameters: [workspaceHeader],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: schemaRef("PlannerRunCreateRequest"),
+            },
+          },
+        },
+        responses: {
+          201: jsonResponse(
+            schemaRef("PlannerRunResult"),
+            "The persisted planner run and validated task graph.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          404: errorResponse("The conversation was not found."),
+        },
+      },
+    },
+    "/planner/runs/{id}": {
+      get: {
+        tags: ["Agents"],
+        operationId: "getPlannerRun",
+        summary: "Read one autonomous planner run",
+        security: [readSecurity],
+        parameters: [
+          workspaceHeader,
+          pathParameter("id", "Planner run identifier."),
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("PlannerRunResponse"),
+            "Planner run details.",
+          ),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+          404: errorResponse("The planner run was not found in this workspace."),
+        },
+      },
+    },
+    "/dead-letters": {
+      get: {
+        tags: ["Operations"],
+        operationId: "listDeadLetters",
+        summary: "List failed workflow deliveries available for operator recovery",
+        security: [readSecurity],
+        parameters: [
+          workspaceHeader,
+          queryLimit,
+          {
+            name: "status",
+            in: "query",
+            description: "Filter by dead-letter replay status.",
+            schema: { enum: ["pending", "replayed", "ignored"] },
+          },
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("DeadLetterListResponse"),
+            "Dead letters ordered by newest creation time.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+        },
+      },
+    },
+    "/dead-letters/{id}/replay": {
+      post: {
+        tags: ["Operations"],
+        operationId: "replayDeadLetter",
+        summary: "Requeue the failed workflow task represented by a dead letter",
+        security: [writeSecurity],
+        parameters: [
+          workspaceHeader,
+          pathParameter("id", "Dead-letter identifier."),
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("DeadLetterResponse"),
+            "The dead letter was marked replayed and its task was requeued.",
+          ),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          404: errorResponse("The dead letter or workflow was not found."),
+          409: errorResponse(
+            "The dead letter was already resolved or the workflow cannot replay.",
+          ),
+        },
+      },
+    },
+    "/dead-letters/{id}/ignore": {
+      post: {
+        tags: ["Operations"],
+        operationId: "ignoreDeadLetter",
+        summary: "Mark a dead letter as accepted for no replay",
+        security: [writeSecurity],
+        parameters: [
+          workspaceHeader,
+          pathParameter("id", "Dead-letter identifier."),
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("DeadLetterResponse"),
+            "The dead letter was marked ignored.",
+          ),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          404: errorResponse("The dead letter was not found in this workspace."),
+          409: errorResponse("The dead letter was already resolved."),
+        },
+      },
+    },
+    "/providers/status": {
+      get: {
+        tags: ["Operations"],
+        operationId: "getProviderStatus",
+        summary: "Read the effective workspace model provider and rollback state",
+        security: [readSecurity],
+        parameters: [workspaceHeader],
+        responses: {
+          200: jsonResponse(
+            schemaRef("ProviderStatusResponse"),
+            "Effective provider, server baseline, workspace override, and rollback candidate.",
+          ),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+        },
+      },
+    },
+    "/providers/transitions": {
+      get: {
+        tags: ["Operations"],
+        operationId: "listProviderTransitions",
+        summary: "List provider downgrade and rollback transitions",
+        security: [readSecurity],
+        parameters: [workspaceHeader, queryLimit],
+        responses: {
+          200: jsonResponse(
+            schemaRef("ProviderTransitionListResponse"),
+            "Provider transitions ordered by newest creation time.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+        },
+      },
+    },
+    "/providers/downgrade": {
+      post: {
+        tags: ["Operations"],
+        operationId: "downgradeProvider",
+        summary: "Downgrade a workspace from its live provider to deterministic demo mode",
+        security: [writeSecurity],
+        parameters: [workspaceHeader],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: schemaRef("ProviderDowngradeRequest"),
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse(
+            schemaRef("ProviderTransitionResult"),
+            "The downgrade was applied and a rollback transition recorded.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          409: errorResponse("The workspace is already in demo mode."),
+        },
+      },
+    },
+    "/providers/rollback": {
+      post: {
+        tags: ["Operations"],
+        operationId: "rollbackProvider",
+        summary: "Restore the provider state captured before a downgrade",
+        security: [writeSecurity],
+        parameters: [workspaceHeader],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: schemaRef("ProviderRollbackRequest"),
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse(
+            schemaRef("ProviderTransitionResult"),
+            "The prior provider state was restored.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          404: errorResponse("No rollback transition was found."),
+          409: errorResponse(
+            "The transition cannot be rolled back or was already rolled back.",
+          ),
+        },
+      },
+    },
+    "/metrics/external": {
+      get: {
+        tags: ["Operations"],
+        operationId: "listExternalMetricSnapshots",
+        summary: "List externally collected metric snapshots",
+        security: [readSecurity],
+        parameters: [
+          workspaceHeader,
+          queryLimit,
+          {
+            name: "since",
+            in: "query",
+            description: "Only return snapshots observed at or after this time.",
+            schema: { type: "string", format: "date-time" },
+          },
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("ExternalMetricSnapshotListResponse"),
+            "External metric snapshots ordered by newest observation.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+        },
+      },
+      post: {
+        tags: ["Operations"],
+        operationId: "ingestExternalMetricSnapshot",
+        summary: "Ingest one authenticated external metric snapshot",
+        security: [writeSecurity],
+        parameters: [workspaceHeader],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: schemaRef("ExternalMetricSnapshotRequest"),
+            },
+          },
+        },
+        responses: {
+          201: jsonResponse(
+            schemaRef("ExternalMetricSnapshotResponse"),
+            "The snapshot was persisted with its opaque collector identity.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          413: errorResponse("The metric snapshot is too large."),
+        },
+      },
+    },
+    "/metrics/external/collect": {
+      post: {
+        tags: ["Operations"],
+        operationId: "collectExternalMetricSnapshot",
+        summary: "Alias for authenticated external metric ingestion",
+        security: [writeSecurity],
+        parameters: [workspaceHeader],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: schemaRef("ExternalMetricSnapshotRequest"),
+            },
+          },
+        },
+        responses: {
+          201: jsonResponse(
+            schemaRef("ExternalMetricSnapshotResponse"),
+            "The snapshot was persisted with its opaque collector identity.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Owner access and CSRF are required."),
+          413: errorResponse("The metric snapshot is too large."),
+        },
+      },
+    },
+    "/metrics/external/aggregate": {
+      get: {
+        tags: ["Operations"],
+        operationId: "aggregateExternalMetrics",
+        summary: "Aggregate numeric values across external metric snapshots",
+        security: [readSecurity],
+        parameters: [
+          workspaceHeader,
+          queryLimit,
+          {
+            name: "since",
+            in: "query",
+            description: "Only aggregate snapshots observed at or after this time.",
+            schema: { type: "string", format: "date-time" },
+          },
+        ],
+        responses: {
+          200: jsonResponse(
+            schemaRef("ExternalMetricAggregateResponse"),
+            "Chronological first, last, minimum, maximum, sum, and sample count per numeric metric path.",
+          ),
+          400: errorResponse("Request validation failed."),
+          401: errorResponse("A valid session is required."),
+          403: errorResponse("Workspace membership is required."),
+        },
+      },
+    },
     "/chat": {
       post: {
         tags: ["Agents"],
         operationId: "streamChat",
         summary: "Run or stream an agent response",
         description:
-          "Returns server-sent events. Event names are `meta`, `plan`, `agent`, `task`, `workflow_event`, `token`, `artifact`, `tool_start`, `tool_end`, `error`, and `done`. A `taskGraph` selects the durable DAG path.",
+          "Returns server-sent events. Event names are `meta`, `planner`, `plan`, `agent`, `task`, `workflow_event`, `token`, `artifact`, `tool_start`, `tool_end`, `error`, and `done`. A `taskGraph` selects the durable DAG path; live DAG mode without one invokes the autonomous planner.",
         security: [writeSecurity],
         parameters: [workspaceHeader],
         requestBody: {
@@ -677,7 +1160,7 @@ export const openApiDocument = {
         responses: {
           200: sseResponse(
             "SSE stream. The first event identifies the run and execution mode.",
-            'event: meta\ndata: {"runId":"run-123","mode":"dag"}\n\nevent: workflow_event\ndata: {"sequence":1,"type":"workflow.started"}\n\nevent: done\ndata: {"status":"completed"}\n\n',
+            'event: meta\ndata: {"runId":"run-123","mode":"dag"}\n\nevent: planner\ndata: {"plannerRunId":"plan-123","status":"completed","source":"model"}\n\nevent: workflow_event\ndata: {"sequence":1,"type":"workflow.started"}\n\nevent: done\ndata: {"status":"completed"}\n\n',
           ),
           400: errorResponse("Request validation failed."),
           401: errorResponse("A valid session is required."),
@@ -1906,7 +2389,7 @@ export const openApiDocument = {
               configured: false,
             },
             checks: { database: "up", schema: "current" },
-            schema: { current: true, version: 9 },
+            schema: { current: true, version: 11 },
             requestId: "8f9f90f5-8a47-42db-bcd7-5d7d1ff34cc1",
             timestamp: "2026-12-10T08:00:00.000Z",
           },
@@ -2021,6 +2504,652 @@ export const openApiDocument = {
             repositoryKey: "ws-a1b2c3d4",
           },
         ],
+      },
+      Conversation: {
+        type: "object",
+        required: [
+          "id",
+          "workspaceId",
+          "title",
+          "status",
+          "summary",
+          "messageCount",
+          "lastMessageAt",
+          "createdAt",
+          "updatedAt",
+        ],
+        properties: {
+          id: { type: "string" },
+          workspaceId: { type: "string" },
+          title: { type: "string" },
+          status: { enum: ["active", "archived"] },
+          summary: { type: ["string", "null"] },
+          messageCount: { type: "integer", minimum: 0 },
+          lastMessageAt: schemaRef("NullableDateTime"),
+          createdAt: schemaRef("DateTime"),
+          updatedAt: schemaRef("DateTime"),
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            id: "conversation-123",
+            workspaceId: "workspace-a",
+            title: "Release review",
+            status: "active",
+            summary: null,
+            messageCount: 2,
+            lastMessageAt: "2026-12-10T08:01:00.000Z",
+            createdAt: "2026-12-10T08:00:00.000Z",
+            updatedAt: "2026-12-10T08:01:00.000Z",
+          },
+        ],
+      },
+      ConversationMessage: {
+        type: "object",
+        required: [
+          "id",
+          "workspaceId",
+          "conversationId",
+          "sequence",
+          "role",
+          "content",
+          "attachments",
+          "agentRunId",
+          "inputTokens",
+          "outputTokens",
+          "status",
+          "error",
+          "createdAt",
+        ],
+        properties: {
+          id: { type: "string" },
+          workspaceId: { type: "string" },
+          conversationId: { type: "string" },
+          sequence: { type: "integer", minimum: 1 },
+          role: { enum: ["user", "assistant", "system"] },
+          content: { type: "string" },
+          attachments: { type: "array", items: { type: "object" } },
+          agentRunId: { type: ["string", "null"] },
+          inputTokens: { type: "integer", minimum: 0 },
+          outputTokens: { type: "integer", minimum: 0 },
+          status: { enum: ["pending", "complete", "failed", "cancelled"] },
+          error: { type: ["string", "null"] },
+          createdAt: schemaRef("DateTime"),
+        },
+        additionalProperties: false,
+      },
+      ConversationListResponse: {
+        type: "object",
+        required: ["conversations"],
+        properties: {
+          conversations: {
+            type: "array",
+            items: schemaRef("Conversation"),
+          },
+        },
+        additionalProperties: false,
+      },
+      ConversationResponse: {
+        type: "object",
+        required: ["conversation"],
+        properties: {
+          conversation: schemaRef("Conversation"),
+        },
+        additionalProperties: false,
+      },
+      ConversationMessagesResponse: {
+        type: "object",
+        required: ["messages", "hasMore", "nextBeforeSequence"],
+        properties: {
+          messages: {
+            type: "array",
+            items: schemaRef("ConversationMessage"),
+          },
+          hasMore: { type: "boolean" },
+          nextBeforeSequence: { type: ["integer", "null"] },
+        },
+        additionalProperties: false,
+      },
+      PlannerRun: {
+        type: "object",
+        required: [
+          "id",
+          "workspaceId",
+          "conversationId",
+          "prompt",
+          "graph",
+          "source",
+          "status",
+          "provider",
+          "model",
+          "error",
+          "createdAt",
+          "completedAt",
+        ],
+        properties: {
+          id: { type: "string" },
+          workspaceId: { type: "string" },
+          conversationId: { type: ["string", "null"] },
+          prompt: { type: "string" },
+          graph: {
+            oneOf: [schemaRef("TaskGraph"), { type: "null" }],
+          },
+          source: { enum: ["model", "fallback"] },
+          status: { enum: ["running", "completed", "failed"] },
+          provider: { type: ["string", "null"] },
+          model: { type: ["string", "null"] },
+          error: { type: ["string", "null"] },
+          createdAt: schemaRef("DateTime"),
+          completedAt: schemaRef("NullableDateTime"),
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            id: "planner-run-123",
+            workspaceId: "workspace-a",
+            conversationId: "conversation-123",
+            prompt: "Plan a release review.",
+            graph: {
+              key: "autonomous-fallback",
+              name: "Plan: Plan a release review.",
+              version: 1,
+              maxConcurrency: 2,
+              nodes: [
+                {
+                  key: "research",
+                  role: "researcher",
+                  title: "Inspect the request and available context",
+                },
+                {
+                  key: "synthesize",
+                  role: "synthesizer",
+                  title: "Synthesize the final response",
+                  dependsOn: ["research"],
+                },
+              ],
+              edges: [{ from: "research", to: "synthesize" }],
+            },
+            source: "fallback",
+            status: "completed",
+            provider: "demo",
+            model: "Tandem orchestrator",
+            error: "A live provider is not configured.",
+            createdAt: "2026-12-10T08:00:00.000Z",
+            completedAt: "2026-12-10T08:00:01.000Z",
+          },
+        ],
+      },
+      PlannerRunListResponse: {
+        type: "object",
+        required: ["plannerRuns"],
+        properties: {
+          plannerRuns: {
+            type: "array",
+            items: schemaRef("PlannerRun"),
+          },
+        },
+        additionalProperties: false,
+        examples: [{ plannerRuns: [] }],
+      },
+      PlannerRunResponse: {
+        type: "object",
+        required: ["plannerRun"],
+        properties: {
+          plannerRun: schemaRef("PlannerRun"),
+        },
+        additionalProperties: false,
+      },
+      PlannerRunResult: {
+        type: "object",
+        required: ["plannerRun", "graph"],
+        properties: {
+          plannerRun: schemaRef("PlannerRun"),
+          graph: schemaRef("TaskGraph"),
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            plannerRun: {
+              id: "planner-run-123",
+              workspaceId: "workspace-a",
+              conversationId: null,
+              prompt: "Plan a release review.",
+              graph: {
+                name: "Plan: Plan a release review.",
+                nodes: [
+                  {
+                    key: "research",
+                    role: "researcher",
+                    title: "Inspect the request",
+                  },
+                  {
+                    key: "synthesize",
+                    role: "synthesizer",
+                    title: "Synthesize the response",
+                    dependsOn: ["research"],
+                  },
+                ],
+              },
+              source: "fallback",
+              status: "completed",
+              provider: "demo",
+              model: "Tandem orchestrator",
+              error: null,
+              createdAt: "2026-12-10T08:00:00.000Z",
+              completedAt: "2026-12-10T08:00:01.000Z",
+            },
+            graph: {
+              name: "Plan: Plan a release review.",
+              nodes: [
+                {
+                  key: "research",
+                  role: "researcher",
+                  title: "Inspect the request",
+                },
+                {
+                  key: "synthesize",
+                  role: "synthesizer",
+                  title: "Synthesize the response",
+                  dependsOn: ["research"],
+                },
+              ],
+            },
+          },
+        ],
+      },
+      PlannerRunCreateRequest: {
+        type: "object",
+        required: ["prompt"],
+        properties: {
+          prompt: { type: "string", minLength: 1, maxLength: 120000 },
+          conversationId: { type: "string", minLength: 1, maxLength: 120 },
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            prompt: "Inspect this release and plan the verification work.",
+            conversationId: "conversation-123",
+          },
+        ],
+      },
+      DeadLetter: {
+        type: "object",
+        required: [
+          "id",
+          "workspaceId",
+          "workflowId",
+          "taskId",
+          "attemptId",
+          "failureReason",
+          "payload",
+          "replayStatus",
+          "retryCount",
+          "createdAt",
+          "replayedAt",
+        ],
+        properties: {
+          id: { type: "string" },
+          workspaceId: { type: "string" },
+          workflowId: { type: "string" },
+          taskId: { type: "string" },
+          attemptId: { type: "string" },
+          failureReason: { type: "string" },
+          payload: { type: "object", additionalProperties: true },
+          replayStatus: { enum: ["pending", "replayed", "ignored"] },
+          retryCount: { type: "integer", minimum: 0 },
+          createdAt: schemaRef("DateTime"),
+          replayedAt: schemaRef("NullableDateTime"),
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            id: "dead-letter-123",
+            workspaceId: "workspace-a",
+            workflowId: "workflow-1",
+            taskId: "task-1",
+            attemptId: "attempt-1",
+            failureReason: "Provider timeout.",
+            payload: { error: "Provider timeout." },
+            replayStatus: "pending",
+            retryCount: 0,
+            createdAt: "2026-12-10T08:00:00.000Z",
+            replayedAt: null,
+          },
+        ],
+      },
+      DeadLetterListResponse: {
+        type: "object",
+        required: ["deadLetters"],
+        properties: {
+          deadLetters: {
+            type: "array",
+            items: schemaRef("DeadLetter"),
+          },
+        },
+        additionalProperties: false,
+        examples: [{ deadLetters: [] }],
+      },
+      DeadLetterResponse: {
+        type: "object",
+        required: ["deadLetter"],
+        properties: {
+          deadLetter: schemaRef("DeadLetter"),
+        },
+        additionalProperties: false,
+      },
+      ProviderTransition: {
+        type: "object",
+        required: [
+          "id",
+          "workspaceId",
+          "fromProvider",
+          "fromModel",
+          "toProvider",
+          "toModel",
+          "reason",
+          "rollbackTarget",
+          "actorUserId",
+          "result",
+          "rollbackOfTransitionId",
+          "createdAt",
+        ],
+        properties: {
+          id: { type: "string" },
+          workspaceId: { type: "string" },
+          fromProvider: { type: ["string", "null"] },
+          fromModel: { type: ["string", "null"] },
+          toProvider: { type: "string" },
+          toModel: { type: "string" },
+          reason: { type: "string" },
+          rollbackTarget: { type: "object", additionalProperties: true },
+          actorUserId: { type: ["string", "null"] },
+          result: { enum: ["applied", "rejected", "rolled_back"] },
+          rollbackOfTransitionId: { type: ["string", "null"] },
+          createdAt: schemaRef("DateTime"),
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            id: "transition-123",
+            workspaceId: "workspace-a",
+            fromProvider: "openai",
+            fromModel: "gpt-5",
+            toProvider: "demo",
+            toModel: "Tandem orchestrator",
+            reason: "Provider outage.",
+            rollbackTarget: { inherited: true },
+            actorUserId: "user-owner-a",
+            result: "applied",
+            rollbackOfTransitionId: null,
+            createdAt: "2026-12-10T08:00:00.000Z",
+          },
+        ],
+      },
+      ProviderTransitionListResponse: {
+        type: "object",
+        required: ["transitions"],
+        properties: {
+          transitions: {
+            type: "array",
+            items: schemaRef("ProviderTransition"),
+          },
+        },
+        additionalProperties: false,
+        examples: [{ transitions: [] }],
+      },
+      ProviderStatusResponse: {
+        type: "object",
+        required: [
+          "provider",
+          "base",
+          "override",
+          "canDowngrade",
+          "rollbackTransition",
+        ],
+        properties: {
+          provider: schemaRef("RuntimeProviderMetadata"),
+          base: schemaRef("RuntimeProviderMetadata"),
+          override: {
+            oneOf: [{ type: "object" }, { type: "null" }],
+          },
+          canDowngrade: { type: "boolean" },
+          rollbackTransition: {
+            oneOf: [schemaRef("ProviderTransition"), { type: "null" }],
+          },
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            provider: {
+              mode: "demo",
+              provider: "demo",
+              model: "Tandem orchestrator",
+              configured: false,
+            },
+            base: {
+              mode: "demo",
+              provider: "demo",
+              model: "demo",
+              configured: false,
+            },
+            override: null,
+            canDowngrade: false,
+            rollbackTransition: null,
+          },
+        ],
+      },
+      ProviderDowngradeRequest: {
+        type: "object",
+        required: ["reason"],
+        properties: {
+          reason: { type: "string", minLength: 1, maxLength: 1000 },
+        },
+        additionalProperties: false,
+        examples: [{ reason: "The upstream provider is unavailable." }],
+      },
+      ProviderRollbackRequest: {
+        type: "object",
+        properties: {
+          transitionId: { type: "string", minLength: 1, maxLength: 120 },
+          reason: { type: "string", minLength: 1, maxLength: 1000 },
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            transitionId: "transition-123",
+            reason: "The upstream provider recovered.",
+          },
+        ],
+      },
+      ProviderTransitionResult: {
+        type: "object",
+        required: ["provider", "override", "transition"],
+        properties: {
+          provider: schemaRef("RuntimeProviderMetadata"),
+          override: {
+            oneOf: [{ type: "object" }, { type: "null" }],
+          },
+          transition: schemaRef("ProviderTransition"),
+          rolledBackTransition: schemaRef("ProviderTransition"),
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            provider: {
+              mode: "demo",
+              provider: "demo",
+              model: "Tandem orchestrator",
+              configured: false,
+            },
+            override: {
+              workspaceId: "workspace-a",
+              mode: "demo",
+              provider: "demo",
+              model: "Tandem orchestrator",
+              reason: "The upstream provider is unavailable.",
+              revision: 1,
+            },
+            transition: {
+              id: "transition-123",
+              workspaceId: "workspace-a",
+              fromProvider: "openai",
+              fromModel: "gpt-5",
+              toProvider: "demo",
+              toModel: "Tandem orchestrator",
+              reason: "The upstream provider is unavailable.",
+              rollbackTarget: { inherited: true },
+              actorUserId: "user-owner-a",
+              result: "applied",
+              rollbackOfTransitionId: null,
+              createdAt: "2026-12-10T08:00:00.000Z",
+            },
+          },
+        ],
+      },
+      ExternalMetricSnapshot: {
+        type: "object",
+        required: [
+          "id",
+          "workspaceId",
+          "collectorId",
+          "observedProcess",
+          "metrics",
+          "observedAt",
+          "receivedAt",
+        ],
+        properties: {
+          id: { type: "string" },
+          workspaceId: { type: "string" },
+          collectorId: { type: "string" },
+          observedProcess: { type: "string" },
+          metrics: { type: "object", additionalProperties: true },
+          observedAt: schemaRef("DateTime"),
+          receivedAt: schemaRef("DateTime"),
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            id: "metric-snapshot-123",
+            workspaceId: "workspace-a",
+            collectorId: "external-user:abc123",
+            observedProcess: "api-1",
+            metrics: { eventLoop: { p99Ms: 12.5 }, activeSse: 42 },
+            observedAt: "2026-12-10T08:00:00.000Z",
+            receivedAt: "2026-12-10T08:00:01.000Z",
+          },
+        ],
+      },
+      ExternalMetricSnapshotRequest: {
+        type: "object",
+        required: ["observedProcess", "metrics"],
+        properties: {
+          observedProcess: { type: "string", minLength: 1, maxLength: 240 },
+          observedAt: { type: "string", format: "date-time" },
+          metrics: { type: "object", additionalProperties: true },
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            observedProcess: "api-1",
+            observedAt: "2026-12-10T08:00:00.000Z",
+            metrics: { eventLoop: { p99Ms: 12.5 }, activeSse: 42 },
+          },
+        ],
+      },
+      ExternalMetricSnapshotResponse: {
+        type: "object",
+        required: ["collectorId", "snapshot"],
+        properties: {
+          collectorId: { type: "string" },
+          snapshot: schemaRef("ExternalMetricSnapshot"),
+        },
+        additionalProperties: false,
+      },
+      ExternalMetricSnapshotListResponse: {
+        type: "object",
+        required: ["snapshots"],
+        properties: {
+          snapshots: {
+            type: "array",
+            items: schemaRef("ExternalMetricSnapshot"),
+          },
+        },
+        additionalProperties: false,
+        examples: [{ snapshots: [] }],
+      },
+      ExternalMetricBucket: {
+        type: "object",
+        required: [
+          "key",
+          "samples",
+          "sum",
+          "first",
+          "min",
+          "max",
+          "last",
+        ],
+        properties: {
+          key: { type: "string" },
+          samples: { type: "integer", minimum: 1 },
+          sum: { type: "number" },
+          first: { type: "number" },
+          min: { type: "number" },
+          max: { type: "number" },
+          last: { type: "number" },
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            key: "eventLoop.p99Ms",
+            samples: 2,
+            sum: 25,
+            first: 12,
+            min: 12,
+            max: 13,
+            last: 13,
+          },
+        ],
+      },
+      ExternalMetricAggregateResponse: {
+        type: "object",
+        required: ["snapshotCount", "collectors", "metrics"],
+        properties: {
+          snapshotCount: { type: "integer", minimum: 0 },
+          collectors: {
+            type: "array",
+            items: { type: "string" },
+          },
+          metrics: {
+            type: "array",
+            items: schemaRef("ExternalMetricBucket"),
+          },
+        },
+        additionalProperties: false,
+        examples: [
+          {
+            snapshotCount: 2,
+            collectors: ["external-user:abc123"],
+            metrics: [],
+          },
+        ],
+      },
+      ConversationCreateRequest: {
+        type: "object",
+        properties: {
+          conversationId: { type: "string", minLength: 1, maxLength: 120 },
+          title: { type: "string", minLength: 1, maxLength: 240 },
+        },
+        additionalProperties: false,
+      },
+      ConversationUpdateRequest: {
+        type: "object",
+        minProperties: 1,
+        properties: {
+          title: { type: "string", minLength: 1, maxLength: 240 },
+          summary: { type: "string", maxLength: 8000 },
+          status: { enum: ["active", "archived"] },
+        },
+        additionalProperties: false,
       },
       MfaStatus: {
         type: "object",

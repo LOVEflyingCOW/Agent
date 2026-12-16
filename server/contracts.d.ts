@@ -77,14 +77,37 @@ type TandemProviderUsage = {
 };
 
 type TandemAttachmentInput = {
+  id?: string;
   type?: string;
   name?: string;
   dataUrl?: string;
+  content?: string;
+  size?: number;
+  source?: string;
+  parsedText?: string;
+  parse?: {
+    kind?: string;
+    detectedType?: string;
+    status?: string;
+    decodedBytes?: number;
+    omitted?: boolean;
+    truncated?: boolean;
+    reason?: string;
+    [key: string]: unknown;
+  };
 };
 
 type TandemHistoryMessageInput = {
   role?: string;
   content?: unknown;
+};
+
+type TandemConversationMemoryInput = {
+  sequence?: number;
+  role?: "user" | "assistant";
+  content?: string;
+  kind?: "durable" | "relevant";
+  score?: number;
 };
 
 type TandemUsageSnapshot = {
@@ -140,6 +163,7 @@ type TandemRunModelToolLoopOptions = TandemRequestCompletionOptions & {
 
 type TandemWorkerIpcMessage = {
   type: string;
+  pid?: number;
   role?: unknown;
   messages?: unknown;
   toolNames?: unknown;

@@ -261,7 +261,14 @@ export function createWorkspaceClient(workspaceId: string) {
       const payload = await request<{ results: KnowledgeSearchResult[] }>(
         `/api/knowledge/search?${params}`,
       );
-      return payload.results;
+      return payload.results.map((result) => ({
+        itemId: result.itemId,
+        name: result.name,
+        chunkIndex: result.chunkIndex,
+        score: result.score,
+        snippet: result.snippet,
+        indexedAt: result.indexedAt,
+      }));
     },
 
     removeKnowledge(itemId: string) {

@@ -82,6 +82,7 @@ export class RepositoryService {
     this.root = path.resolve(rootDirectory);
     this.proposals = new Map();
     this.proposalStore = proposalStore;
+    this.renameFile = options.renameFile || renameSync;
     this.maxFileCount = clampInteger(
       options.maxFileCount,
       10,
@@ -534,8 +535,12 @@ export class RepositoryService {
         }),
         "utf8",
       );
-      for (const entry of entries) {
-        renameSync(entry.staged, entry.destination);
+      for (let index = 0; index < entries.length; index += 1) {
+        const entry = entries[index];
+        this.renameFile(entry.staged, entry.destination, {
+          index,
+          path: entry.path,
+        });
       }
       filesCommitted = true;
       this.invalidateTreeCache();

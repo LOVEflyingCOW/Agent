@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -95,7 +101,7 @@ export default function App() {
   const [createError, setCreateError] = useState("");
   const bootstrapStarted = useRef(false);
 
-  const applySession = async (response: AuthSessionResponse) => {
+  const applySession = useCallback(async (response: AuthSessionResponse) => {
     let workspaces = response.workspaces;
     let active = chooseWorkspace(workspaces, response.user.id);
 
@@ -119,9 +125,9 @@ export default function App() {
     setBootError("");
     setAuthError("");
     setSessionNotice("");
-  };
+  }, []);
 
-  const restoreSession = async () => {
+  const restoreSession = useCallback(async () => {
     setBooting(true);
     setBootError("");
     try {
@@ -136,13 +142,13 @@ export default function App() {
     } finally {
       setBooting(false);
     }
-  };
+  }, [applySession]);
 
   useEffect(() => {
     if (bootstrapStarted.current) return;
     bootstrapStarted.current = true;
     void restoreSession();
-  }, []);
+  }, [restoreSession]);
 
   useEffect(() => {
     const handleExpired = () => {

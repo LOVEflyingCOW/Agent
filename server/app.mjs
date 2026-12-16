@@ -3,6 +3,14 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import express from "express";
 import { ApiError, WorkspaceStore } from "./database.mjs";
+import { parseAttachments } from "./attachment-parser.mjs";
+import { createAndRunPlanner } from "./planner.mjs";
+import {
+  downgradeWorkspaceProvider,
+  getWorkspaceProviderState,
+  resolveEffectiveProviderConfig,
+  rollbackWorkspaceProvider,
+} from "./provider-state.mjs";
 import {
   clearAuthCookies,
   createSessionExpiry,
@@ -65,9 +73,21 @@ import {
   chatSchema,
   agentWorkflowCancelSchema,
   agentWorkflowResumeSchema,
+  conversationCreateSchema,
+  conversationListQuerySchema,
+  conversationMessagesQuerySchema,
+  conversationUpdateSchema,
+  deadLetterListQuerySchema,
+  externalMetricAggregateQuerySchema,
+  externalMetricListQuerySchema,
+  externalMetricSnapshotSchema,
   knowledgeIngestSchema,
   listQuerySchema,
   parseRequest,
+  plannerRunCreateSchema,
+  plannerRunListQuerySchema,
+  providerDowngradeSchema,
+  providerRollbackSchema,
   proposalApprovalSchema,
   repositoryProposalSchema,
   workflowEventQuerySchema,
@@ -151,7 +171,12 @@ export function createTandemApi(options = {}) {
   app.use(requestContext({ env, logger, metrics }));
   app.use(securityHeaders({ env }));
   app.use(corsPolicy({ env }));
-  app.use(express.json({ limit: "3mb", strict: true }));
+  app.use(
+    express.json({
+      limit: normalizeBodyLimit(env.TANDEM_JSON_BODY_LIMIT, "16mb"),
+      strict: true,
+    }),
+  );
   const workerApi = createWorkerApiRouter({ workspaceStore, env, metrics });
   app.use("/api/worker", workerApi);
   app.use("/api/v1/worker", workerApi);
@@ -812,14 +837,366 @@ function registerRoutes(router, context) {
     },
   );
 
+  router.get("/conversations", requireWorkspace, (req, res) => {
+    const query = parseRequest(conversationListQuerySchema, req.query || {});
+    res.json({
+      conversations: workspaceStore.listConversations(
+        req.workspaceAccess.workspaceId,
+        query,
+      ),
+    });
+  });
+
+  router.post(
+    "/conversations",
+    requireWorkspace,
+    requireOwner,
+    (req, res) => {
+      const input = parseRequest(conversationCreateSchema, req.body || {});
+      const conversation = workspaceStore.ensureConversation(
+        req.workspaceAccess.workspaceId,
+        {
+          conversationId: input.conversationId,
+          title: input.title || "New task",
+        },
+      );
+      workspaceStore.recordAuditEvent({
+        workspaceId: req.workspaceAccess.workspaceId,
+        actorUserId: req.auth.user.id,
+        action: "conversation.created",
+        resourceType: "conversation",
+        resourceId: conversation.id,
+        requestId: req.requestId,
+      });
+      res.status(201).json({ conversation });
+    },
+  );
+
+  router.get(
+    "/conversations/:conversationId",
+    requireWorkspace,
+    (req, res) => {
+      const conversation = workspaceStore.getConversation(
+        req.workspaceAccess.workspaceId,
+        req.params.conversationId,
+      );
+      if (!conversation) throw new ApiError(404, "Conversation not found.");
+      res.json({ conversation });
+    },
+  );
+
+  router.patch(
+    "/conversations/:conversationId",
+    requireWorkspace,
+    requireOwner,
+    (req, res) => {
+      const input = parseRequest(conversationUpdateSchema, req.body || {});
+      const conversation = workspaceStore.updateConversation(
+        req.workspaceAccess.workspaceId,
+        req.params.conversationId,
+        input,
+      );
+      workspaceStore.recordAuditEvent({
+        workspaceId: req.workspaceAccess.workspaceId,
+        actorUserId: req.auth.user.id,
+        action: "conversation.updated",
+        resourceType: "conversation",
+        resourceId: conversation.id,
+        metadata: { fields: Object.keys(input) },
+        requestId: req.requestId,
+      });
+      res.json({ conversation });
+    },
+  );
+
+  router.get(
+    "/conversations/:conversationId/messages",
+    requireWorkspace,
+    (req, res) => {
+      const query = parseRequest(
+        conversationMessagesQuerySchema,
+        req.query || {},
+      );
+      res.json(
+        workspaceStore.listConversationMessages(
+          req.workspaceAccess.workspaceId,
+          req.params.conversationId,
+          query,
+        ),
+      );
+    },
+  );
+
+  router.get("/planner/runs", requireWorkspace, (req, res) => {
+    const query = parseRequest(plannerRunListQuerySchema, req.query || {});
+    res.json({
+      plannerRuns: workspaceStore.listPlannerRuns(
+        req.workspaceAccess.workspaceId,
+        query.limit,
+      ),
+    });
+  });
+
+  router.post(
+    "/planner/runs",
+    requireWorkspace,
+    requireOwner,
+    async (req, res, next) => {
+      try {
+        const workspaceId = req.workspaceAccess.workspaceId;
+        const input = parseRequest(plannerRunCreateSchema, req.body || {});
+        const history = input.conversationId
+          ? workspaceStore.getConversationHistory(
+              workspaceId,
+              input.conversationId,
+              24,
+            )
+          : [];
+        const memory = input.conversationId
+          ? workspaceStore.getConversationMemory(
+              workspaceId,
+              input.conversationId,
+              input.prompt,
+              { recentLimit: 24 },
+            )
+          : [];
+        const result = await createAndRunPlanner({
+          workspaceStore,
+          workspaceId,
+          conversationId: input.conversationId,
+          prompt: input.prompt,
+          history,
+          memory,
+          providerConfig: resolveEffectiveProviderConfig(
+            providerConfig,
+            workspaceStore.getWorkspaceProviderState(workspaceId),
+          ),
+          fetchImpl: context.fetchImpl,
+          signal: undefined,
+          timeoutMs: env.TANDEM_PLANNER_TIMEOUT_MS,
+        });
+        workspaceStore.recordAuditEvent({
+          workspaceId,
+          actorUserId: req.auth.user.id,
+          action: "planner.completed",
+          resourceType: "planner_run",
+          resourceId: result.plannerRun.id,
+          metadata: {
+            source: result.plannerRun.source,
+            taskCount: result.graph.nodes.length,
+          },
+          requestId: req.requestId,
+        });
+        res.status(201).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.get("/planner/runs/:id", requireWorkspace, (req, res) => {
+    const plannerRun = workspaceStore.getPlannerRun(
+      req.workspaceAccess.workspaceId,
+      req.params.id,
+    );
+    if (!plannerRun) throw new ApiError(404, "Planner run not found.");
+    res.json({ plannerRun });
+  });
+
+  router.get("/dead-letters", requireWorkspace, (req, res) => {
+    const query = parseRequest(deadLetterListQuerySchema, req.query || {});
+    res.json({
+      deadLetters: workspaceStore.listDeadLetters(
+        req.workspaceAccess.workspaceId,
+        query,
+      ),
+    });
+  });
+
+  for (const [action, status] of [
+    ["replay", "replayed"],
+    ["ignore", "ignored"],
+  ]) {
+    router.post(
+      `/dead-letters/:id/${action}`,
+      requireWorkspace,
+      requireOwner,
+      (req, res) => {
+        const workspaceId = req.workspaceAccess.workspaceId;
+        const deadLetter = workspaceStore.markDeadLetterReplay(
+          workspaceId,
+          req.params.id,
+          { status },
+        );
+        workspaceStore.recordAuditEvent({
+          workspaceId,
+          actorUserId: req.auth.user.id,
+          action: `dead_letter.${action}`,
+          resourceType: "dead_letter",
+          resourceId: deadLetter.id,
+          metadata: {
+            workflowId: deadLetter.workflowId,
+            taskId: deadLetter.taskId,
+            status: deadLetter.replayStatus,
+          },
+          requestId: req.requestId,
+        });
+        res.json({ deadLetter });
+      },
+    );
+  }
+
+  router.get("/providers/status", requireWorkspace, (req, res) => {
+    res.json(
+      getWorkspaceProviderState(
+        workspaceStore,
+        providerConfig,
+        req.workspaceAccess.workspaceId,
+      ),
+    );
+  });
+
+  router.get("/providers/transitions", requireWorkspace, (req, res) => {
+    const query = parseRequest(listQuerySchema, req.query || {});
+    res.json({
+      transitions: workspaceStore.listProviderTransitions(
+        req.workspaceAccess.workspaceId,
+        query.limit,
+      ),
+    });
+  });
+
+  router.post(
+    "/providers/downgrade",
+    requireWorkspace,
+    requireOwner,
+    (req, res) => {
+      const input = parseRequest(providerDowngradeSchema, req.body || {});
+      const result = downgradeWorkspaceProvider({
+        workspaceStore,
+        baseConfig: providerConfig,
+        workspaceId: req.workspaceAccess.workspaceId,
+        reason: input.reason,
+        actorUserId: req.auth.user.id,
+      });
+      workspaceStore.recordAuditEvent({
+        workspaceId: req.workspaceAccess.workspaceId,
+        actorUserId: req.auth.user.id,
+        action: "provider.downgraded",
+        resourceType: "provider_transition",
+        resourceId: result.transition.id,
+        metadata: { reason: input.reason },
+        requestId: req.requestId,
+      });
+      res.json(result);
+    },
+  );
+
+  router.post(
+    "/providers/rollback",
+    requireWorkspace,
+    requireOwner,
+    (req, res) => {
+      const input = parseRequest(providerRollbackSchema, req.body || {});
+      const result = rollbackWorkspaceProvider({
+        workspaceStore,
+        baseConfig: providerConfig,
+        workspaceId: req.workspaceAccess.workspaceId,
+        transitionId: input.transitionId,
+        reason: input.reason,
+        actorUserId: req.auth.user.id,
+      });
+      workspaceStore.recordAuditEvent({
+        workspaceId: req.workspaceAccess.workspaceId,
+        actorUserId: req.auth.user.id,
+        action: "provider.rolled_back",
+        resourceType: "provider_transition",
+        resourceId: result.transition.id,
+        metadata: {
+          rolledBackTransitionId: result.rolledBackTransition.id,
+        },
+        requestId: req.requestId,
+      });
+      res.json(result);
+    },
+  );
+
+  const ingestExternalMetrics = (req, res) => {
+    const input = parseRequest(externalMetricSnapshotSchema, req.body || {});
+    const collectorId = externalCollectorId(req.auth.user.id);
+    const snapshot = workspaceStore.recordExternalMetricSnapshot(
+      req.workspaceAccess.workspaceId,
+      {
+        collectorId,
+        observedProcess: input.observedProcess,
+        observedAt: input.observedAt,
+        metrics: input.metrics,
+      },
+    );
+    res.status(201).json({ collectorId, snapshot });
+  };
+  router.post(
+    "/metrics/external",
+    requireWorkspace,
+    requireOwner,
+    ingestExternalMetrics,
+  );
+  router.post(
+    "/metrics/external/collect",
+    requireWorkspace,
+    requireOwner,
+    ingestExternalMetrics,
+  );
+  router.get("/metrics/external", requireWorkspace, (req, res) => {
+    const query = parseRequest(externalMetricListQuerySchema, req.query || {});
+    res.json({
+      snapshots: workspaceStore.listExternalMetricSnapshots(
+        req.workspaceAccess.workspaceId,
+        query,
+      ),
+    });
+  });
+  router.get("/metrics/external/aggregate", requireWorkspace, (req, res) => {
+    const query = parseRequest(
+      externalMetricAggregateQuerySchema,
+      req.query || {},
+    );
+    res.json(
+      workspaceStore.aggregateExternalMetrics(
+        req.workspaceAccess.workspaceId,
+        query,
+      ),
+    );
+  });
+
   router.post(
     "/chat",
     requireWorkspace,
     requireOwner,
     async (req, res, next) => {
       let admission = null;
+      let conversation = null;
+      let userMessage = null;
+      let startedRunId = null;
+      let usageTotals = { inputTokens: 0, outputTokens: 0 };
+      let streamError = null;
       try {
         const body = parseRequest(chatSchema, req.body || {});
+        const workspaceId = req.workspaceAccess.workspaceId;
+        const effectiveProviderConfig = resolveEffectiveProviderConfig(
+          providerConfig,
+          workspaceStore.getWorkspaceProviderState(workspaceId),
+        );
+        const parsedAttachmentInput = await parseAttachments(
+          body.attachments || [],
+        );
+        conversation = workspaceStore.ensureConversation(workspaceId, {
+          conversationId: body.conversationId,
+          title: conversationTitle(
+            body.message,
+            parsedAttachmentInput.attachments,
+          ),
+        });
         admission = acquireStreamingAdmission(
           res,
           workspaceStore,
@@ -828,12 +1205,46 @@ function registerRoutes(router, context) {
           logger,
           metrics,
         );
+        const history = workspaceStore.getConversationHistory(
+          workspaceId,
+          conversation.id,
+          24,
+        );
+        const memory =
+          body.settings?.memory !== false
+            ? workspaceStore.getConversationMemory(
+                workspaceId,
+                conversation.id,
+                body.message || parsedAttachmentInput.text,
+                { recentLimit: 24 },
+              )
+            : [];
+        userMessage = workspaceStore.appendConversationMessage(
+          workspaceId,
+          conversation.id,
+          {
+            role: "user",
+            content: body.message,
+            status: "complete",
+            attachments: conversationAttachmentMetadata(
+              parsedAttachmentInput.metadata,
+            ),
+          },
+        );
+        const runtimeBody = {
+          ...body,
+          attachments: parsedAttachmentInput.attachments,
+          conversationId: conversation.id,
+          history,
+          memory,
+        };
         metrics.startSseStream(res, "chat");
+        res.setHeader("X-Conversation-Id", conversation.id);
         prepareSse(res);
         const controller = new AbortController();
         const runContext = {
           controller,
-          workspaceId: req.workspaceAccess.workspaceId,
+          workspaceId,
           userId: req.auth.user.id,
           kind: "chat",
         };
@@ -843,12 +1254,13 @@ function registerRoutes(router, context) {
           signal: controller.signal,
           requestId: req.requestId,
           workspaceStore,
-          workspaceId: req.workspaceAccess.workspaceId,
+          workspaceId,
           userId: req.auth.user.id,
           repository: repositoryManager.getForWorkspace(
-            req.workspaceAccess.workspaceId,
+            workspaceId,
           ),
-          providerConfig,
+          providerConfig: effectiveProviderConfig,
+          plannerRunId: null,
           logger,
           fetchImpl: context.fetchImpl,
           timeoutMs: env.TANDEM_MODEL_TIMEOUT_MS,
@@ -858,34 +1270,94 @@ function registerRoutes(router, context) {
           maxModelRounds: env.TANDEM_MAX_MODEL_ROUNDS,
           maxToolCalls: env.TANDEM_MAX_TOOL_CALLS,
           workerRegistry,
-          onRunStarted: (run) =>
+          onRunStarted: (run) => {
+            startedRunId = run.id;
             registerActiveRun(activeRuns, run.id, {
               ...runContext,
               userId: req.auth.user.id,
-            }),
+            });
+          },
           onRunFinished: (runId) => activeRuns.delete(runId),
-          onUsage: (usage) =>
+          onUsage: (usage) => {
+            usageTotals.inputTokens += tokenCount(
+              usage?.inputTokens ?? usage?.prompt_tokens,
+            );
+            usageTotals.outputTokens += tokenCount(
+              usage?.outputTokens ?? usage?.completion_tokens,
+            );
             recordUsage(
               workspaceStore,
-              req.workspaceAccess.workspaceId,
+              workspaceId,
               req.auth.user.id,
               usage,
-            ),
+            );
+          },
         };
-        if (providerConfig.configured && providerConfig.mode === "live") {
-          if (body.options?.taskGraph) {
-            await multiAgentDagChatStream(body, res, runtime);
-          } else if (body.options?.agentMode === "team") {
-            await multiAgentChatStream(body, res, runtime);
+        if (
+          effectiveProviderConfig.configured &&
+          effectiveProviderConfig.mode === "live" &&
+          runtimeBody.options?.agentMode === "dag" &&
+          !runtimeBody.options?.taskGraph
+        ) {
+          const planned = await createAndRunPlanner({
+            workspaceStore,
+            workspaceId,
+            conversationId: conversation.id,
+            prompt: body.message || parsedAttachmentInput.text,
+            history,
+            memory,
+            attachmentContext: parsedAttachmentInput.text,
+            providerConfig: effectiveProviderConfig,
+            fetchImpl: context.fetchImpl,
+            signal: controller.signal,
+            timeoutMs: env.TANDEM_PLANNER_TIMEOUT_MS,
+          });
+          runtimeBody.options = {
+            ...runtimeBody.options,
+            taskGraph: planned.graph,
+          };
+          runtime.plannerRunId = planned.plannerRun.id;
+          writeSseEvent(res, "planner", {
+            plannerRunId: planned.plannerRun.id,
+            status: planned.plannerRun.status,
+            source: planned.plannerRun.source,
+            taskCount: planned.graph.nodes.length,
+          });
+        }
+        if (
+          effectiveProviderConfig.configured &&
+          effectiveProviderConfig.mode === "live"
+        ) {
+          if (runtimeBody.options?.taskGraph) {
+            await multiAgentDagChatStream(runtimeBody, res, runtime);
+          } else if (runtimeBody.options?.agentMode === "team") {
+            await multiAgentChatStream(runtimeBody, res, runtime);
           } else {
-            await liveChatStream(body, res, runtime);
+            await liveChatStream(runtimeBody, res, runtime);
           }
         } else {
-          await demoChatStream(body, res, runtime);
+          await demoChatStream(runtimeBody, res, runtime);
         }
       } catch (error) {
+        streamError = error;
         handleStreamingError(req, res, metrics, error, next);
       } finally {
+        if (conversation && userMessage) {
+          persistAssistantConversationMessage({
+            workspaceStore,
+            workspaceId: req.workspaceAccess.workspaceId,
+            conversationId: conversation.id,
+            run: startedRunId
+              ? workspaceStore.getAgentRun(
+                  req.workspaceAccess.workspaceId,
+                  startedRunId,
+                )
+              : null,
+            usage: usageTotals,
+            error: streamError,
+            logger,
+          });
+        }
         admission?.release();
       }
     },
@@ -938,13 +1410,20 @@ function registerRoutes(router, context) {
       let admission = null;
       try {
         const input = parseRequest(agentWorkflowResumeSchema, req.body || {});
-        if (!providerConfig.configured || providerConfig.mode !== "live") {
+        const workspaceId = req.workspaceAccess.workspaceId;
+        const effectiveProviderConfig = resolveEffectiveProviderConfig(
+          providerConfig,
+          workspaceStore.getWorkspaceProviderState(workspaceId),
+        );
+        if (
+          !effectiveProviderConfig.configured ||
+          effectiveProviderConfig.mode !== "live"
+        ) {
           throw new ApiError(
             503,
             "A configured live model provider is required to resume a DAG workflow.",
           );
         }
-        const workspaceId = req.workspaceAccess.workspaceId;
         const workflow = workspaceStore.getAgentWorkflow(
           workspaceId,
           req.params.id,
@@ -984,7 +1463,7 @@ function registerRoutes(router, context) {
           workspaceId,
           userId: req.auth.user.id,
           repository: repositoryManager.getForWorkspace(workspaceId),
-          providerConfig,
+          providerConfig: effectiveProviderConfig,
           logger,
           fetchImpl: context.fetchImpl,
           timeoutMs: env.TANDEM_MODEL_TIMEOUT_MS,
@@ -2005,6 +2484,97 @@ function recordUsage(workspaceStore, workspaceId, userId, usage) {
   });
 }
 
+function conversationTitle(message, attachments = []) {
+  const normalized = String(message || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!normalized) {
+    const firstAttachment = String(
+      attachments.find((attachment) => attachment?.name)?.name ||
+        "Attachment analysis",
+    );
+    return firstAttachment.length > 72
+      ? `${firstAttachment.slice(0, 69)}...`
+      : firstAttachment;
+  }
+  return normalized.length > 72 ? `${normalized.slice(0, 69)}...` : normalized;
+}
+
+function conversationAttachmentMetadata(attachments) {
+  return (Array.isArray(attachments) ? attachments : []).map((attachment) => ({
+    id: attachment.id || null,
+    name: attachment.name || "attachment",
+    type: attachment.type || "application/octet-stream",
+    size: Number.isFinite(Number(attachment.size))
+      ? Number(attachment.size)
+      : null,
+    source: attachment.source || null,
+    hasInlineData: Boolean(attachment.dataUrl),
+    hasInlineContent: Boolean(attachment.content),
+    kind: attachment.kind || "file",
+    detectedType:
+      attachment.detectedType || attachment.type || "application/octet-stream",
+    parseStatus: attachment.status || "unknown",
+    decodedBytes: Number.isFinite(Number(attachment.decodedBytes))
+      ? Number(attachment.decodedBytes)
+      : null,
+    truncated: Boolean(attachment.truncated),
+    omitted: Boolean(attachment.omitted),
+    reason: attachment.reason ? String(attachment.reason).slice(0, 1_000) : null,
+  }));
+}
+
+function persistAssistantConversationMessage({
+  workspaceStore,
+  workspaceId,
+  conversationId,
+  run,
+  usage,
+  error,
+  logger,
+}) {
+  const cancelled =
+    run?.status === "cancelled" ||
+    error?.name === "AbortError" ||
+    error?.code === "ABORT_ERR";
+  const status = cancelled
+    ? "cancelled"
+    : run?.status === "completed"
+      ? "complete"
+      : "failed";
+  const failed = status === "failed";
+  const failureMessage = cancelled
+    ? "The stream was cancelled before completion."
+    : failed
+      ? String(run?.error || error?.message || "The agent run failed.").slice(
+          0,
+          8_000,
+        )
+      : null;
+  try {
+    workspaceStore.appendConversationMessage(workspaceId, conversationId, {
+      role: "assistant",
+      content: String(run?.result || ""),
+      status,
+      agentRunId: run?.id || null,
+      inputTokens: usage?.inputTokens || 0,
+      outputTokens: usage?.outputTokens || 0,
+      error: failureMessage,
+    });
+  } catch (persistenceError) {
+    logger.error("conversation.assistant_persistence_failed", {
+      workspaceId,
+      conversationId,
+      agentRunId: run?.id || null,
+      status,
+      error:
+        persistenceError instanceof Error
+          ? persistenceError.message
+          : String(persistenceError),
+    });
+  }
+}
+
 function tokenCount(value, fallback = 0) {
   const number = Number(value);
   if (!Number.isFinite(number) || number < 0) return fallback;
@@ -2121,12 +2691,16 @@ function normalizeStatus(error) {
   if (error instanceof ApiError && Number.isInteger(error.status)) {
     return Math.max(400, Math.min(599, error.status));
   }
+  if (Number.isInteger(error?.status)) {
+    return Math.max(400, Math.min(599, error.status));
+  }
   if (error?.type === "entity.too.large") return 413;
   if (error instanceof SyntaxError && "body" in error) return 400;
   return 500;
 }
 
 function errorCode(status, error) {
+  if (status === 413) return "payload_too_large";
   if (error instanceof ApiError) {
     if (status === 400) return "invalid_request";
     if (status === 401) return "unauthorized";
@@ -2134,7 +2708,6 @@ function errorCode(status, error) {
     if (status === 404) return "not_found";
     if (status === 409) return "conflict";
     if (status === 410) return "expired";
-    if (status === 413) return "payload_too_large";
     if (status === 429) return "rate_limited";
     if (status === 507) return "quota_exceeded";
   }
@@ -2176,6 +2749,36 @@ function clampInteger(value, minimum, maximum, fallback) {
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.min(maximum, Math.max(minimum, Math.trunc(number)));
+}
+
+function normalizeBodyLimit(value, fallback) {
+  const parse = (candidate) => {
+    if (typeof candidate === "number" && Number.isFinite(candidate)) {
+      return Math.trunc(candidate);
+    }
+    const match = /^(\d+(?:\.\d+)?)\s*(kb|mb|gb)?$/i.exec(
+      String(candidate || "").trim(),
+    );
+    if (!match) return null;
+    const unit = match[2]?.toLowerCase();
+    const multiplier =
+      unit === "gb"
+        ? 1024 ** 3
+        : unit === "mb"
+          ? 1024 ** 2
+          : unit === "kb"
+            ? 1024
+            : 1;
+    return Math.trunc(Number(match[1]) * multiplier);
+  };
+  const configured = parse(value);
+  const bytes =
+    configured && configured > 0 ? configured : parse(fallback) || 16 * 1024 ** 2;
+  return Math.min(32 * 1024 ** 2, Math.max(1024 ** 2, bytes));
+}
+
+function externalCollectorId(userId) {
+  return `external-user:${hashToken(String(userId)).slice(0, 48)}`;
 }
 
 function publicRateLimitKey(req) {

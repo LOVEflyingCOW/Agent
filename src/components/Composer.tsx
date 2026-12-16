@@ -35,8 +35,9 @@ type ComposerProps = {
   onStop: () => void;
 };
 
-const maxFiles = 6;
+const maxFiles = 12;
 const maxFileSize = 4 * 1024 * 1024;
+const maxAggregateFileSize = 8 * 1024 * 1024;
 const runModes: Array<{
   mode: ChatRunOptions["agentMode"];
   label: string;
@@ -88,24 +89,42 @@ export function Composer({
     }
     const remaining = maxFiles - attachments.length;
     if (remaining <= 0) {
-      setAttachmentError("You can attach up to 6 files.");
+      setAttachmentError("You can attach up to 12 files.");
       return;
     }
 
     const candidates = Array.from(files);
-    const accepted = candidates.slice(0, remaining);
-    const oversized = accepted.filter((file) => file.size > maxFileSize);
-    const usable = accepted.filter((file) => file.size <= maxFileSize);
+    const withinCount = candidates.slice(0, remaining);
+    const oversized = withinCount.filter((file) => file.size > maxFileSize);
+    let projectedBytes = attachments.reduce(
+      (total, attachment) => total + Number(attachment.size || 0),
+      0,
+    );
+    const overAggregate: File[] = [];
+    const usable = withinCount.filter((file) => {
+      if (file.size > maxFileSize) return false;
+      if (projectedBytes + file.size > maxAggregateFileSize) {
+        overAggregate.push(file);
+        return false;
+      }
+      projectedBytes += file.size;
+      return true;
+    });
 
     if (usable.length) {
       const next = await Promise.all(usable.map(fileToAttachment));
       onAttachmentsChange([...attachments, ...next]);
     }
 
-    if (candidates.length > remaining || oversized.length) {
+    if (
+      candidates.length > remaining ||
+      oversized.length ||
+      overAggregate.length
+    ) {
       const reasons = [];
-      if (candidates.length > remaining) reasons.push("6-file limit");
+      if (candidates.length > remaining) reasons.push("12-file limit");
       if (oversized.length) reasons.push("4 MB per-file limit");
+      if (overAggregate.length) reasons.push("8 MB aggregate limit");
       setAttachmentError(`Some files were skipped: ${reasons.join(", ")}.`);
     } else {
       setAttachmentError("");

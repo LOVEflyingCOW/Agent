@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { applyMigrations } from "./migrations.mjs";
+import {
+  applyMigrations,
+  CURRENT_SCHEMA_VERSION,
+} from "./migrations.mjs";
 import {
   cosineSimilarity,
   createLocalEmbedding,
@@ -189,7 +192,7 @@ test("schema migration 9 backfills existing knowledge chunks", () => {
       )
       .get();
 
-    assert.equal(info.version, 9);
+    assert.equal(info.version, CURRENT_SCHEMA_VERSION);
     assert.equal(info.current, true);
     assert.equal(row.embedding_provider, LOCAL_EMBEDDING_PROVIDER);
     assert.equal(row.embedding_model, LOCAL_EMBEDDING_MODEL);

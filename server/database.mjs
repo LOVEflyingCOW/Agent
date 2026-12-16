@@ -1474,6 +1474,23 @@ export class WorkspaceStore {
       this.refreshAgentWorkflowCheckpointInTransaction(workspaceId, workflow);
       const task = this.getAgentTaskInTransaction(workflow, active.task_id);
       const failedAttempt = this.getTaskAttemptInTransaction(workflow, attempt);
+      const deadLetter =
+        exhausted && !cancelled
+          ? this.createDeadLetterInTransaction(workspaceId, {
+              workflowId: workflow,
+              taskId: task.id,
+              attemptId: failedAttempt.id,
+              failureReason: failure,
+              payload: {
+                key: task.key,
+                role: task.role,
+                title: task.title,
+                attemptNumber: failedAttempt.attemptNumber,
+                maxAttempts: failedAttempt.maxAttempts,
+                input: task.input,
+              },
+            })
+          : null;
       const event = this.appendAgentWorkflowEventInTransaction(
         workspaceId,
         workflow,
@@ -1487,6 +1504,7 @@ export class WorkspaceStore {
             exhausted,
             retryDelayMs: exhausted ? null : retryDelayMs,
             error: failure,
+            deadLetterId: deadLetter?.id || null,
           },
         },
       );
@@ -1495,6 +1513,7 @@ export class WorkspaceStore {
         retryDelayMs: exhausted ? null : retryDelayMs,
         task,
         attempt: failedAttempt,
+        deadLetter,
         event,
         replayed: false,
       };
@@ -1651,11 +1670,25 @@ export class WorkspaceStore {
           },
         },
       );
+      const deadLetter = exhausted
+        ? this.createDeadLetterInTransaction(workspaceId, {
+            workflowId: row.workflow_id,
+            taskId: row.task_id,
+            attemptId: row.id,
+            failureReason: "Task lease expired.",
+            payload: {
+              attemptNumber: Number(row.attempt_number),
+              maxAttempts: Number(row.max_attempts),
+              source: "lease_expiry",
+            },
+          })
+        : null;
       expired.push({
         attemptId: row.id,
         workflowId: row.workflow_id,
         taskId: row.task_id,
         exhausted,
+        deadLetter,
         event,
       });
     }
@@ -4086,6 +4119,1008 @@ export class WorkspaceStore {
     return rows.map(mapAgentRun);
   }
 
+  listConversations(workspaceId, options = {}) {
+    assertWorkspaceId(workspaceId);
+    const limit = clampInteger(options.limit, 1, 100, 30);
+    const before = options.before
+      ? requiredIsoDate(options.before, "before").toISOString()
+      : null;
+    const includeArchived = options.includeArchived === true;
+    const statusClause = includeArchived
+      ? ""
+      : "AND status = 'active'";
+    return this.db
+      .prepare(
+        `SELECT id, workspace_id, title, status, summary, message_count,
+                last_message_at, created_at, updated_at
+         FROM conversations
+         WHERE workspace_id = ? AND deleted_at IS NULL
+           ${statusClause}
+           ${before ? "AND updated_at < ?" : ""}
+         ORDER BY updated_at DESC, id DESC
+         LIMIT ?`,
+      )
+      .all(
+        workspaceId,
+        ...(before ? [before] : []),
+        limit,
+      )
+      .map(mapConversation);
+  }
+
+  getConversation(workspaceId, conversationId) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(conversationId, "conversationId", 120);
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, title, status, summary, message_count,
+                last_message_at, created_at, updated_at
+         FROM conversations
+         WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL`,
+      )
+      .get(id, workspaceId);
+    return row ? mapConversation(row) : null;
+  }
+
+  ensureConversation(workspaceId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const requestedId = optionalString(input.conversationId, 120);
+    const title = requiredString(input.title || "New task", "title", 240);
+    const now = new Date().toISOString();
+
+    return this.withTransaction(() => {
+      if (requestedId) {
+        const existing = this.db
+          .prepare(
+            `SELECT id, workspace_id, title, status, summary, message_count,
+                    last_message_at, created_at, updated_at
+             FROM conversations
+             WHERE id = ? AND deleted_at IS NULL`,
+          )
+          .get(requestedId);
+        if (existing && existing.workspace_id !== workspaceId) {
+          throw new ApiError(409, "The conversation identifier is unavailable.");
+        }
+        if (existing) {
+          if (existing.status === "active") {
+            if (existing.title === "New task" && title !== existing.title) {
+              this.db
+                .prepare(
+                  `UPDATE conversations
+                   SET title = ?, updated_at = ?
+                   WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL`,
+                )
+                .run(title, now, requestedId, workspaceId);
+              return this.getConversation(workspaceId, requestedId);
+            }
+            return mapConversation(existing);
+          }
+          this.db
+            .prepare(
+              `UPDATE conversations
+               SET status = 'active', title = ?, updated_at = ?
+               WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL`,
+            )
+            .run(title, now, requestedId, workspaceId);
+          return this.getConversation(workspaceId, requestedId);
+        }
+      }
+
+      const id = requestedId || randomUUID();
+
+      this.db
+        .prepare(
+          `INSERT INTO conversations
+            (id, workspace_id, title, status, summary, message_count,
+             last_message_at, created_at, updated_at, deleted_at)
+           VALUES (?, ?, ?, 'active', NULL, 0, NULL, ?, ?, NULL)`,
+        )
+        .run(id, workspaceId, title, now, now);
+      return this.getConversation(workspaceId, id);
+    });
+  }
+
+  updateConversation(workspaceId, conversationId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(conversationId, "conversationId", 120);
+    return this.withTransaction(() => {
+      const fields = [];
+      const values = [];
+      if (input.title !== undefined) {
+        fields.push("title = ?");
+        values.push(requiredString(input.title, "title", 240));
+      }
+      if (input.summary !== undefined) {
+        fields.push("summary = ?");
+        values.push(optionalString(input.summary, 8_000));
+      }
+      if (input.status !== undefined) {
+        if (!["active", "archived"].includes(input.status)) {
+          throw new ApiError(400, "The conversation status is invalid.");
+        }
+        fields.push("status = ?");
+        values.push(input.status);
+      }
+      if (!fields.length) return this.getConversation(workspaceId, id);
+      fields.push("updated_at = ?");
+      values.push(new Date().toISOString());
+      const result = this.db
+        .prepare(
+          `UPDATE conversations
+           SET ${fields.join(", ")}
+           WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL`,
+        )
+        .run(...values, id, workspaceId);
+      if (result.changes !== 1) {
+        throw new ApiError(404, "Conversation not found.");
+      }
+      return this.getConversation(workspaceId, id);
+    });
+  }
+
+  appendConversationMessage(workspaceId, conversationId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(conversationId, "conversationId", 120);
+    const role = requiredString(input.role, "role", 20);
+    if (!["user", "assistant", "system"].includes(role)) {
+      throw new ApiError(400, "The conversation message role is invalid.");
+    }
+    const content =
+      typeof input.content === "string" && input.content.length <= 120_000
+        ? input.content
+        : null;
+    if (content === null || (role !== "assistant" && !content.trim())) {
+      throw new ApiError(
+        400,
+        "The conversation message content is required and bounded.",
+      );
+    }
+    const status = ["pending", "complete", "failed", "cancelled"].includes(
+      input.status,
+    )
+      ? input.status
+      : "complete";
+    const attachments = Array.isArray(input.attachments)
+      ? input.attachments.slice(0, 12)
+      : [];
+    const attachmentsJson = boundedJson(attachments);
+    if (attachmentsJson.length > 750_000) {
+      throw new ApiError(413, "Conversation attachments are too large.");
+    }
+    const runId = optionalString(input.agentRunId, 120);
+    const inputTokens = clampInteger(input.inputTokens, 0, 10_000_000, 0);
+    const outputTokens = clampInteger(input.outputTokens, 0, 10_000_000, 0);
+    const now = new Date().toISOString();
+
+    return this.withTransaction(() => {
+      const conversation = this.db
+        .prepare(
+          `SELECT id
+           FROM conversations
+           WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL`,
+        )
+        .get(id, workspaceId);
+      if (!conversation) throw new ApiError(404, "Conversation not found.");
+      const sequence =
+        Number(
+          this.db
+            .prepare(
+              `SELECT COALESCE(MAX(sequence), 0) + 1 AS next
+               FROM conversation_messages
+               WHERE workspace_id = ? AND conversation_id = ?`,
+            )
+            .get(workspaceId, id)?.next || 1,
+        );
+      const messageId = randomUUID();
+      this.db
+        .prepare(
+          `INSERT INTO conversation_messages
+            (id, workspace_id, conversation_id, sequence, role, content,
+             attachments_json, agent_run_id, input_tokens, output_tokens, status,
+             error, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          messageId,
+          workspaceId,
+          id,
+          sequence,
+          role,
+          content,
+          attachmentsJson,
+          runId,
+          inputTokens,
+          outputTokens,
+          status,
+          optionalString(input.error, 8_000),
+          now,
+        );
+      this.db
+        .prepare(
+          `UPDATE conversations
+           SET message_count = message_count + 1, last_message_at = ?, updated_at = ?
+           WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL`,
+        )
+        .run(now, now, id, workspaceId);
+      return this.getConversationMessage(workspaceId, messageId);
+    });
+  }
+
+  getConversationMessage(workspaceId, messageId) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(messageId, "messageId", 120);
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, conversation_id, sequence, role, content,
+                attachments_json, agent_run_id, input_tokens, output_tokens,
+                status, error, created_at
+         FROM conversation_messages
+         WHERE id = ? AND workspace_id = ?`,
+      )
+      .get(id, workspaceId);
+    return row ? mapConversationMessage(row) : null;
+  }
+
+  updateConversationMessage(workspaceId, messageId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(messageId, "messageId", 120);
+    const fields = [];
+    const values = [];
+    if (input.content !== undefined) {
+      if (typeof input.content !== "string" || input.content.length > 120_000) {
+        throw new ApiError(400, "The conversation message content is invalid.");
+      }
+      fields.push("content = ?");
+      values.push(input.content);
+    }
+    if (input.status !== undefined) {
+      if (!["pending", "complete", "failed", "cancelled"].includes(input.status)) {
+        throw new ApiError(400, "The conversation message status is invalid.");
+      }
+      fields.push("status = ?");
+      values.push(input.status);
+    }
+    if (input.error !== undefined) {
+      fields.push("error = ?");
+      values.push(optionalString(input.error, 8_000));
+    }
+    if (input.inputTokens !== undefined) {
+      fields.push("input_tokens = ?");
+      values.push(clampInteger(input.inputTokens, 0, 10_000_000, 0));
+    }
+    if (input.outputTokens !== undefined) {
+      fields.push("output_tokens = ?");
+      values.push(clampInteger(input.outputTokens, 0, 10_000_000, 0));
+    }
+    if (!fields.length) return this.getConversationMessage(workspaceId, id);
+    const result = this.db
+      .prepare(
+        `UPDATE conversation_messages
+         SET ${fields.join(", ")}
+         WHERE id = ? AND workspace_id = ?`,
+      )
+      .run(...values, id, workspaceId);
+    if (result.changes !== 1) {
+      throw new ApiError(404, "Conversation message not found.");
+    }
+    return this.getConversationMessage(workspaceId, id);
+  }
+
+  listConversationMessages(workspaceId, conversationId, options = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(conversationId, "conversationId", 120);
+    const limit = clampInteger(options.limit, 1, 200, 50);
+    const beforeSequence = options.beforeSequence
+      ? clampInteger(options.beforeSequence, 1, Number.MAX_SAFE_INTEGER, null)
+      : null;
+    if (!this.getConversation(workspaceId, id)) {
+      throw new ApiError(404, "Conversation not found.");
+    }
+    const rows = this.db
+      .prepare(
+        `SELECT id, workspace_id, conversation_id, sequence, role, content,
+                attachments_json, agent_run_id, input_tokens, output_tokens,
+                status, error, created_at
+         FROM conversation_messages
+         WHERE workspace_id = ? AND conversation_id = ?
+           ${beforeSequence ? "AND sequence < ?" : ""}
+         ORDER BY sequence DESC
+         LIMIT ?`,
+      )
+      .all(workspaceId, id, ...(beforeSequence ? [beforeSequence] : []), limit + 1);
+    const hasMore = rows.length > limit;
+    const messages = rows
+      .slice(0, limit)
+      .reverse()
+      .map(mapConversationMessage);
+    return {
+      messages,
+      hasMore,
+      nextBeforeSequence: hasMore ? messages[0]?.sequence || null : null,
+    };
+  }
+
+  getConversationHistory(workspaceId, conversationId, limit = 24) {
+    const result = this.listConversationMessages(workspaceId, conversationId, {
+      limit: clampInteger(limit, 1, 50, 24),
+    });
+    return result.messages.filter(
+      (message) =>
+        ["user", "assistant"].includes(message.role) &&
+        message.status !== "pending" &&
+        message.content.trim(),
+    );
+  }
+
+  getConversationMemory(workspaceId, conversationId, query, options = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(conversationId, "conversationId", 120);
+    const conversation = this.getConversation(workspaceId, id);
+    if (!conversation) throw new ApiError(404, "Conversation not found.");
+
+    const recentLimit = clampInteger(options.recentLimit, 1, 50, 24);
+    const scanLimit = clampInteger(options.scanLimit, 1, 200, 160);
+    const maxRelevant = clampInteger(options.maxRelevant, 0, 12, 4);
+    const maxDurable = clampInteger(options.maxDurable, 0, 12, 6);
+    const maxItems = clampInteger(options.maxItems, 1, 20, 10);
+    const maxChars = clampInteger(options.maxChars, 400, 16_000, 6_400);
+    const excerptChars = clampInteger(
+      options.excerptChars,
+      160,
+      2_000,
+      900,
+    );
+    const recent = this.listConversationMessages(workspaceId, id, {
+      limit: recentLimit,
+    });
+    const oldestRecentSequence = recent.messages[0]?.sequence;
+    if (!oldestRecentSequence) return [];
+
+    const older = this.listConversationMessages(workspaceId, id, {
+      limit: scanLimit,
+      beforeSequence: oldestRecentSequence,
+    });
+    const stable = older.messages.filter(
+      (message) =>
+        ["user", "assistant"].includes(message.role) &&
+        message.status !== "pending" &&
+        typeof message.content === "string" &&
+        message.content.trim(),
+    );
+    if (!stable.length) return [];
+
+    const selected = new Map();
+    const durableFacts = maxDurable
+      ? stable
+          .filter(
+            (message) =>
+              message.role === "user" &&
+              isDurableConversationFact(message.content),
+          )
+          .slice(-maxDurable)
+      : [];
+    for (const message of durableFacts) {
+      selected.set(message.sequence, {
+        sequence: message.sequence,
+        role: message.role,
+        content: boundedMemoryExcerpt(message.content, excerptChars),
+        kind: "durable",
+        score: 1,
+      });
+    }
+
+    const queryTerms = tokenizeKnowledgeText(query, { limit: 32 });
+    const queryEmbedding = createLocalEmbedding(
+      query,
+      LOCAL_EMBEDDING_DIMENSIONS,
+    );
+    const ranked = stable
+      .map((message) => {
+        const candidateTerms = new Set(
+          tokenizeKnowledgeText(message.content, { limit: 64 }),
+        );
+        const lexicalMatches = queryTerms.filter((term) =>
+          candidateTerms.has(term),
+        ).length;
+        const lexicalScore = queryTerms.length
+          ? lexicalMatches / queryTerms.length
+          : 0;
+        const semanticScore = Math.max(
+          0,
+          cosineSimilarity(
+            queryEmbedding,
+            createLocalEmbedding(
+              message.content,
+              LOCAL_EMBEDDING_DIMENSIONS,
+            ),
+          ),
+        );
+        return {
+          message,
+          lexicalMatches,
+          score: lexicalScore * 0.7 + semanticScore * 0.3,
+        };
+      })
+      .filter(
+        (candidate) =>
+          candidate.lexicalMatches > 0 || candidate.score >= 0.16,
+      )
+      .sort(
+        (left, right) =>
+          right.score - left.score ||
+          right.message.sequence - left.message.sequence,
+      )
+      .slice(0, maxRelevant);
+    for (const candidate of ranked) {
+      if (selected.has(candidate.message.sequence)) continue;
+      selected.set(candidate.message.sequence, {
+        sequence: candidate.message.sequence,
+        role: candidate.message.role,
+        content: boundedMemoryExcerpt(
+          candidate.message.content,
+          excerptChars,
+        ),
+        kind: "relevant",
+        score: roundScore(candidate.score),
+      });
+    }
+
+    let remaining = maxChars;
+    const bounded = [];
+    for (const item of [...selected.values()]
+      .sort((left, right) => left.sequence - right.sequence)
+      .slice(0, maxItems)) {
+      if (remaining < 160) break;
+      const content = truncateToBudget(item.content, remaining);
+      if (!content.trim()) continue;
+      bounded.push({ ...item, content });
+      remaining -= content.length;
+    }
+    return bounded;
+  }
+
+  createPlannerRun(workspaceId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = randomUUID();
+    const prompt = requiredString(input.prompt, "prompt", 120_000);
+    const source = ["model", "fallback"].includes(input.source)
+      ? input.source
+      : "fallback";
+    const conversationId = optionalString(input.conversationId, 120);
+    if (conversationId && !this.getConversation(workspaceId, conversationId)) {
+      throw new ApiError(404, "Conversation not found.");
+    }
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO planner_runs
+          (id, workspace_id, conversation_id, prompt, graph_json, source, status,
+           provider, model, error, created_at, completed_at)
+         VALUES (?, ?, ?, ?, NULL, ?, 'running', ?, ?, NULL, ?, NULL)`,
+      )
+      .run(
+        id,
+        workspaceId,
+        conversationId,
+        prompt,
+        source,
+        optionalString(input.provider, 80),
+        optionalString(input.model, 160),
+        now,
+      );
+    return this.getPlannerRun(workspaceId, id);
+  }
+
+  finishPlannerRun(workspaceId, plannerRunId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(plannerRunId, "plannerRunId", 120);
+    const status = ["completed", "failed"].includes(input.status)
+      ? input.status
+      : "completed";
+    const graphJson =
+      input.graph === undefined ? null : boundedJson(input.graph);
+    const error = optionalString(input.error, 8_000);
+    const source = ["model", "fallback"].includes(input.source)
+      ? input.source
+      : null;
+    const update = this.db
+      .prepare(
+        `UPDATE planner_runs
+         SET graph_json = ?, source = COALESCE(?, source), status = ?,
+             error = ?, completed_at = ?
+         WHERE id = ? AND workspace_id = ? AND status = 'running'`,
+      )
+      .run(
+        graphJson,
+        source,
+        status,
+        error,
+        new Date().toISOString(),
+        id,
+        workspaceId,
+      );
+    if (!update.changes) {
+      throw new ApiError(409, "The planner run is no longer running.");
+    }
+    return this.getPlannerRun(workspaceId, id);
+  }
+
+  getPlannerRun(workspaceId, plannerRunId) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(plannerRunId, "plannerRunId", 120);
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, conversation_id, prompt, graph_json, source,
+                status, provider, model, error, created_at, completed_at
+         FROM planner_runs
+         WHERE id = ? AND workspace_id = ?`,
+      )
+      .get(id, workspaceId);
+    return row ? mapPlannerRun(row) : null;
+  }
+
+  listPlannerRuns(workspaceId, limit = 20) {
+    assertWorkspaceId(workspaceId);
+    return this.db
+      .prepare(
+        `SELECT id, workspace_id, conversation_id, prompt, graph_json, source,
+                status, provider, model, error, created_at, completed_at
+         FROM planner_runs
+         WHERE workspace_id = ?
+         ORDER BY created_at DESC
+         LIMIT ?`,
+      )
+      .all(workspaceId, clampInteger(limit, 1, 100, 20))
+      .map(mapPlannerRun);
+  }
+
+  createDeadLetterInTransaction(workspaceId, input = {}) {
+    const workflowId = requiredString(input.workflowId, "workflowId", 120);
+    const taskId = requiredString(input.taskId, "taskId", 120);
+    const attemptId = requiredString(input.attemptId, "attemptId", 120);
+    const failureReason = requiredString(
+      input.failureReason,
+      "failureReason",
+      8_000,
+    );
+    const payloadJson = boundedJson(input.payload || {});
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO dead_letters
+          (id, workspace_id, workflow_id, task_id, attempt_id, failure_reason,
+           payload_json, replay_status, retry_count, created_at, replayed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, NULL)
+         ON CONFLICT(workspace_id, attempt_id) DO NOTHING`,
+      )
+      .run(
+        randomUUID(),
+        workspaceId,
+        workflowId,
+        taskId,
+        attemptId,
+        failureReason,
+        payloadJson,
+        now,
+      );
+    return this.getDeadLetterByAttemptInTransaction(workspaceId, attemptId);
+  }
+
+  getDeadLetterByAttemptInTransaction(workspaceId, attemptId) {
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, workflow_id, task_id, attempt_id,
+                failure_reason, payload_json, replay_status, retry_count,
+                created_at, replayed_at
+         FROM dead_letters
+         WHERE workspace_id = ? AND attempt_id = ?`,
+      )
+      .get(workspaceId, attemptId);
+    return row ? mapDeadLetter(row) : null;
+  }
+
+  listDeadLetters(workspaceId, options = {}) {
+    assertWorkspaceId(workspaceId);
+    const status = options.status
+      ? requiredString(options.status, "status", 20)
+      : null;
+    if (status && !["pending", "replayed", "ignored"].includes(status)) {
+      throw new ApiError(400, "The dead-letter status is invalid.");
+    }
+    return this.db
+      .prepare(
+        `SELECT id, workspace_id, workflow_id, task_id, attempt_id,
+                failure_reason, payload_json, replay_status, retry_count,
+                created_at, replayed_at
+         FROM dead_letters
+         WHERE workspace_id = ?
+           ${status ? "AND replay_status = ?" : ""}
+         ORDER BY created_at DESC
+         LIMIT ?`,
+      )
+      .all(
+        workspaceId,
+        ...(status ? [status] : []),
+        clampInteger(options.limit, 1, 100, 50),
+      )
+      .map(mapDeadLetter);
+  }
+
+  markDeadLetterReplay(workspaceId, deadLetterId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(deadLetterId, "deadLetterId", 120);
+    const status = input.status === "ignored" ? "ignored" : "replayed";
+    return this.withTransaction(() => {
+      const deadLetter = this.getDeadLetterInTransaction(workspaceId, id);
+      if (!deadLetter) throw new ApiError(404, "Dead letter not found.");
+      if (deadLetter.replayStatus !== "pending") {
+        if (deadLetter.replayStatus === status) return deadLetter;
+        throw new ApiError(409, "The dead letter has already been resolved.");
+      }
+
+      const now = new Date().toISOString();
+      if (status === "replayed") {
+        const workflow = this.db
+          .prepare(
+            `SELECT status
+             FROM agent_workflows
+             WHERE id = ? AND workspace_id = ?`,
+          )
+          .get(deadLetter.workflowId, workspaceId);
+        if (!workflow) throw new ApiError(404, "Agent workflow not found.");
+        if (["completed", "cancelled"].includes(String(workflow.status))) {
+          throw new ApiError(
+            409,
+            "A completed or cancelled workflow cannot replay its dead letter.",
+          );
+        }
+        const task = this.db
+          .prepare(
+            `SELECT id, attempt_count, max_attempts
+             FROM agent_tasks
+             WHERE id = ? AND workflow_id = ? AND workspace_id = ?`,
+          )
+          .get(deadLetter.taskId, deadLetter.workflowId, workspaceId);
+        if (!task) throw new ApiError(404, "Agent task not found.");
+        this.db
+          .prepare(
+            `UPDATE agent_workflows
+             SET status = 'running', error = NULL, completed_at = NULL
+             WHERE id = ? AND workspace_id = ?`,
+          )
+          .run(deadLetter.workflowId, workspaceId);
+        this.db
+          .prepare(
+            `UPDATE agent_tasks
+             SET status = 'queued', error = NULL, available_at = ?,
+                 max_attempts = CASE
+                   WHEN attempt_count >= max_attempts
+                     THEN attempt_count + 1
+                   ELSE max_attempts
+                 END,
+                 completed_at = NULL
+             WHERE id = ? AND workflow_id = ? AND workspace_id = ?`,
+          )
+          .run(now, task.id, deadLetter.workflowId, workspaceId);
+        this.appendAgentWorkflowEventInTransaction(
+          workspaceId,
+          deadLetter.workflowId,
+          {
+            type: "dead_letter.replayed",
+            payload: {
+              deadLetterId: deadLetter.id,
+              taskId: deadLetter.taskId,
+              attemptId: deadLetter.attemptId,
+              retryCount: deadLetter.retryCount + 1,
+            },
+          },
+        );
+        this.refreshAgentWorkflowCheckpointInTransaction(
+          workspaceId,
+          deadLetter.workflowId,
+        );
+      } else {
+        this.appendAgentWorkflowEventInTransaction(
+          workspaceId,
+          deadLetter.workflowId,
+          {
+            type: "dead_letter.ignored",
+            payload: {
+              deadLetterId: deadLetter.id,
+              taskId: deadLetter.taskId,
+              attemptId: deadLetter.attemptId,
+            },
+          },
+        );
+      }
+
+      this.db
+        .prepare(
+          `UPDATE dead_letters
+           SET replay_status = ?, replayed_at = ?, retry_count = retry_count + ?
+           WHERE id = ? AND workspace_id = ? AND replay_status = 'pending'`,
+        )
+        .run(
+          status,
+          now,
+          status === "replayed" ? 1 : 0,
+          id,
+          workspaceId,
+        );
+      return this.getDeadLetterInTransaction(workspaceId, id);
+    });
+  }
+
+  getDeadLetter(workspaceId, deadLetterId) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(deadLetterId, "deadLetterId", 120);
+    return this.getDeadLetterInTransaction(workspaceId, id);
+  }
+
+  getDeadLetterInTransaction(workspaceId, deadLetterId) {
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, workflow_id, task_id, attempt_id,
+                failure_reason, payload_json, replay_status, retry_count,
+                created_at, replayed_at
+         FROM dead_letters
+         WHERE id = ? AND workspace_id = ?`,
+      )
+      .get(deadLetterId, workspaceId);
+    return row ? mapDeadLetter(row) : null;
+  }
+
+  getWorkspaceProviderState(workspaceId) {
+    assertWorkspaceId(workspaceId);
+    const row = this.db
+      .prepare(
+        `SELECT workspace_id, mode, provider, model, reason, revision,
+                updated_by, updated_at
+         FROM workspace_provider_state
+         WHERE workspace_id = ?`,
+      )
+      .get(workspaceId);
+    return row ? mapWorkspaceProviderState(row) : null;
+  }
+
+  setWorkspaceProviderState(workspaceId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const mode = input.mode === "live" ? "live" : "demo";
+    const provider = requiredString(input.provider, "provider", 80);
+    const model = requiredString(input.model, "model", 160);
+    const reason = requiredString(input.reason, "reason", 1_000);
+    const updatedBy = optionalString(input.updatedBy, 80);
+    const updatedAt = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO workspace_provider_state
+          (workspace_id, mode, provider, model, reason, revision, updated_by,
+           updated_at)
+         VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+         ON CONFLICT(workspace_id) DO UPDATE SET
+           mode = excluded.mode,
+           provider = excluded.provider,
+           model = excluded.model,
+           reason = excluded.reason,
+           revision = workspace_provider_state.revision + 1,
+           updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at`,
+      )
+      .run(workspaceId, mode, provider, model, reason, updatedBy, updatedAt);
+    return this.getWorkspaceProviderState(workspaceId);
+  }
+
+  clearWorkspaceProviderState(workspaceId) {
+    assertWorkspaceId(workspaceId);
+    const state = this.getWorkspaceProviderState(workspaceId);
+    if (!state) return null;
+    this.db
+      .prepare("DELETE FROM workspace_provider_state WHERE workspace_id = ?")
+      .run(workspaceId);
+    return state;
+  }
+
+  recordProviderTransition(workspaceId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const result = ["applied", "rejected", "rolled_back"].includes(input.result)
+      ? input.result
+      : "applied";
+    const id = randomUUID();
+    this.db
+      .prepare(
+        `INSERT INTO provider_transitions
+          (id, workspace_id, from_provider, from_model, to_provider, to_model,
+           reason, rollback_target_json, actor_user_id, result,
+           rollback_of_transition_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        workspaceId,
+        optionalString(input.fromProvider, 80),
+        optionalString(input.fromModel, 160),
+        requiredString(input.toProvider, "toProvider", 80),
+        requiredString(input.toModel, "toModel", 160),
+        requiredString(input.reason, "reason", 1_000),
+        boundedJson(input.rollbackTarget || {}),
+        optionalString(input.actorUserId, 80),
+        result,
+        optionalString(input.rollbackOfTransitionId, 120),
+        new Date().toISOString(),
+      );
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, from_provider, from_model, to_provider,
+                to_model, reason, rollback_target_json, actor_user_id, result,
+                rollback_of_transition_id, created_at
+         FROM provider_transitions
+         WHERE id = ? AND workspace_id = ?`,
+      )
+      .get(id, workspaceId);
+    return row ? mapProviderTransition(row) : null;
+  }
+
+  getProviderTransition(workspaceId, transitionId) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(transitionId, "transitionId", 120);
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, from_provider, from_model, to_provider,
+                to_model, reason, rollback_target_json, actor_user_id, result,
+                rollback_of_transition_id, created_at
+         FROM provider_transitions
+         WHERE id = ? AND workspace_id = ?`,
+      )
+      .get(id, workspaceId);
+    return row ? mapProviderTransition(row) : null;
+  }
+
+  getProviderRollbackForTransition(workspaceId, transitionId) {
+    assertWorkspaceId(workspaceId);
+    const id = requiredString(transitionId, "transitionId", 120);
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, from_provider, from_model, to_provider,
+                to_model, reason, rollback_target_json, actor_user_id, result,
+                rollback_of_transition_id, created_at
+         FROM provider_transitions
+         WHERE workspace_id = ? AND rollback_of_transition_id = ?
+         ORDER BY created_at DESC
+         LIMIT 1`,
+      )
+      .get(workspaceId, id);
+    return row ? mapProviderTransition(row) : null;
+  }
+
+  listProviderTransitions(workspaceId, limit = 50) {
+    assertWorkspaceId(workspaceId);
+    return this.db
+      .prepare(
+        `SELECT id, workspace_id, from_provider, from_model, to_provider,
+                to_model, reason, rollback_target_json, actor_user_id, result,
+                rollback_of_transition_id, created_at
+         FROM provider_transitions
+         WHERE workspace_id = ?
+         ORDER BY created_at DESC
+         LIMIT ?`,
+      )
+      .all(workspaceId, clampInteger(limit, 1, 100, 50))
+      .map(mapProviderTransition);
+  }
+
+  recordExternalMetricSnapshot(workspaceId, input = {}) {
+    assertWorkspaceId(workspaceId);
+    const collectorId = requiredString(input.collectorId, "collectorId", 120);
+    const observedProcess = requiredString(
+      input.observedProcess,
+      "observedProcess",
+      240,
+    );
+    const metricsJson = boundedJson(input.metrics || {});
+    if (metricsJson.length > 512_000) {
+      throw new ApiError(413, "The external metric snapshot is too large.");
+    }
+    const observedAt = requiredIsoDate(
+      input.observedAt || new Date(),
+      "observedAt",
+    ).toISOString();
+    const receivedAt = new Date().toISOString();
+    const id = randomUUID();
+    this.db
+      .prepare(
+        `INSERT INTO external_metric_snapshots
+          (id, workspace_id, collector_id, observed_process, metrics_json,
+           observed_at, received_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(workspace_id, collector_id, observed_process, observed_at)
+         DO UPDATE SET metrics_json = excluded.metrics_json,
+                       received_at = excluded.received_at`,
+      )
+      .run(
+        id,
+        workspaceId,
+        collectorId,
+        observedProcess,
+        metricsJson,
+        observedAt,
+        receivedAt,
+      );
+    const row = this.db
+      .prepare(
+        `SELECT id, workspace_id, collector_id, observed_process, metrics_json,
+                observed_at, received_at
+         FROM external_metric_snapshots
+         WHERE workspace_id = ? AND collector_id = ? AND observed_process = ?
+           AND observed_at = ?`,
+      )
+      .get(workspaceId, collectorId, observedProcess, observedAt);
+    return row ? mapExternalMetricSnapshot(row) : null;
+  }
+
+  listExternalMetricSnapshots(workspaceId, options = {}) {
+    assertWorkspaceId(workspaceId);
+    const since = options.since
+      ? requiredIsoDate(options.since, "since").toISOString()
+      : null;
+    return this.db
+      .prepare(
+        `SELECT id, workspace_id, collector_id, observed_process, metrics_json,
+                observed_at, received_at
+         FROM external_metric_snapshots
+         WHERE workspace_id = ?
+           ${since ? "AND observed_at >= ?" : ""}
+         ORDER BY observed_at DESC
+         LIMIT ?`,
+      )
+      .all(
+        workspaceId,
+        ...(since ? [since] : []),
+        clampInteger(options.limit, 1, 500, 100),
+      )
+      .map(mapExternalMetricSnapshot);
+  }
+
+  aggregateExternalMetrics(workspaceId, options = {}) {
+    assertWorkspaceId(workspaceId);
+    const snapshots = this.listExternalMetricSnapshots(workspaceId, options);
+    const grouped = new Map();
+    // The store returns newest-first for display. Aggregate oldest-first so
+    // first/last have stable chronological meanings.
+    for (const snapshot of [...snapshots].reverse()) {
+      walkMetricValues(snapshot.metrics, (key, value) => {
+        const bucket = grouped.get(key) || {
+          key,
+          samples: 0,
+          sum: 0,
+          first: value,
+          min: value,
+          max: value,
+          last: value,
+        };
+        bucket.samples += 1;
+        bucket.sum += value;
+        bucket.min = Math.min(bucket.min, value);
+        bucket.max = Math.max(bucket.max, value);
+        bucket.last = value;
+        grouped.set(key, bucket);
+      });
+    }
+    return {
+      snapshotCount: snapshots.length,
+      collectors: [...new Set(snapshots.map((item) => item.collectorId))],
+      metrics: [...grouped.values()]
+        .map((bucket) => ({
+          ...bucket,
+          sum: roundMetric(bucket.sum),
+          min: roundMetric(bucket.min),
+          max: roundMetric(bucket.max),
+          last: roundMetric(bucket.last),
+          first: roundMetric(bucket.first),
+        }))
+        .sort((left, right) => left.key.localeCompare(right.key)),
+    };
+  }
+
   requireAgentRun(workspaceId, runId) {
     const row = this.db
       .prepare(
@@ -4681,6 +5716,113 @@ function mapAgentRun(row) {
   };
 }
 
+function mapConversation(row) {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    title: row.title,
+    status: row.status,
+    summary: row.summary,
+    messageCount: Number(row.message_count || 0),
+    lastMessageAt: row.last_message_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapConversationMessage(row) {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    conversationId: row.conversation_id,
+    sequence: Number(row.sequence),
+    role: row.role,
+    content: row.content,
+    attachments: parseJson(row.attachments_json, []),
+    agentRunId: row.agent_run_id,
+    inputTokens: Number(row.input_tokens || 0),
+    outputTokens: Number(row.output_tokens || 0),
+    status: row.status,
+    error: row.error,
+    createdAt: row.created_at,
+  };
+}
+
+function mapPlannerRun(row) {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    conversationId: row.conversation_id,
+    prompt: row.prompt,
+    graph: row.graph_json ? parseJson(row.graph_json, null) : null,
+    source: row.source,
+    status: row.status,
+    provider: row.provider,
+    model: row.model,
+    error: row.error,
+    createdAt: row.created_at,
+    completedAt: row.completed_at,
+  };
+}
+
+function mapDeadLetter(row) {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    workflowId: row.workflow_id,
+    taskId: row.task_id,
+    attemptId: row.attempt_id,
+    failureReason: row.failure_reason,
+    payload: parseJson(row.payload_json, {}),
+    replayStatus: row.replay_status,
+    retryCount: Number(row.retry_count || 0),
+    createdAt: row.created_at,
+    replayedAt: row.replayed_at,
+  };
+}
+
+function mapProviderTransition(row) {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    fromProvider: row.from_provider,
+    fromModel: row.from_model,
+    toProvider: row.to_provider,
+    toModel: row.to_model,
+    reason: row.reason,
+    rollbackTarget: parseJson(row.rollback_target_json, {}),
+    actorUserId: row.actor_user_id,
+    result: row.result,
+    rollbackOfTransitionId: row.rollback_of_transition_id,
+    createdAt: row.created_at,
+  };
+}
+
+function mapWorkspaceProviderState(row) {
+  return {
+    workspaceId: row.workspace_id,
+    mode: row.mode,
+    provider: row.provider,
+    model: row.model,
+    reason: row.reason,
+    revision: Number(row.revision || 1),
+    updatedBy: row.updated_by,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapExternalMetricSnapshot(row) {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    collectorId: row.collector_id,
+    observedProcess: row.observed_process,
+    metrics: parseJson(row.metrics_json, {}),
+    observedAt: row.observed_at,
+    receivedAt: row.received_at,
+  };
+}
+
 function mapToolTrace(row) {
   return {
     executionId: row.execution_id || null,
@@ -4930,6 +6072,41 @@ function parseJson(value, fallback) {
   }
 }
 
+function walkMetricValues(
+  value,
+  callback,
+  path = "",
+  depth = 0,
+  state = { count: 0 },
+) {
+  if (depth > 8 || state.count >= 4_096) return;
+  if (typeof value === "number") {
+    if (Number.isFinite(value) && path) {
+      callback(path, value);
+      state.count += 1;
+    }
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  for (const [segment, child] of Object.entries(value)) {
+    const safeSegment =
+      String(segment).replaceAll(".", "_").slice(0, 120) || "value";
+    walkMetricValues(
+      child,
+      callback,
+      path ? `${path}.${safeSegment}` : safeSegment,
+      depth + 1,
+      state,
+    );
+    if (state.count >= 4_096) return;
+  }
+}
+
+function roundMetric(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
 function taskAttemptOutcomeConflict() {
   return new ApiError(
     409,
@@ -4985,6 +6162,32 @@ function localRetrievalMetadata() {
     reason: null,
     hybrid: true,
   };
+}
+
+function isDurableConversationFact(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text) return false;
+  return (
+    /\b(?:remember|from now on|always|never|do not|don't|call me)\b/i.test(
+      text,
+    ) ||
+    /\bmy name is\b/i.test(text) ||
+    /\bi(?:'m| am)\b/i.test(text) ||
+    /\bi (?:prefer|like|use|work|live|need|want)\b/i.test(text) ||
+    /\bmy\b.{0,40}\b(?:is|are|prefer|preferred)\b/i.test(text)
+  );
+}
+
+function boundedMemoryExcerpt(value, maximum) {
+  const text = String(value || "").trim();
+  if (text.length <= maximum) return text;
+  return `${text.slice(0, Math.max(1, maximum - 3)).trimEnd()}...`;
+}
+
+function truncateToBudget(value, maximum) {
+  const text = String(value || "").trim();
+  if (text.length <= maximum) return text;
+  return `${text.slice(0, Math.max(1, maximum - 3)).trimEnd()}...`;
 }
 
 function roundScore(value) {

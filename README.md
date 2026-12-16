@@ -81,10 +81,10 @@ different system prompts. Tandem takes a more inspectable approach:
 | Durable tasks         | SQLite queues, attempts, leases, fencing tokens, retries, and expiry recovery                   | Single-host SQLite control plane, not replicated queue HA                      |
 | Checkpoint and replay | Durable workflow snapshots and ordered event replay                                             | State replay, not deterministic provider-token replay                          |
 | Remote workers        | Authenticated claim, heartbeat, complete, and fail protocol                                     | Software-signed attestation, not TPM/hardware-rooted attestation               |
-| Container sandbox     | Docker/Podman runner with fail-closed startup                                                   | Real container lifecycle validation is gated and has not run in this workspace |
+| Container sandbox     | Docker/Podman runner with fail-closed startup                                                   | Docker lifecycle verified locally; Podman remains unverified                     |
 | Repository tools      | Bounded reads, tree/list operations, search, proposals, approval, apply, audit history          | No unrestricted generated-code terminal                                        |
 | Knowledge             | Hybrid lexical plus embedding retrieval with local/remote embedding providers                   | Local feature hashing is approximate; no large-corpus relevance benchmark      |
-| Attachments           | Bounded chat attachments and text knowledge ingestion                                           | No universal PDF, Office, archive, audio, or video extraction                  |
+| Attachments           | Bounded text, PDF, DOCX, XLSX, PPTX, ZIP, and image parsing                                    | OCR, audio, video, and arbitrary binary formats remain unsupported              |
 | Identity              | Sessions, CSRF protection, owner/viewer roles, MFA, reauthentication, rate limits, audit events | Single-workspace-oriented tenancy; see the identity boundaries document        |
 | Observability         | Metrics, structured logs, health endpoints, SSE lifecycle tracking                              | Process-local metrics unless external collection is added                      |
 
@@ -812,9 +812,9 @@ For Windows-specific setup, use
   database.
 - One Node API process shares one event loop. Child specialists move work off
   the main orchestration path, but the scheduler and API still share a process.
-- Local specialists use OS child-process isolation, not container isolation.
-- Remote worker container execution exists, but the real lifecycle test remains
-  skipped in this workspace because Docker's Linux engine was unavailable.
+- Local specialists default to OS child-process isolation. Container mode is
+  available and both sandbox and specialist lifecycles were verified with
+  Docker 29.3.1 locally; Podman has not been exercised.
 - Worker attestation is software-signed, not TPM/hardware-rooted.
 - Checkpoint and event replay restore durable state; they do not replay
   deterministic provider tokens.

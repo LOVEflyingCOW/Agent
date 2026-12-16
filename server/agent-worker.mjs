@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { createInterface } from "node:readline";
 import { runModelToolLoop } from "./runtime.mjs";
 
+const stdioTransport = process.env.TANDEM_WORKER_TRANSPORT === "stdio";
+const MAX_PROTOCOL_LINE_BYTES = 2 * 1024 * 1024;
 /** @type {Map<string, { resolve: (value: unknown) => void; reject: (error: unknown) => void }>} */
 const pendingTools = new Map();
 /** @type {Map<string, { resolve: (value: TandemProviderResponse) => void; reject: (error: unknown) => void }>} */
@@ -8,7 +11,39 @@ const pendingModels = new Map();
 const abortController = new AbortController();
 let started = false;
 
-process.on("message", (rawMessage) => {
+if (stdioTransport) {
+  const lines = createInterface({
+    input: process.stdin,
+    crlfDelay: Infinity,
+  });
+  lines.on("line", (line) => {
+    if (Buffer.byteLength(line) > MAX_PROTOCOL_LINE_BYTES) {
+      finishWithError(new Error("The parent exceeded the worker protocol limit."));
+      abortController.abort(new Error("The worker protocol was invalid."));
+      return;
+    }
+    try {
+      handleWorkerMessage(JSON.parse(line));
+    } catch {
+      finishWithError(new Error("The parent sent malformed worker JSON."));
+      abortController.abort(new Error("The worker protocol was invalid."));
+    }
+  });
+  lines.on("close", () => {
+    cancelPendingWork("The parent closed the specialist transport.");
+    abortController.abort(new Error("The parent closed the specialist transport."));
+    process.exit(0);
+  });
+} else {
+  process.on("message", handleWorkerMessage);
+  process.on("disconnect", () => {
+    cancelPendingWork("The parent disconnected the specialist.");
+    abortController.abort(new Error("The parent disconnected the specialist."));
+    process.exit(0);
+  });
+}
+
+function handleWorkerMessage(rawMessage) {
   const message = parseWorkerMessage(rawMessage);
   if (!message) return;
 
@@ -43,13 +78,7 @@ process.on("message", (rawMessage) => {
     abortController.abort(new Error("The parent shut down the specialist."));
     process.exit(0);
   }
-});
-
-process.on("disconnect", () => {
-  cancelPendingWork("The parent disconnected the specialist.");
-  abortController.abort(new Error("The parent disconnected the specialist."));
-  process.exit(0);
-});
+}
 
 /**
  * @param {TandemWorkerIpcMessage} startMessage
@@ -245,6 +274,19 @@ function finishWithError(error) {
  * @param {((error: Error | null) => void) | null} [callback]
  */
 function send(message, callback) {
+  if (stdioTransport) {
+    try {
+      const line = `${JSON.stringify(message)}\n`;
+      if (Buffer.byteLength(line) > MAX_PROTOCOL_LINE_BYTES) {
+        callback?.(new Error("The worker message exceeds the protocol limit."));
+        return;
+      }
+      process.stdout.write(line, () => callback?.(null));
+    } catch {
+      callback?.(new Error("The worker stdout transport is closed."));
+    }
+    return;
+  }
   if (typeof process.send !== "function" || !process.connected) {
     callback?.(null);
     return;
@@ -279,7 +321,7 @@ function abortError(message) {
   return error;
 }
 
-process.send?.({ type: "ready", pid: process.pid });
+send({ type: "ready", pid: process.pid });
 
 /**
  * @param {unknown} value

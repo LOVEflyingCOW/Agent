@@ -70,8 +70,9 @@ const chatAttachmentSchema = z
     size: z.union([z.number(), z.string()]).optional(),
     source: z.string().max(500).optional(),
     content: z.string().max(250_000).optional(),
+    dataUrl: z.string().max(6_000_000).optional(),
   })
-  .passthrough();
+  .strict();
 
 const taskNodeKeySchema = z
   .string()
@@ -386,7 +387,7 @@ export const chatSchema = z
             role: z.enum(["user", "assistant"]),
             content: z.string().max(120_000),
           })
-          .passthrough(),
+          .strict(),
       )
       .max(30)
       .optional(),
@@ -394,11 +395,14 @@ export const chatSchema = z
       .array(
         z
           .object({
-            itemId: z.string().max(120),
-            name: z.string().max(240),
+            itemId: z.string().trim().min(1).max(120),
+            name: z.string().trim().min(1).max(240),
+            chunkIndex: z.number().int().min(0).max(1_000_000).optional(),
+            score: z.number().finite().optional(),
             snippet: z.string().max(2_000),
+            indexedAt: z.string().max(80).optional(),
           })
-          .passthrough(),
+          .strict(),
       )
       .max(20)
       .optional(),
@@ -408,11 +412,11 @@ export const chatSchema = z
         contextMode: z.enum(["workspace", "knowledge", "none"]).optional(),
         taskGraph: taskGraphSchema.optional(),
       })
-      .passthrough()
+      .strict()
       .optional(),
     settings: z.record(z.string(), z.unknown()).optional(),
   })
-  .passthrough()
+  .strict()
   .superRefine((value, context) => {
     const hasMessage = value.message.trim().length > 0;
     const hasAttachment = hasChatAttachmentContent(value.attachments);
@@ -547,6 +551,96 @@ export const agentWorkflowCancelSchema = z
 export const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   conversationId: z.string().trim().min(1).max(120).optional(),
+});
+
+export const conversationCreateSchema = z
+  .object({
+    conversationId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
+      .optional(),
+    title: z.string().trim().min(1).max(240).optional(),
+  })
+  .strict();
+
+export const conversationUpdateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(240).optional(),
+    summary: z.string().max(8_000).optional(),
+    status: z.enum(["active", "archived"]).optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one conversation field is required.",
+  });
+
+export const conversationListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  before: z.string().trim().min(20).max(40).optional(),
+  includeArchived: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+});
+
+export const conversationMessagesQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  beforeSequence: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(Number.MAX_SAFE_INTEGER)
+    .optional(),
+});
+
+export const plannerRunCreateSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(120_000),
+    conversationId: z.string().trim().min(1).max(120).optional(),
+  })
+  .strict();
+
+export const plannerRunListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export const deadLetterListQuerySchema = z.object({
+  status: z.enum(["pending", "replayed", "ignored"]).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export const providerDowngradeSchema = z
+  .object({
+    reason: z.string().trim().min(1).max(1_000),
+  })
+  .strict();
+
+export const providerRollbackSchema = z
+  .object({
+    transitionId: z.string().trim().min(1).max(120).optional(),
+    reason: z.string().trim().min(1).max(1_000).optional(),
+  })
+  .strict();
+
+export const externalMetricSnapshotSchema = z
+  .object({
+    observedProcess: z.string().trim().min(1).max(240),
+    observedAt: z.string().trim().min(20).max(40).optional(),
+    metrics: z.record(z.string(), z.unknown()),
+  })
+  .strict();
+
+export const externalMetricListQuerySchema = z.object({
+  since: z.string().trim().min(20).max(40).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+});
+
+export const externalMetricAggregateQuerySchema = z.object({
+  since: z.string().trim().min(20).max(40).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
 });
 
 export const workflowIdSchema = workspaceId

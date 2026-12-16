@@ -5,12 +5,10 @@ import {
   Check,
   ChevronRight,
   Circle,
-  Clock3,
   Cpu,
   GitBranch,
   MoreHorizontal,
   ShieldCheck,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";

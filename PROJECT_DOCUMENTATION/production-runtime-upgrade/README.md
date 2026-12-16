@@ -17,7 +17,7 @@ The application source is in the project root, one directory above
 | Distributed workers    | Bearer-authenticated HTTP claim/heartbeat/complete/fail protocol                           | Single-host control plane; tests mock network and process boundaries                                      |
 | Persistent queues      | SQLite task rows, attempts, leases, fencing hashes, retries, and expiry recovery           | WAL and `BEGIN IMMEDIATE`, not replicated queue HA                                                        |
 | Checkpoint and replay  | Versioned checkpoint snapshot plus monotonically ordered events                            | State replay, not deterministic provider-token replay                                                     |
-| OS sandbox             | Docker/Podman, fail-closed, read-only repo, no network, resource limits                    | Applies to remote workers; mocked lifecycle tests pass, live container test is gated and has not run here |
+| OS sandbox             | Docker/Podman, fail-closed, read-only repo, no network, resource limits                    | Docker lifecycle verified locally on 2026-12-16; Podman remains unverified                               |
 | Server contracts       | Checked JavaScript contracts at provider, IPC, HTTP, SQLite, and queue boundaries          | Runtime remains JavaScript; static checks do not replace integration tests                                |
 | Knowledge search       | Lexical plus local or remote embedding similarity                                          | Local feature hashing is approximate; no large-corpus relevance benchmark                                 |
 
@@ -188,22 +188,24 @@ Verified in the repository:
   and production build.
 - `.github/workflows/ci.yml` configures mandatory locked-install verification
   plus manually dispatched Windows browser and Ubuntu real-container jobs. The
-  workflow is not yet observed from hosted CI because the workspace is not a
-  Git repository.
+  workflow is not yet observed from hosted CI because the workspace has not
+  been connected to GitHub's hosted Actions service.
 - `npm.cmd run verify` passes the server static checks, both suites, and the
-  production build. The backend run discovered 110 tests: 109 passed and 1
-  real-container integration test was skipped because
-  `TANDEM_SANDBOX_TEST_IMAGE` is not configured. The frontend run passed 23
-  tests across 5 files.
+  production build with Docker enabled. The backend run discovered 134 tests:
+  133 passed and only the PostgreSQL copy/rollback integration test was skipped
+  because `TANDEM_TEST_POSTGRES_URL` was not supplied to that aggregate run.
+  The dedicated embedded PostgreSQL command passed all 4 tests. The frontend
+  run passed 26 tests across 5 files.
 - `npm.cmd run build` passes with 1,852 transformed modules and 31 chunks. The
   two main JavaScript chunks are 315.32 kB and 168.98 kB; the current build
   does not emit a Vite large-chunk warning.
 - `npm.cmd run test:e2e` passes in headless Microsoft Edge. It drives
   registration and DAG chat through the production frontend and HTTP server,
-  verifies five persisted child-process PIDs and ordered SSE events, reloads
-  the conversation, resumes a failed synthesizer with attempt 2, and cancels
-  an active workflow while confirming provider cleanup and process reaping.
-  The exact evidence is in [17-BROWSER-E2E.md](17-BROWSER-E2E.md).
+  verifies four persisted role-isolated specialist PIDs and ten ordered SSE
+  events, reloads the conversation, resumes a failed synthesizer with attempt
+  2, and cancels an active workflow while confirming zero remaining provider
+  requests and process reaping. The exact evidence is in
+  [17-BROWSER-E2E.md](17-BROWSER-E2E.md).
 - Public DAG chat coverage uses `POST /api/chat` with `options.taskGraph` and
   asserts ordered `workflow_event` SSE delivery, task lifecycle, final output,
   graph persistence, and replay after a cursor.

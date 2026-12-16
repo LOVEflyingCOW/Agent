@@ -106,20 +106,7 @@ export async function streamSse(
 }
 
 export function fileToAttachment(file: File): Promise<Attachment> {
-  const supportsPreview =
-    file.type.startsWith("image/") || file.type === "application/pdf";
-
   return new Promise((resolve, reject) => {
-    if (!supportsPreview) {
-      resolve({
-        id: crypto.randomUUID(),
-        name: file.name,
-        type: file.type || "application/octet-stream",
-        size: file.size,
-      });
-      return;
-    }
-
     const reader = new FileReader();
     reader.onload = () => {
       resolve({

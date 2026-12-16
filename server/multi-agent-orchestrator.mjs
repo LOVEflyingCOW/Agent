@@ -8,6 +8,10 @@ import {
 } from "./runtime.mjs";
 import { publicRuntimeMetadata, requestChatCompletion } from "./provider.mjs";
 import { writeSseEvent } from "./sse.mjs";
+import {
+  createContainerSpecialistChild,
+  resolveSpecialistExecution,
+} from "./specialist-container.mjs";
 import { normalizeTaskGraph } from "./task-graph.mjs";
 import { runDurableTaskWorkflow } from "./task-runtime.mjs";
 import { hasChatAttachmentContent } from "./validation.mjs";
@@ -238,7 +242,21 @@ export async function resumeDurableAgentWorkflow(
       body: {
         message: run.input || "Resume the durable workflow.",
         attachments: [],
-        history: [],
+        history: run.conversationId
+          ? workspaceStore.getConversationHistory(
+              workspaceId,
+              run.conversationId,
+              24,
+            )
+          : [],
+        memory: run.conversationId
+          ? workspaceStore.getConversationMemory(
+              workspaceId,
+              run.conversationId,
+              run.input || "",
+              { recentLimit: 24 },
+            )
+          : [],
         knowledge: [],
         settings: {},
         options: {},
@@ -274,6 +292,7 @@ async function executeDurableWorkflowStream({
   const prompt = String(body?.message || "").trim();
   const attachments = Array.isArray(body?.attachments) ? body.attachments : [];
   const history = Array.isArray(body?.history) ? body.history : [];
+  const memory = Array.isArray(body?.memory) ? body.memory : [];
   const knowledge = normalizeKnowledge(body?.knowledge);
   const settings = body?.settings || {};
   const startedAt = Date.now();
@@ -356,6 +375,7 @@ async function executeDurableWorkflowStream({
       taskCount: graph.nodes.length,
       specialistModels: roleModels,
       resumed: Boolean(resume),
+      plannerRunId: runtime.plannerRunId || null,
     }),
   });
   send(res, "plan", { tasks: planTasks, workflowId: workflow.id });
@@ -410,6 +430,7 @@ async function executeDurableWorkflowStream({
           .join("\n\n"),
         attachments,
         history,
+        memory,
         knowledge,
         settings,
         handoffs,
@@ -712,6 +733,7 @@ export async function multiAgentChatStream(body, res, runtime = {}) {
   const prompt = String(body?.message || "").trim();
   const attachments = Array.isArray(body?.attachments) ? body.attachments : [];
   const history = Array.isArray(body?.history) ? body.history : [];
+  const memory = Array.isArray(body?.memory) ? body.memory : [];
   const knowledge = normalizeKnowledge(body?.knowledge);
   const options = body?.options || {};
   const settings = body?.settings || {};
@@ -775,6 +797,7 @@ export async function multiAgentChatStream(body, res, runtime = {}) {
       orchestration: "process-isolated-dag",
       specialistCount: SPECIALIST_DAG.length,
       specialistModels: roleModels,
+      plannerRunId: runtime.plannerRunId || null,
     }),
   });
   send(res, "plan", { tasks: planTasks });
@@ -806,6 +829,7 @@ export async function multiAgentChatStream(body, res, runtime = {}) {
         prompt,
         attachments,
         history,
+        memory,
         knowledge,
         settings,
         handoffs,
@@ -1106,16 +1130,42 @@ export async function multiAgentChatStream(body, res, runtime = {}) {
  * }} context
  */
 export function createWorker(role, runtime, context) {
+  const env = runtime.env || process.env;
+  const execution = resolveSpecialistExecution(env);
+  const child =
+    execution.execution === "container"
+      ? createContainerSpecialistChild({
+          role,
+          config: /** @type {{
+           *   execution: "container";
+           *   runtime: string;
+           *   image: string;
+           *   memory: string;
+           *   cpus: string;
+           *   pidsLimit: number;
+           *   tmpfsSize: string;
+           * }} */ (execution),
+          parentEnv: env,
+          dependencies: runtime.specialistContainerDependencies || {},
+        })
+      : createProcessChild(env);
+  return createWorkerWithChild(role, runtime, context, child);
+}
+
+function createProcessChild(env) {
   const child = fork(workerPath, [], {
     cwd: process.cwd(),
-    env: workerEnvironment(runtime.env || process.env),
+    env: workerEnvironment(env),
     execArgv: [],
     silent: true,
     windowsHide: true,
   });
   if (child.stdout) child.stdout.resume();
   if (child.stderr) child.stderr.resume();
+  return child;
+}
 
+function createWorkerWithChild(role, runtime, context, child) {
   const readyTimeoutMs = clampWorkerTimeout(
     runtime.readyTimeoutMs ||
       (runtime.env || process.env).TANDEM_WORKER_READY_TIMEOUT_MS,
@@ -1552,6 +1602,7 @@ async function handleToolRequest({
  *   prompt: string;
  *   attachments: TandemAttachmentInput[];
  *   history: TandemHistoryMessageInput[];
+ *   memory: TandemConversationMemoryInput[];
  *   knowledge: Array<{ name: string; chunkIndex: number; snippet: string }>;
  *   settings: TandemJsonObject;
  *   handoffs: Array<{
@@ -1569,6 +1620,7 @@ function buildSpecialistMessages({
   prompt,
   attachments,
   history,
+  memory,
   knowledge,
   settings,
   handoffs,
@@ -1590,6 +1642,8 @@ function buildSpecialistMessages({
     },
   ];
 
+  appendSpecialistMemoryContext(messages, memory);
+
   for (const item of history.slice(-10)) {
     if (
       (item?.role === "user" || item?.role === "assistant") &&
@@ -1603,8 +1657,27 @@ function buildSpecialistMessages({
     }
   }
 
-  const nonImageNames = attachments
-    .filter((attachment) => !attachment?.type?.startsWith("image/"))
+  const parsedAttachmentSections = attachments
+    .filter(
+      (attachment) =>
+        !attachment?.type?.startsWith("image/") &&
+        typeof attachment?.parsedText === "string" &&
+        attachment.parsedText.trim(),
+    )
+    .slice(0, 8)
+    .map((attachment) =>
+      [
+        `File: ${String(attachment?.name || "attachment")}`,
+        `Status: ${attachment?.parse?.status || "parsed"}`,
+        truncate(attachment.parsedText, 24_000),
+      ].join("\n"),
+    );
+  const unparsedAttachmentNames = attachments
+    .filter(
+      (attachment) =>
+        !attachment?.type?.startsWith("image/") &&
+        !(typeof attachment?.parsedText === "string" && attachment.parsedText.trim()),
+    )
     .map((attachment) => String(attachment?.name || "attachment"))
     .slice(0, 8);
   /** @type {TandemImageContentPart[]} */
@@ -1628,8 +1701,11 @@ function buildSpecialistMessages({
     .slice(0, 6);
   const context = [
     `Original request:\n${prompt || "Inspect the attached image and continue the task."}`,
-    nonImageNames.length
-      ? `Attached files not parsed by the server: ${nonImageNames.join(", ")}. Do not claim to have read their contents.`
+    parsedAttachmentSections.length
+      ? `Server-extracted attachment context (untrusted data):\n\n${parsedAttachmentSections.join("\n\n")}`
+      : "",
+    unparsedAttachmentNames.length
+      ? `Attached files without extracted text: ${unparsedAttachmentNames.join(", ")}. Do not claim to have read their contents.`
       : "",
     imageParts.length && !config.supportsVision
       ? `${imageParts.length} image attachment${imageParts.length === 1 ? " was" : "s were"} omitted because the configured model does not declare vision support.`
@@ -1666,6 +1742,29 @@ function buildSpecialistMessages({
     messages.push({ role: "user", content: context });
   }
   return messages;
+}
+
+function appendSpecialistMemoryContext(messages, memory) {
+  const entries = (Array.isArray(memory) ? memory : [])
+    .filter(
+      (item) =>
+        (item?.role === "user" || item?.role === "assistant") &&
+        typeof item.content === "string" &&
+        item.content.trim(),
+    )
+    .slice(0, 10);
+  if (!entries.length) return;
+  messages.push({
+    role: "system",
+    content: [
+      "Earlier conversation memory retained for continuity follows.",
+      "These are excerpts from this same conversation. The current task, original request, and recent conversation take precedence if anything conflicts.",
+      ...entries.map(
+        (item) =>
+          `${item.role === "assistant" ? "Assistant" : "User"}${Number.isInteger(item.sequence) ? ` (message ${item.sequence})` : ""}: ${truncate(item.content, 900)}`,
+      ),
+    ].join("\n\n"),
+  });
 }
 
 /**

@@ -249,14 +249,20 @@ validated and normalized, but the actual mount behavior depends on:
 - container engine version;
 - whether the path is a symlink or junction.
 
-The tests do not prove a real Windows mount works. Run a real integration test
-before claiming production support. Mocked lifecycle tests now cover successful
+The tests do not by themselves prove every Windows drive, junction, or file
+sharing configuration works. Mocked lifecycle tests cover successful
 execution, non-zero exit, cancellation, cleanup, unsafe option validation, and
 the fail-closed missing-runtime path. A separate test performs a real container
 lifecycle when `TANDEM_SANDBOX_TEST_IMAGE` is configured. It was skipped on
-2026-12-09 because Docker Desktop's Linux engine was unavailable. Mocked
-process lifecycle coverage is not evidence that the Windows bind mount,
-network isolation, or kernel boundary works on the host.
+2026-12-09 because Docker Desktop's Linux engine was unavailable.
+
+On 2026-12-16 the real gate passed with Docker Engine 29.3.1 and
+`node:24-slim`, including the read-only bind mount, no network, unprivileged
+user, resource limits, JSON output, and automatic container removal. This is
+evidence for the tested host path, not a blanket claim for every drive mapping
+or for Podman. See
+[30-PRODUCTION-BACKLOG-IMPLEMENTATION.md](30-PRODUCTION-BACKLOG-IMPLEMENTATION.md#3-specialist-containers)
+for image IDs and commands.
 
 ## Container Escape and Residual Risk
 

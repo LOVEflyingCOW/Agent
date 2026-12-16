@@ -31,6 +31,20 @@ jobs:
     name: Verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tandem
+          POSTGRES_PASSWORD: tandem_ci
+          POSTGRES_DB: tandem
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tandem -d tandem"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -45,6 +59,8 @@ jobs:
         run: npm ci
 
       - name: Run static checks, tests, and production build
+        env:
+          TANDEM_TEST_POSTGRES_URL: postgres://tandem:tandem_ci@127.0.0.1:5432/tandem
         run: npm run verify
 
       - name: Audit production dependencies
@@ -102,8 +118,12 @@ jobs:
       - name: Pull sandbox image
         run: docker pull node:24-slim
 
+      - name: Build specialist image
+        run: docker build -f Dockerfile.specialist -t tandem-specialist:ci .
+
       - name: Run backend suite with real-container lifecycle test
         env:
           TANDEM_SANDBOX_RUNTIME: docker
           TANDEM_SANDBOX_TEST_IMAGE: node:24-slim
+          TANDEM_SPECIALIST_TEST_IMAGE: tandem-specialist:ci
         run: npm run test:backend

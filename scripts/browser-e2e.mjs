@@ -35,7 +35,6 @@ const expectedAnswer = "Browser E2E synthesis complete.";
 const expectedRoles = [
   "researcher",
   "coder",
-  "researcher",
   "reviewer",
   "synthesizer",
 ];
@@ -137,7 +136,7 @@ try {
   });
   await openActivityForMessage(client, expectedAnswer);
   await verifyActivityPanel(client, successConversation.workflow, {
-    expectedExecutionCount: 5,
+    expectedExecutionCount: 4,
   });
   await assertProcessesReaped(
     successConversation.run.specialistExecutions.map((item) => item.pid),
@@ -161,11 +160,11 @@ try {
   );
   await openActivityForMessage(client, expectedAnswer);
   await verifyActivityPanel(client, persistedAfterReload.workflow, {
-    expectedExecutionCount: 5,
+    expectedExecutionCount: 4,
   });
   const reloadPids = await readRenderedPids(client);
   if (
-    reloadPids.length !== 5 ||
+    reloadPids.length !== 4 ||
     reloadPids.some((pid) => !persistedAfterReload.pids.includes(pid))
   ) {
     throw new Error(
@@ -223,7 +222,7 @@ try {
     client,
     resumedWorkflow,
     (run) =>
-      run.specialistExecutions.length === 5 &&
+      run.specialistExecutions.length === 4 &&
       run.specialistExecutions.every(
         (execution) => execution.status === "completed",
       ) &&
@@ -822,6 +821,7 @@ async function enableDagMode(browserClient) {
 }
 
 async function sendDagPrompt(browserClient, prompt) {
+  await installChatDiagnostics(browserClient);
   await enableDagMode(browserClient);
   await setTextareaValue(
     browserClient,
@@ -832,6 +832,53 @@ async function sendDagPrompt(browserClient, prompt) {
     browserClient,
     'button[aria-label="Send message"]',
     "Send message",
+  );
+}
+
+async function installChatDiagnostics(browserClient) {
+  await evaluate(
+    browserClient,
+    `(() => {
+      if (window.__tandemE2EChatDiagnostics) return true;
+      const diagnostics = {
+        requests: [],
+        responses: []
+      };
+      window.__tandemE2EChatDiagnostics = diagnostics;
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof Request
+              ? input.url
+              : "";
+        const isChatRequest = url.includes("/api/chat");
+        if (isChatRequest && typeof init?.body === "string") {
+          diagnostics.requests.push(init.body);
+        }
+        const response = await originalFetch(input, init);
+        if (isChatRequest) {
+          const clone = response.clone();
+          clone.text().then(
+            (text) => {
+              diagnostics.responses.push({
+                status: response.status,
+                body: text.slice(0, 12_000)
+              });
+            },
+            (error) => {
+              diagnostics.responses.push({
+                status: response.status,
+                body: String(error)
+              });
+            }
+          );
+        }
+        return response;
+      };
+      return true;
+    })()`,
   );
 }
 
@@ -852,7 +899,7 @@ async function runSuccessfulDag(browserClient, { prompt }) {
     browserClient,
     workflow,
     (item) =>
-      item.specialistExecutions.length === 5 &&
+      item.specialistExecutions.length === 4 &&
       item.specialistExecutions.every(
         (execution) => execution.status === "completed",
       ),
@@ -896,7 +943,7 @@ async function runFailedDag(browserClient, { prompt }) {
     browserClient,
     workflow,
     (item) =>
-      item.specialistExecutions.length === 5 &&
+      item.specialistExecutions.length === 4 &&
       item.specialistExecutions.some(
         (execution) =>
           execution.role === "synthesizer" &&
@@ -937,7 +984,8 @@ async function waitForAssistantText(
           className: message.className,
           text: message.querySelector(".markdown-body")?.textContent
             ?.replace(/\\s+/g, " ").trim() || ""
-        }))
+        })),
+      chatDiagnostics: window.__tandemE2EChatDiagnostics || null
     })`,
   );
 }
@@ -1042,16 +1090,16 @@ async function inspectPersistedConversation(browserClient, conversation) {
 
 function assertWorkflowShape(workflow, run, events) {
   if (
-    workflow.graph?.key !== "tandem-reviewable-delivery" ||
-    workflow.graph?.nodes?.length !== 5 ||
-    workflow.graph?.edges?.length !== 5
+    workflow.graph?.key !== "autonomous-fallback" ||
+    workflow.graph?.nodes?.length !== 4 ||
+    workflow.graph?.edges?.length !== 3
   ) {
     throw new Error(
       `The default DAG shape changed: ${JSON.stringify(workflow.graph)}`,
     );
   }
   if (
-    workflow.tasks.length !== 5 ||
+    workflow.tasks.length !== 4 ||
     workflow.tasks.some((task) => task.status !== "completed")
   ) {
     throw new Error(
@@ -1066,10 +1114,10 @@ function assertWorkflowShape(workflow, run, events) {
     .map((execution) => execution.role);
   const pids = run.specialistExecutions.map((execution) => execution.pid);
   if (
-    run.specialistExecutions.length !== 5 ||
+    run.specialistExecutions.length !== 4 ||
     executionRoles.join("|") !== expectedRoles.join("|") ||
     run.specialistExecutions.some((execution) => execution.status !== "completed") ||
-    new Set(pids).size !== 5 ||
+    new Set(pids).size !== 4 ||
     pids.some((pid) => !Number.isInteger(pid) || pid <= 0)
   ) {
     throw new Error(

@@ -538,15 +538,22 @@ only after the container engine and exact test image are available:
 
 ```powershell
 docker pull node:24-slim
+docker build -f Dockerfile.specialist -t tandem-specialist:local .
 $env:TANDEM_SANDBOX_TEST_IMAGE = "node:24-slim"
+$env:TANDEM_SPECIALIST_TEST_IMAGE = "tandem-specialist:local"
 $env:TANDEM_SANDBOX_RUNTIME = "docker"
 npm.cmd run test:backend
 Remove-Item Env:TANDEM_SANDBOX_TEST_IMAGE
+Remove-Item Env:TANDEM_SPECIALIST_TEST_IMAGE
 Remove-Item Env:TANDEM_SANDBOX_RUNTIME
 ```
 
 On 2026-12-09, Docker Desktop's Linux engine was unavailable, so the mocked
 sandbox lifecycle tests passed and the real-container test remained skipped.
+On 2026-12-16, Docker Engine 29.3.1 reported Linux/amd64 with 16 CPUs, the
+real sandbox and specialist tests passed 13 of 13 together, and the
+Docker-backed full backend suite passed 133 of 134 tests with only the
+PostgreSQL integration test skipped when no test database URL was supplied.
 The self-contained browser E2E launches its own API, fake provider, temporary
 database, and headless Edge profile. Detailed evidence is in
 [17-BROWSER-E2E.md](17-BROWSER-E2E.md).
