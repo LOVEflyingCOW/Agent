@@ -24,7 +24,12 @@ async function runMigrationTests(connectionString) {
   const exitCode = await new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      ["--test", "server/postgres-migration.test.mjs"],
+      [
+        "--test",
+        "server/postgres-migration.test.mjs",
+        "server/distributed-store.test.mjs",
+        "server/distributed-effect.test.mjs",
+      ],
       {
         env: {
           ...process.env,

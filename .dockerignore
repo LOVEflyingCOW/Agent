@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.tandem
+node_modules
+dist
+coverage
+*.log
+*.png
+*.tsbuildinfo
+PROJECT_DOCUMENTATION
+src
+public
+server/data
+server/**/*.test.mjs

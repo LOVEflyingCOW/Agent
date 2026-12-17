@@ -8,17 +8,18 @@
 
 Tandem combines a polished browser workspace with a durable agent runtime:
 Solo, Team, and dependency-aware DAG runs; real child-process specialists;
-SQLite-backed tasks, leases, checkpoints, and replay; authenticated remote
-workers; Docker/Podman sandboxing for worker execution; repository proposals;
-knowledge retrieval; and bounded multimodal attachments.
+SQLite or PostgreSQL-backed tasks, leases, checkpoints, and replay;
+authenticated remote workers; Docker/Podman sandboxing for worker execution;
+repository proposals; knowledge retrieval; and bounded multimodal attachments.
 
 This repository is an **engineering preview**. It is intentionally more than a
-prompt wrapper, but it is not presented as a production-ready distributed
-system. Local specialists use OS process isolation, not containers. The
-single-host SQLite control plane is not replicated high availability. These
-boundaries are documented explicitly below.
+prompt wrapper. The default local mode uses SQLite and child-process
+specialists. An optional Docker Compose profile runs two API replicas, three
+independent workers, PostgreSQL, a repository authority, and a sandbox broker
+on one host. That profile is real distributed coordination, not multi-host
+high availability. These boundaries are documented explicitly below.
 
-`Node.js 24+` | `React 19` | `Express 5` | `TypeScript + JavaScript` | `SQLite`
+`Node.js 24+` | `React 19` | `Express 5` | `PostgreSQL or SQLite` | `Docker Compose`
 
 ## Contents
 
@@ -26,6 +27,7 @@ boundaries are documented explicitly below.
 - [Capabilities and boundaries](#capabilities-and-boundaries)
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
+- [Distributed Compose](#distributed-compose)
 - [Environment setup](#environment-setup)
 - [First workspace](#first-workspace)
 - [Usage](#usage)
@@ -54,21 +56,21 @@ different system prompts. Tandem takes a more inspectable approach:
 - **Data-defined workflows:** A DAG run carries a bounded `taskGraph` with
   nodes, dependencies, roles, retry policy, and concurrency. The graph is
   validated, persisted, and streamed to the browser.
-- **Durable runtime state:** Workflows, task attempts, leases, checkpoints, and
-  ordered events live in SQLite. A workflow can be inspected, replayed, resumed,
-  or cancelled through authenticated HTTP endpoints.
-- **Separate worker security boundary:** Remote workers claim authenticated
-  work and execute inside Docker or Podman with no network, a read-only
-  repository mount, a read-only root filesystem, dropped capabilities, and
-  resource limits.
+- **Durable runtime state:** Local mode persists workflows, task attempts,
+  leases, checkpoints, and ordered events in SQLite. Distributed mode moves the
+  same workflow authority to PostgreSQL so two API replicas can share it.
+- **Separate worker security boundary:** Remote workers claim fenced work and
+  execute through Docker or Podman with no network, a read-only root
+  filesystem, dropped capabilities, non-root execution, and resource limits. In
+  distributed mode, only the broker receives the Docker socket.
 - **Approval-based repository changes:** Repository edits become reviewable
   proposals. Applying a proposal checks its baseline and requires explicit
   owner approval.
 - **Provider portability:** Use Ollama, OpenAI, or another OpenAI-compatible
   endpoint without changing the application UI or agent runtime.
-- **Local-first operation:** The core application needs Node, a model endpoint,
-  and one SQLite file. Redis, PostgreSQL, a message broker, and a separate
-  orchestration service are not required.
+- **Local-first operation:** The default application needs Node, a model
+  endpoint, and one SQLite file. PostgreSQL, Redis, and a message broker are not
+  required for local mode.
 
 ## Capabilities and Boundaries
 
@@ -78,15 +80,16 @@ different system prompts. Tandem takes a more inspectable approach:
 | Solo mode             | One focused coding agent                                                                        | Still depends on the configured model provider                                 |
 | Team mode             | Researcher, coder, reviewer, and synthesizer handoffs in isolated child processes               | Fixed sequential team, not an unrestricted self-organizing swarm               |
 | DAG mode              | Bounded parallel DAG with custom nodes and dependencies                                         | No unrestricted autonomous replanning during a run                             |
-| Durable tasks         | SQLite queues, attempts, leases, fencing tokens, retries, and expiry recovery                   | Single-host SQLite control plane, not replicated queue HA                      |
+| Durable tasks         | SQLite or PostgreSQL queues with fenced attempts, retries, dead letters, and a durable model-effect outbox | External exactly-once behavior requires the provider to honor idempotency keys |
 | Checkpoint and replay | Durable workflow snapshots and ordered event replay                                             | State replay, not deterministic provider-token replay                          |
-| Remote workers        | Authenticated claim, heartbeat, complete, and fail protocol                                     | Software-signed attestation, not TPM/hardware-rooted attestation               |
-| Container sandbox     | Docker/Podman runner with fail-closed startup                                                   | Docker lifecycle verified locally; Podman remains unverified                     |
+| Distributed workers   | Two API replicas and three workers coordinate through PostgreSQL and fenced task attempts       | Single-host Compose profile; not a multi-host scheduler                        |
+| Repository authority  | One service owns repository and journal volumes, baseline checks, and serialized writes         | One logical writer limits write throughput                                      |
+| Container sandbox     | Broker-mediated Docker runner with digest allowlist, cleanup receipt, and fail-closed startup  | Hardened container boundary, not a formally audited microVM; Podman unverified  |
 | Repository tools      | Bounded reads, tree/list operations, search, proposals, approval, apply, audit history          | No unrestricted generated-code terminal                                        |
 | Knowledge             | Hybrid lexical plus embedding retrieval with local/remote embedding providers                   | Local feature hashing is approximate; no large-corpus relevance benchmark      |
 | Attachments           | Bounded text, PDF, DOCX, XLSX, PPTX, ZIP, and image parsing                                    | OCR, audio, video, and arbitrary binary formats remain unsupported              |
 | Identity              | Sessions, CSRF protection, owner/viewer roles, MFA, reauthentication, rate limits, audit events | Single-workspace-oriented tenancy; see the identity boundaries document        |
-| Observability         | Metrics, structured logs, health endpoints, SSE lifecycle tracking                              | Process-local metrics unless external collection is added                      |
+| Observability         | Metrics, structured logs, health endpoints, SSE lifecycle tracking, service health checks       | Process-local metrics unless external collection is added                      |
 
 ## Screenshots
 
@@ -157,6 +160,78 @@ execution.
 
 The commands above use PowerShell. On macOS or Linux, use `npm ci` and
 `cp .env.example .env` in place of `npm.cmd ci` and `Copy-Item`.
+
+## Distributed Compose
+
+The optional distributed profile runs on one host and requires Docker Desktop
+or another Docker engine with Compose:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Open <http://127.0.0.1:18787>. The stack contains:
+
+- one PostgreSQL authority;
+- a one-shot bootstrap service;
+- `api-a` and `api-b`;
+- `worker-a`, `worker-b`, and `worker-c`;
+- one repository authority;
+- one sandbox broker.
+
+Run the end-to-end smoke test:
+
+```powershell
+npm.cmd run smoke:distributed
+```
+
+The smoke creates a fanout DAG, checks REST and SSE ordering, verifies
+incremental replay, runs a real digest-pinned sandbox, cancels a running task,
+and checks dead-letter persistence. It uses the deterministic demo provider by
+default:
+
+```dotenv
+TANDEM_DISTRIBUTED_MODEL_PROVIDER=demo
+```
+
+The separate live-provider smoke exercises model tasks through an API gateway,
+the durable effect outbox, and independent workers:
+
+```powershell
+$env:TANDEM_DISTRIBUTED_MODEL_PROVIDER="openai"
+$env:TANDEM_DISTRIBUTED_MODEL="gpt-4.1-mini"
+$env:TANDEM_DISTRIBUTED_MODEL_BASE_URL="https://api.openai.com/v1"
+$env:TANDEM_DISTRIBUTED_MODEL_API_KEY="<your-key>"
+npm.cmd run verify:compose-provider-scope
+docker compose up -d --build
+npm.cmd run smoke:distributed:provider
+docker compose down
+```
+
+For Ollama running on the Docker host, the container cannot reach it through
+`127.0.0.1`; use an address such as `host.docker.internal:11434`.
+
+The scope check verifies that only `api-a` and `api-b` receive
+`TANDEM_MODEL_API_KEY`. Workers use the authenticated model gateway and never
+hold the provider credential directly.
+
+Compose includes development tokens so the local stack starts without extra
+setup. Replace `TANDEM_DISTRIBUTED_PUBLIC_TOKEN`,
+`TANDEM_DISTRIBUTED_INTERNAL_TOKEN`, all three worker tokens, and
+`TANDEM_POSTGRES_PASSWORD` before exposing the API beyond the local machine.
+The complete variable set is in [.env.example](./.env.example).
+
+Stop the services without deleting PostgreSQL or repository volumes:
+
+```powershell
+docker compose down
+```
+
+This profile is single-host coordination, not multi-host high availability.
+See
+[33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md)
+for the service boundaries and verified evidence.
 
 ## Environment Setup
 
@@ -395,6 +470,8 @@ document is the authoritative route and schema reference.
 
 ## Architecture
 
+The default local path is:
+
 ```text
 React workspace
     |
@@ -402,25 +479,43 @@ React workspace
     v
 Express API
     |
-    +-- sessions, CSRF, roles, MFA, rate limits, audit, usage
-    +-- streaming admission and SSE lifecycle
+    +-- sessions, CSRF, roles, rate limits, audit, usage
+    +-- SQLite schema 11 and inline DAG scheduling
     +-- model-provider bridge and role-based model routing
     +-- repository tools and approval-based proposals
     +-- knowledge ingestion and hybrid retrieval
     |
-    v
-Durable agent runtime
-    |
-    +-- validated task graphs and ready-node scheduling
-    +-- SQLite workflows, tasks, edges, attempts, leases, events
-    +-- local child-process specialist execution
-    +-- checkpoint, replay, resume, retry, and cancellation
+    +-- local child-process specialists
     |
     +-- authenticated remote worker protocol
              |
              v
         Docker/Podman sandbox
 ```
+
+The optional distributed path is:
+
+```text
+                    api-a  <------>  api-b
+                      |                |
+                      +---- PostgreSQL schema 3
+                               |
+              +----------------+----------------+
+              |                |                |
+          worker-a         worker-b         worker-c
+              |                |                |
+              +--------+-------+----------------+
+                       |
+          +------------+-------------+
+          |                          |
+  repository-authority       sandbox-broker
+  sole repository writer     sole Docker socket
+```
+
+The API replicas own public routes, provider credentials, worker control, and
+SSE fan-out. Workers own claimed attempts. The repository authority serializes
+all repository writes, and the sandbox broker is the only service with Docker
+runtime access.
 
 ### Project layout
 
@@ -434,12 +529,17 @@ Durable agent runtime
 | `server/task-graph.mjs`               | Graph normalization, readiness, and validation helpers               |
 | `server/task-runtime.mjs`             | Durable claims, leases, retries, recovery, and execution             |
 | `server/database.mjs`                 | SQLite schema migrations and workspace persistence                   |
+| `server/distributed/`                 | PostgreSQL store, event hub, worker loop, and internal services      |
+| `server/distributed/sandbox-broker.mjs` | Narrow Docker control plane and cleanup evidence                  |
+| `server/distributed/repository-authority.mjs` | Sole repository writer and baseline-conflict boundary       |
 | `server/worker-api.mjs`               | Remote worker protocol                                               |
 | `scripts/remote-worker.mjs`           | Claim, heartbeat, sandbox execution, and completion                  |
+| `scripts/smoke-distributed.mjs`       | REST, SSE, sandbox, replay, cancellation, and dead-letter smoke      |
 | `server/sandbox.mjs`                  | Fail-closed Docker/Podman command construction and lifecycle         |
 | `server/provider.mjs`                 | Ollama/OpenAI-compatible provider bridge                             |
 | `server/repository.mjs`               | Repository reads, search, proposal, approval, and apply logic        |
 | `server/semantic-search.mjs`          | Embedding providers and hybrid retrieval                             |
+| `compose.yaml`                        | Two-API, three-worker, PostgreSQL distributed topology               |
 | `scripts/`                            | Browser E2E, visual QA, remote worker, and stress experiments        |
 | `PROJECT_DOCUMENTATION/`              | Architecture, operation, learning, and boundary documents            |
 
@@ -464,6 +564,47 @@ limits are catalogued in
 | `TANDEM_LOG_REQUESTS`             | `0`                  | Request logging toggle                     |
 | `TANDEM_SHUTDOWN_TIMEOUT_MS`      | `10000`              | Graceful shutdown drain                    |
 | `TANDEM_HOUSEKEEPING_INTERVAL_MS` | `3600000`            | Cleanup and retention interval             |
+
+### Distributed Compose and worker runtime
+
+| Variable                                | Compose/default                                      | Purpose                                      |
+| --------------------------------------- | ---------------------------------------------------- | -------------------------------------------- |
+| `TANDEM_POSTGRES_IMAGE`                 | `pgvector/pgvector:pg16`                             | PostgreSQL image                             |
+| `TANDEM_POSTGRES_PASSWORD`              | local placeholder                                    | PostgreSQL password                          |
+| `TANDEM_STORE`                          | `sqlite` locally, `postgres` in Compose              | Selects one state authority                  |
+| `TANDEM_DATABASE_URL`                   | PostgreSQL URL in Compose                            | Distributed database connection              |
+| `TANDEM_DISTRIBUTED_MODEL_PROVIDER`     | `demo`                                               | Provider used by Compose API replicas        |
+| `TANDEM_DISTRIBUTED_HOST_PORT`          | `18787`                                              | Published API host port                      |
+| `TANDEM_DISTRIBUTED_WORKSPACE_ID`       | `ws-distributed-demo`                                | Default distributed workspace                |
+| `TANDEM_BOOTSTRAP_WORKSPACE_ID`         | `ws-distributed-demo`                                | Fixture workspace ID                         |
+| `TANDEM_BOOTSTRAP_WORKSPACE_NAME`       | `Distributed Agent Workspace`                        | Fixture workspace name                       |
+| `TANDEM_BOOTSTRAP_REPOSITORY_KEY`       | `distributed-agent-workspace`                        | Fixture repository key                       |
+| `TANDEM_DISTRIBUTED_PUBLIC_TOKEN`       | development placeholder                              | Public API bearer token                      |
+| `TANDEM_DISTRIBUTED_INTERNAL_TOKEN`     | development placeholder                              | Repository/broker internal authentication    |
+| `TANDEM_DISTRIBUTED_WORKER_A_TOKEN`     | development placeholder                              | Worker A bearer token                        |
+| `TANDEM_DISTRIBUTED_WORKER_B_TOKEN`     | development placeholder                              | Worker B bearer token                        |
+| `TANDEM_DISTRIBUTED_WORKER_C_TOKEN`     | development placeholder                              | Worker C bearer token                        |
+| `TANDEM_WORKER_INSTANCE_ID`             | per service                                          | Worker metrics and claim identity            |
+| `TANDEM_DISTRIBUTED_WORKER_TOKEN`       | per service                                          | Worker control-plane bearer token            |
+| `TANDEM_WORKER_CONTROL_URL`             | API service URL                                      | Worker API base URL                          |
+| `TANDEM_REPOSITORY_URL`                 | `http://repository-authority:8790`                   | Repository authority endpoint                |
+| `TANDEM_SANDBOX_BROKER_URL`             | `http://sandbox-broker:8791`                         | Sandbox broker endpoint                      |
+| `TANDEM_WORKER_CAPACITY`                | `2`                                                  | Concurrent attempts per Compose worker       |
+| `TANDEM_WORKER_ROLES`                   | all four specialist roles                            | Eligible task roles                          |
+| `TANDEM_WORKER_LEASE_SECONDS`           | `30`                                                 | Attempt lease duration                       |
+| `TANDEM_WORKER_HEARTBEAT_INTERVAL_MS`   | `5000`                                               | Lease renewal interval                       |
+| `TANDEM_WORKER_SHUTDOWN_TIMEOUT_MS`     | `15000`                                              | Graceful worker drain limit                  |
+| `TANDEM_EVENT_HUB_POLL_INTERVAL_MS`     | `150`                                                | Shared event tail interval                   |
+| `TANDEM_EVENT_HUB_BATCH_SIZE`           | `500`                                                | Event tail batch size                        |
+| `TANDEM_DISTRIBUTED_MAX_STREAMS`        | `1000`                                               | Per-replica distributed SSE ceiling           |
+| `TANDEM_SANDBOX_ALLOWED_IMAGES`         | pinned `node@sha256:...`                             | Exact broker image allowlist                 |
+| `TANDEM_SANDBOX_VOLUME_NAME`            | `tandem-sandbox-work`                                | Disposable broker work volume                |
+| `TANDEM_SANDBOX_WORK`                   | `/var/lib/tandem/sandbox-work`                       | Broker work root                             |
+| `TANDEM_SANDBOX_SNAPSHOTS`              | `/var/lib/tandem/sandbox-snapshots`                  | Broker input snapshot root                   |
+
+The Compose defaults are for local development. Use unique random tokens and
+secrets outside an isolated workstation. `TANDEM_STORE=postgres` never falls
+back to SQLite when the database is unavailable.
 
 ### Model provider
 
@@ -523,7 +664,8 @@ limits are catalogued in
 Read
 [07-PARAMETERS-AND-DEFAULTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/07-PARAMETERS-AND-DEFAULTS.md)
 before raising graph concurrency or retry limits. Validation ceilings,
-environment ceilings, and SQLite persistence clamps are separate layers.
+environment ceilings, and SQLite/PostgreSQL persistence clamps are separate
+layers.
 
 ## Remote Workers and Sandboxing
 
@@ -579,9 +721,15 @@ The UI can inspect and disable workers and revoke worker signing keys. Worker
 registration itself is an owner-only API operation.
 
 Worker attestation is software-signed nonce verification. It is not TPM-backed
-or hardware-rooted remote attestation. The sandbox command and lifecycle tests
-are implemented, but the real container test remains gated because Docker's
-Linux engine was unavailable when this workspace was validated.
+or hardware-rooted remote attestation. Real container and named-volume
+lifecycle tests pass locally with Docker 29.3.1; Podman remains unverified.
+
+The standalone remote-worker registration flow above is the local SQLite
+application path. The distributed Compose profile uses `worker-a`,
+`worker-b`, and `worker-c` with bootstrap-created tokens. Those workers claim
+tasks from PostgreSQL-backed API replicas, send repository changes to the
+repository authority, and ask the sandbox broker to run containers. They do not
+receive provider credentials or the Docker socket.
 
 See
 [03-DISTRIBUTED-WORKERS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/03-DISTRIBUTED-WORKERS.md),
@@ -699,19 +847,43 @@ tandem.sqlite-shm
 
 Do not copy only the main SQLite file while the API is writing.
 
+In distributed mode, PostgreSQL schema 3 is the workflow authority. The
+Compose stack also creates named volumes for PostgreSQL data, repository files,
+repository transaction journals, sandbox snapshots, and disposable sandbox
+work. Repository and sandbox volumes are separate on purpose: workers never
+share the authoritative repository tree.
+
+```powershell
+docker volume ls
+docker compose down
+```
+
+`docker compose down` leaves named volumes intact. Removing volumes is a
+separate destructive operation and should be limited to disposable test data.
+There is no automatic SQLite/PostgreSQL dual-write or reverse migration after
+PostgreSQL accepts writes.
+
 ## Testing and Verification
 
 ### Standard commands
 
-| Command                  | What it checks                                     |
-| ------------------------ | -------------------------------------------------- |
-| `npm.cmd run typecheck`  | Server `checkJs` contracts and TypeScript projects |
-| `npm.cmd run test`       | Backend and frontend unit/integration suites       |
-| `npm.cmd run test:e2e`   | Production build plus headless Microsoft Edge E2E  |
-| `npm.cmd run build`      | TypeScript build and Vite production bundle        |
-| `npm.cmd run verify`     | Typecheck, all tests, and production build         |
-| `npm.cmd run audit:docs` | Markdown links inside `PROJECT_DOCUMENTATION`      |
-| `npm.cmd run qa:visual`  | Visual QA capture workflow                         |
+| Command                              | What it checks                                          |
+| ------------------------------------ | ------------------------------------------------------- |
+| `npm.cmd run typecheck`              | Server `checkJs` contracts and TypeScript projects      |
+| `npm.cmd run typecheck:server`       | Server-only static type contracts                       |
+| `npm.cmd run test`                   | Backend and frontend unit/integration suites            |
+| `npm.cmd run test:backend`           | Backend unit, HTTP, workflow, and sandbox contracts     |
+| `npm.cmd run test:web`               | Frontend component and view tests                       |
+| `npm.cmd run test:postgres:embedded` | PostgreSQL store contracts against an isolated database |
+| `npm.cmd run test:distributed`       | Distributed store, bootstrap, and effect-outbox contracts |
+| `npm.cmd run test:e2e`               | Production build plus headless Microsoft Edge E2E       |
+| `npm.cmd run build`                  | TypeScript build and Vite production bundle             |
+| `npm.cmd run verify`                 | Lint, typecheck, all standard tests, build, and docs     |
+| `npm.cmd run smoke:distributed`      | Live Compose HTTP, SSE, replay, sandbox, and recovery    |
+| `npm.cmd run smoke:distributed:provider` | Protected live-provider DAG through distributed gateways |
+| `npm.cmd run verify:compose-provider-scope` | Provider-key isolation across Compose services       |
+| `npm.cmd run audit:docs`             | Markdown links inside `PROJECT_DOCUMENTATION`           |
+| `npm.cmd run qa:visual`              | Visual QA capture workflow                              |
 
 Run the main gate:
 
@@ -727,13 +899,25 @@ npm.cmd run test:e2e
 
 ### Latest recorded repository results
 
-These are verification snapshots, not guarantees for a different host:
+These are verification snapshots, not guarantees for a different host. The
+standard gate was rerun on 2026-12-17:
 
-- Backend: 110 tests discovered; 109 passed; 1 gated real-container test skipped.
-- Frontend: 23 tests passed across 5 files.
-- Build: 1,852 transformed modules and 31 chunks.
-- Main JavaScript chunks: 315.32 kB and 168.98 kB.
-- Browser E2E: passed in headless Microsoft Edge.
+- Backend: 142 tests discovered; 136 passed; 6 environment-gated tests skipped.
+- Frontend: 26 tests passed across 5 files.
+- Build: 1,852 transformed modules; the two main JavaScript chunks were
+  314.30 kB and 168.98 kB before gzip.
+- Documentation: 311 local Markdown links passed across 53 files.
+- PostgreSQL: 9 embedded-PostgreSQL contract tests passed, including the
+  outbox crash-recovery contract.
+- Distributed store/bootstrap/effect: 8 tests discovered; 6 passed and the 2
+  PostgreSQL contracts were covered by the separate embedded run.
+- Sandbox: 10 focused tests passed, including real Docker 29.3.1 container and
+  named-volume lifecycle coverage when the pinned image is available.
+- Distributed Compose smoke: passed on schema 3 with 19 tasks, three workers,
+  40 REST events, 40 SSE events, replay, real sandbox cleanup, cancellation,
+  and a persisted dead letter.
+- Browser E2E: passed in headless Microsoft Edge on 2026-12-17, including DAG
+  persistence, reload, resume, replay, and cancellation cleanup.
 - Recorded production dependency audit: 0 vulnerabilities.
 
 The browser E2E covers registration, a production-frontend DAG chat, five
@@ -741,13 +925,16 @@ persisted child-process PIDs, ordered SSE events, conversation reload, resume of
 a failed synthesizer, event replay, and cancellation with provider cleanup and
 process reaping.
 
-The real-container lifecycle test is implemented but gated. Enable it by
-providing a locally available image through `TANDEM_SANDBOX_TEST_IMAGE` and a
-working Docker or Podman Linux engine.
+The real-container lifecycle tests are implemented but skipped by the standard
+gate unless an image is supplied through `TANDEM_SANDBOX_TEST_IMAGE` or
+`TANDEM_SPECIALIST_TEST_IMAGE`. Docker has been exercised locally; Podman has
+not.
 
-`.github/workflows/ci.yml` configures locked-install verification, a Windows
-browser job, and an Ubuntu real-container job. This directory is not a Git
-repository, so hosted CI has not been observed.
+`.github/workflows/ci.yml` configures locked-install verification, embedded
+PostgreSQL tests, a distributed Compose smoke job, an optional Windows browser
+job, and an optional Ubuntu real-container job. The workflow and its local
+commands have been validated, but hosted GitHub Actions execution has not been
+observed from this workspace.
 
 ## Performance and Stress Evidence
 
@@ -808,26 +995,45 @@ For Windows-specific setup, use
 
 ## Known Limitations
 
-- SQLite is a single-host control plane, not a replicated high-availability
-  database.
-- One Node API process shares one event loop. Child specialists move work off
-  the main orchestration path, but the scheduler and API still share a process.
-- Local specialists default to OS child-process isolation. Container mode is
-  available and both sandbox and specialist lifecycles were verified with
-  Docker 29.3.1 locally; Podman has not been exercised.
-- Worker attestation is software-signed, not TPM/hardware-rooted.
+- The local SQLite mode is a single-host control plane. The distributed profile
+  uses PostgreSQL for durable workflow coordination, but the current Compose
+  deployment is still single-host and does not provide PostgreSQL failover or
+  multi-host high availability.
+- The repository authority and sandbox broker are deliberately single-instance
+  trust boundaries. API replicas and workers can be restarted independently,
+  but duplicating either trust boundary does not currently create HA.
+- Workers do not hold provider credentials, the Docker socket, or authoritative
+  repository write access. This narrows privilege but leaves the API gateways,
+  repository authority, sandbox broker, Docker daemon, and host inside the
+  trusted computing base.
+- Accepted task completion is fenced once, but external model and tool effects
+  are effectively once only when the external receiver enforces the stable
+  `Idempotency-Key`; otherwise transport retries retain at-least-once behavior.
+- The model-effect outbox persists successful provider results and replays them
+  instead of repeating a completed call. Lease recovery and owner-token fencing
+  prevent stale workers from committing a replacement result.
 - Checkpoint and event replay restore durable state; they do not replay
   deterministic provider tokens.
+- The standard Compose smoke uses the deterministic demo provider. The
+  protected live-provider smoke is implemented and local-ready, but a successful
+  hosted run still requires a configured GitHub environment secret and an
+  observed workflow result.
+- Worker attestation is software-signed, not TPM-backed or hardware-rooted.
+- Container isolation is defense-in-depth, not a formally audited OS,
+  container, or microVM boundary. Docker 29.3.1 was exercised locally; Podman
+  and multi-host container scheduling remain untested.
+- The broker and workers do not provide unrestricted tenant isolation across a
+  hostile host. Tenant authorization is enforced in application contracts and
+  tests, not by separate physical infrastructure.
 - Chat attachment parsing and knowledge extraction are bounded. There is no
   universal document-intelligence pipeline.
 - Embedding retrieval has relevance tests but no large-corpus benchmark.
-- Browser E2E coverage is Microsoft Edge on Windows only.
-- The CI workflow is configured but has not run on a hosted Git service from
-  this directory.
-- Stress results are host-specific experiments, not capacity guarantees.
-- There is no unrestricted generated-code terminal.
-- The repository does not implement a multi-host scheduler, distributed SQLite,
-  or hardware-backed worker identity.
+- Browser E2E coverage is Microsoft Edge on Windows only, and hosted CI has not
+  been observed.
+- Stress results are host-specific experiments, not capacity or availability
+  guarantees.
+- There is no unrestricted generated-code terminal, multi-host scheduler,
+  distributed SQLite, or hardware-backed worker identity.
 
 ## Documentation Map
 
@@ -859,6 +1065,11 @@ The current runtime source of truth is
 | [24-SEMANTIC-SEARCH.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/24-SEMANTIC-SEARCH.md)                                             | Knowledge retrieval                        |
 | [25-RUNTIME-BOUNDARIES.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/25-RUNTIME-BOUNDARIES.md)                                       | Overall runtime limits                     |
 | [29-MULTIMODAL-PARSER-BOUNDARIES.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md)                   | Attachment and parser limits               |
+| [30-PRODUCTION-BACKLOG-IMPLEMENTATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/30-PRODUCTION-BACKLOG-IMPLEMENTATION.md)         | Production backlog delivery                |
+| [31-SINGLE-HOST-DISTRIBUTED-FEASIBILITY.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/31-SINGLE-HOST-DISTRIBUTED-FEASIBILITY.md)     | Distributed-profile feasibility            |
+| [32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md) | Distributed implementation plan |
+| [33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md)       | Distributed runtime evidence and boundaries |
+| [34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md)           | Provider smoke and durable effect outbox |
 
 ## Implementation and License
 

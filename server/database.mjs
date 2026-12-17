@@ -1954,30 +1954,62 @@ export class WorkspaceStore {
 
   createWorker(workspaceId, input) {
     assertWorkspaceId(workspaceId);
+    const id =
+      input?.id === undefined
+        ? randomUUID()
+        : requiredString(input.id, "workerId", 120);
     const name = requiredString(input?.name, "name", 120);
     const tokenHash = requiredHash(input?.tokenHash, "tokenHash");
     const capabilities = normalizeWorkerCapabilities(input?.capabilities);
     const leaseSeconds = clampInteger(input?.leaseSeconds, 5, 900, 30);
-    const id = randomUUID();
     const now = new Date().toISOString();
-    this.db
-      .prepare(
-        `INSERT INTO workers
-          (id, workspace_id, name, token_hash, capabilities_json, status, lease_seconds,
-           last_heartbeat_at, created_at, disabled_at)
-         VALUES (?, ?, ?, ?, ?, 'online', ?, ?, ?, NULL)`,
-      )
-      .run(
-        id,
-        workspaceId,
-        name,
-        tokenHash,
-        boundedJson(capabilities),
-        leaseSeconds,
-        now,
-        now,
-      );
-    return this.getWorkerById(workspaceId, id);
+    return this.withTransaction(() => {
+      const existing = this.db
+        .prepare(
+          `SELECT workspace_id, token_hash
+           FROM workers
+           WHERE id = ?`,
+        )
+        .get(id);
+      if (existing && existing.workspace_id !== workspaceId) {
+        throw new ApiError(409, "The worker ID belongs to another workspace.");
+      }
+      const tokenOwner = this.db
+        .prepare("SELECT id FROM workers WHERE token_hash = ?")
+        .get(tokenHash);
+      if (tokenOwner && tokenOwner.id !== id) {
+        throw new ApiError(
+          409,
+          "The worker token is already assigned to another worker.",
+        );
+      }
+      this.db
+        .prepare(
+          `INSERT INTO workers
+            (id, workspace_id, name, token_hash, capabilities_json, status,
+             lease_seconds, last_heartbeat_at, created_at, disabled_at)
+           VALUES (?, ?, ?, ?, ?, 'online', ?, ?, ?, NULL)
+           ON CONFLICT(id) DO UPDATE SET
+             name = excluded.name,
+             token_hash = excluded.token_hash,
+             capabilities_json = excluded.capabilities_json,
+             status = 'online',
+             lease_seconds = excluded.lease_seconds,
+             last_heartbeat_at = excluded.last_heartbeat_at,
+             disabled_at = NULL`,
+        )
+        .run(
+          id,
+          workspaceId,
+          name,
+          tokenHash,
+          boundedJson(capabilities),
+          leaseSeconds,
+          now,
+          now,
+        );
+      return this.getWorkerById(workspaceId, id);
+    });
   }
 
   getWorkerById(workspaceId, workerId) {

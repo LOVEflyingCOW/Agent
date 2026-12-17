@@ -54,6 +54,7 @@ declare global {
 
     interface Request {
       auth: AuthContext;
+      tenantWorkspaceId: string;
       worker: WorkerRecord;
       workspaceAccess: WorkspaceAccess;
       requestId: string;

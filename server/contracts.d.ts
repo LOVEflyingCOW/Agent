@@ -141,6 +141,7 @@ type TandemRequestCompletionOptions = {
   stream?: boolean;
   onToken?: ((text: string) => void | Promise<void>) | null;
   fetchImpl?: typeof fetch;
+  idempotencyKey?: string;
 };
 
 type TandemRequestCompletion = (

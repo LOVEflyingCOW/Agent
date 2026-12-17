@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { execFile as execFileCallback } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
+import { promisify } from "node:util";
 import {
   SandboxExecutionError,
   SandboxUnavailableError,
@@ -13,6 +16,8 @@ import {
   parseExecutorResult,
   runSandboxedTask,
 } from "./sandbox.mjs";
+
+const execFileAsync = promisify(execFileCallback);
 
 test("sandbox arguments enforce a fail-closed container policy", (t) => {
   const repository = createRepository(t);
@@ -50,10 +55,10 @@ test("sandbox arguments enforce a fail-closed container policy", (t) => {
     "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m",
     "--mount",
     `type=bind,source=${repository.replaceAll("\\", "/")},target=/workspace,readonly`,
-    "--workdir=/workspace",
     "--user=65534:65534",
     "--env=HOME=/tmp",
     "--env=NO_COLOR=1",
+    "--workdir=/workspace",
     "example/node:22",
     "node",
     "runner.mjs",
@@ -96,6 +101,61 @@ test("sandbox option validation rejects unsafe boundaries", (t) => {
       }),
     (error) => error instanceof SandboxExecutionError,
   );
+  assert.throws(
+    () =>
+      normalizeSandboxOptions({
+        ...base,
+        volumeName: "tandem-test-volume",
+        volumeSubpath: "jobs/test",
+      }),
+    (error) => error instanceof SandboxExecutionError,
+  );
+  assert.throws(
+    () =>
+      normalizeSandboxOptions({
+        ...base,
+        repositoryPath: undefined,
+        volumeName: "tandem-test-volume",
+      }),
+    (error) => error instanceof SandboxExecutionError,
+  );
+  assert.throws(
+    () =>
+      normalizeSandboxOptions({
+        ...base,
+        repositoryPath: undefined,
+        volumeName: "tandem-test-volume",
+        volumeSubpath: "../escape",
+      }),
+    (error) => error instanceof SandboxExecutionError,
+  );
+});
+
+test("named-volume mounts use an explicit volume subpath", () => {
+  const args = buildSandboxArguments({
+    runtime: "docker",
+    volumeName: "tandem-sandbox-work",
+    volumeSubpath: "jobs/job-1",
+    image: "example/node:22",
+    command: ["node", "runner.mjs"],
+    containerName: "tandem-volume",
+    readOnly: false,
+  });
+  const mountIndex = args.indexOf("--mount");
+  assert.equal(
+    args[mountIndex + 1],
+    "type=volume,source=tandem-sandbox-work,target=/workspace," +
+      "volume-subpath=jobs/job-1",
+  );
+  assert.equal(args.includes("--workdir=/workspace"), false);
+  assert.equal(args.includes("--entrypoint=/bin/sh"), true);
+  assert.deepEqual(args.slice(-5), [
+    "-c",
+    'cd /workspace && exec "$@"',
+    "tandem-sandbox",
+    "node",
+    "runner.mjs",
+  ]);
 });
 
 test("sandbox execution fails closed when no container runtime is usable", async (t) => {
@@ -283,6 +343,68 @@ test(
   },
 );
 
+test(
+  "sandbox executes against a real named-volume subpath",
+  {
+    skip: !process.env.TANDEM_SANDBOX_TEST_IMAGE,
+  },
+  async (t) => {
+    const runtime = process.env.TANDEM_SANDBOX_RUNTIME || "docker";
+    const image = process.env.TANDEM_SANDBOX_TEST_IMAGE;
+    const volumeName = `tandem-sandbox-test-${randomUUID().slice(0, 12)}`;
+    const volumeSubpath = `jobs/${randomUUID()}`;
+    t.after(async () => {
+      await docker(runtime, ["volume", "rm", "--force", volumeName]).catch(
+        () => {},
+      );
+    });
+    await docker(runtime, ["volume", "create", volumeName]);
+    await docker(runtime, [
+      "run",
+      "--rm",
+      "--pull=never",
+      "--mount",
+      `type=volume,source=${volumeName},target=/volume`,
+      image,
+      "node",
+      "-e",
+      [
+        `const target = "/volume/${volumeSubpath}"`,
+        'require("node:fs").mkdirSync(target, { recursive: true })',
+        'require("node:fs").chownSync(target, 65534, 65534)',
+      ].join(";"),
+    ]);
+
+    const result = await runSandboxedTask({
+      runtime,
+      volumeName,
+      volumeSubpath,
+      image,
+      command: [
+        "node",
+        "-e",
+        "require('node:fs').writeFileSync('/workspace/probe.txt', 'named-volume-ok')",
+      ],
+      timeoutMs: 30_000,
+      readOnly: false,
+    });
+    assert.equal(result.exitCode, 0);
+
+    const inspection = await docker(runtime, [
+      "run",
+      "--rm",
+      "--pull=never",
+      "--mount",
+      `type=volume,source=${volumeName},target=/volume,readonly`,
+      image,
+      "node",
+      "-e",
+      `process.stdout.write(require("node:fs").readFileSync("/volume/${volumeSubpath}/probe.txt", "utf8"))`,
+    ]);
+    assert.equal(inspection.stdout, "named-volume-ok");
+  },
+);
+
 test("executor output normalization always returns an object", () => {
   assert.deepEqual(parseExecutorResult('{"summary":"ok"}'), { summary: "ok" });
   assert.deepEqual(parseExecutorResult("[1,2,3]"), { output: [1, 2, 3] });
@@ -339,4 +461,13 @@ function createMockChild({
   }
 
   return child;
+}
+
+function docker(runtime, args) {
+  return execFileAsync(runtime, args, {
+    shell: false,
+    timeout: 60_000,
+    windowsHide: true,
+    maxBuffer: 1024 * 1024,
+  });
 }

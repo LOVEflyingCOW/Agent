@@ -815,6 +815,60 @@ export class RepositoryService {
     return { fileCount, totalBytes };
   }
 
+  async computeBaseline() {
+    const entries = [];
+    let totalBytes = 0;
+    const walk = async (directory) => {
+      const dirents = await fsPromises.readdir(directory, {
+        withFileTypes: true,
+      });
+      for (const entry of dirents) {
+        const absolute = path.join(directory, entry.name);
+        const relative = toPosix(path.relative(this.root, absolute));
+        if (isIgnoredPath(relative, entry.name)) continue;
+        const stats = await fsPromises.lstat(absolute);
+        if (stats.isSymbolicLink()) continue;
+        if (stats.isDirectory()) {
+          await walk(absolute);
+          continue;
+        }
+        if (!stats.isFile() || !isTextFile(relative)) continue;
+        if (entries.length >= this.maxFileCount) {
+          throw new ApiError(
+            507,
+            "The repository exceeds its file-count quota during baseline hashing.",
+          );
+        }
+        totalBytes += stats.size;
+        if (totalBytes > this.maxRepositoryBytes) {
+          throw new ApiError(
+            507,
+            "The repository exceeds its storage quota during baseline hashing.",
+          );
+        }
+        const content = await fsPromises.readFile(absolute);
+        entries.push({
+          path: relative,
+          hash: createHash("sha256").update(content).digest("hex"),
+        });
+      }
+    };
+    await walk(this.root);
+    entries.sort((left, right) => left.path.localeCompare(right.path));
+    const digest = createHash("sha256");
+    for (const entry of entries) {
+      digest.update(entry.path);
+      digest.update("\0");
+      digest.update(entry.hash);
+      digest.update("\n");
+    }
+    return {
+      hash: digest.digest("hex"),
+      fileCount: entries.length,
+      totalBytes,
+    };
+  }
+
   async assertQuotaForProposal(files, quota) {
     let projectedFiles = quota.fileCount;
     let projectedBytes = quota.totalBytes;

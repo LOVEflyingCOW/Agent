@@ -2,7 +2,8 @@
 
 ## Status
 
-Implemented on 2026-12-10 as production-hardening backlog item 10.
+Implemented on 2026-12-10 and extended on 2026-12-17 for the P0 provider
+contract.
 
 The repository now has one portable GitHub Actions workflow at
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Its mandatory
@@ -10,10 +11,9 @@ The repository now has one portable GitHub Actions workflow at
 checks, executes both test suites, builds the production frontend, audits
 production dependencies, and uploads the build artifact.
 
-The workflow is configured but has not run on GitHub from this workspace. The
-workspace is not a Git repository, so there is no remote Actions run, check
-annotation, or hosted build artifact to cite. Local execution of the same
-verification commands passed.
+The repository now has a GitHub remote. A hosted run is still unverified until
+the branch is pushed and the resulting Actions run is observed. Local execution
+of the verification commands passed.
 
 ## Objective
 
@@ -39,7 +39,7 @@ It does not claim that a green compile or test job proves sandbox isolation,
 hosted browser compatibility, production availability, or multi-host
 correctness.
 
-## One Workflow, Three Jobs
+## One Workflow, Five Jobs
 
 The workflow uses a small job graph instead of several unrelated workflow
 files.
@@ -60,14 +60,21 @@ push / pull_request / manual dispatch
   +-- browser-e2e (manual, needs verify)
   |     Windows Edge browser E2E
   |
+  +-- distributed-compose (push / PR, needs verify)
+  |     demo-provider Compose smoke
+  |
+  +-- real-provider-smoke (protected manual, needs verify)
+  |     live-provider Compose DAG and effect-outbox probe
+  |
   +-- container-integration (manual, needs verify)
         Ubuntu Docker sandbox lifecycle
 ```
 
 The mandatory job runs on `ubuntu-latest` for pushes and pull requests. The
-manual `workflow_dispatch` inputs independently enable the Windows browser job
-and the Ubuntu container job. Both optional jobs first require the mandatory
-verification job to pass.
+distributed Compose job also runs for pushes and pull requests. The manual
+`workflow_dispatch` inputs independently enable the Windows browser,
+live-provider, and real-container jobs. Every additional job first requires
+the mandatory verification job to pass.
 
 ## Mandatory Verification Job
 
@@ -84,6 +91,7 @@ The `verify` job performs these steps:
 
 ```text
 npm run verify
+  npm run lint
   npm run typecheck
     npm run typecheck:server
     tsc -b
@@ -93,6 +101,7 @@ npm run verify
   npm run build
     tsc -b
     vite build --configLoader runner
+  npm run audit:docs
 ```
 
 This keeps local and CI behavior aligned. A developer can run the same root
@@ -110,8 +119,7 @@ npm run test:e2e
 ```
 
 The local browser test has passed against the production shell in Microsoft
-Edge. Running that job through hosted Windows CI is still unobserved because
-the workspace has not been connected to GitHub.
+Edge. Running that job through hosted Windows CI is still unobserved.
 
 ### Real Container Integration
 
@@ -128,8 +136,37 @@ undocumented environment variable that only a developer can remember.
 The earlier local Docker Desktop blocker was resolved on 2026-12-16. Docker
 Engine 29.3.1 built `tandem-specialist:local`, and the real sandbox and
 specialist tests passed 13 of 13 together. The hosted container job remains
-unobserved because the workspace has not been connected to GitHub's hosted
-Actions service.
+unobserved.
+
+### Distributed Compose
+
+The distributed job renders and validates the Compose configuration, pulls the
+pinned PostgreSQL and sandbox images, starts the single-host stack, waits for
+readiness, and runs `npm run smoke:distributed`. Its teardown uses
+`docker compose down -v` because the hosted runner is disposable.
+
+The job proves the demo-provider workflow, worker claims, ordered REST and SSE
+events, replay, cancellation, dead-letter handling, sandbox cleanup, and
+service health on a clean Ubuntu runner.
+
+### Protected Real-Provider Smoke
+
+The `real-provider-smoke` job is gated by:
+
+- a manual dispatch with `run_real_provider_smoke=true`;
+- the GitHub environment named `real-provider-smoke`;
+- environment variable configuration;
+- environment secret `TANDEM_MODEL_API_KEY`.
+
+Before startup, `npm run verify:compose-provider-scope` verifies from rendered
+Compose JSON that the key reaches only `api-a` and `api-b`. The job then starts
+Compose and runs `npm run smoke:distributed:provider`. That smoke requires
+non-demo model output, at least two workers, an API gateway instance, gapless
+events, and a succeeded no-replay effect.
+
+The environment is the approval and secret boundary. Putting this call on every
+push would spend provider quota, expose a long-lived secret to ordinary branch
+work, and turn external availability into a routine build dependency.
 
 ## Workflow Controls
 
@@ -142,9 +179,11 @@ The workflow includes:
   reference;
 - a 20-minute timeout for mandatory verification;
 - a 25-minute timeout for browser E2E;
+- a 30-minute timeout for distributed Compose;
+- a 35-minute timeout for the protected live-provider smoke;
 - a 20-minute timeout for container integration;
 - manual boolean inputs for the optional integration jobs;
-- a `needs: verify` dependency for both optional jobs;
+- a `needs: verify` dependency for every additional job;
 - a Node.js `24` environment value shared by all jobs;
 - npm dependency caching at the setup step;
 - an artifact upload that fails if the production build is missing.
@@ -161,8 +200,8 @@ execution require different runners and should have independent logs.
 | Add a second workflow for every concern                                         | Clear separate badges and logs                                                                                                           | Duplicates checkout, install, cache, and orchestration; dependency changes must be updated in several places; optional integration can drift from mandatory tests | Rejected                        |
 | Put every command in one raw shell step                                         | Few logs and little YAML                                                                                                                 | Poor step-level diagnosis, harder artifact handling, and no platform-specific job split                                                                           | Rejected                        |
 | Run every browser and container test on every push                              | Maximum routine coverage                                                                                                                 | Slow, platform-heavy, and likely to fail for environment reasons unrelated to a documentation or backend change                                                   | Deferred behind manual dispatch |
-| Use a general-purpose CI service                                                | More providers and hosted runners                                                                                                        | Adds credentials and configuration outside the project while the repository is not yet connected to a source host                                                 | Not justified now               |
-| One workflow with a mandatory verify job and explicit optional integration jobs | Reuses lockfile and project commands, provides meaningful failure steps, preserves platform separation, and exposes gated tests honestly | Hosted execution still requires a Git remote and repository setup                                                                                                 | Chosen                          |
+| Add a separate CI provider                                                     | More providers and hosted runners                                                                                                        | Adds another credential and configuration surface after GitHub Actions already matches the source host                                                           | Not justified now               |
+| One workflow with a mandatory verify job and explicit optional integration jobs | Reuses lockfile and project commands, provides meaningful failure steps, preserves platform separation, and exposes gated tests honestly | Hosted execution still requires the first pushed run and protected-environment setup                                                                              | Chosen                          |
 
 The design favors a trustworthy required signal over collecting more badges.
 A mandatory job that cannot pass while tests or the build fail is more useful
@@ -176,11 +215,11 @@ The configured static gate is TypeScript:
 - both TypeScript project references;
 - the production frontend build.
 
-There is no ESLint configuration or `npm run lint` command in this project, so
-the workflow does not run ESLint. It would be inaccurate to describe item 10 as
-having both lint and type checks. The documented boundary is that type checking
-is the supported static-analysis gate for this iteration. A future ESLint pass
-would be a separate rule-policy and code-cleanup change.
+The root `verify` command now runs ESLint, server JavaScript checked by
+TypeScript, both TypeScript project references, backend and frontend tests, the
+production build, and the documentation-link audit. ESLint and type checking
+cover different failure classes: rule/pattern defects and contract/type
+defects.
 
 ## Node.js Contract
 
@@ -278,6 +317,9 @@ Configured but not observed from hosted CI:
 - branch protection or required-check configuration;
 - hosted Windows Edge execution;
 - hosted Ubuntu Docker execution;
+- hosted distributed Compose execution;
+- hosted live-provider execution;
+- GitHub environment protection and required-review behavior;
 - artifact retention behavior on GitHub.
 
 Verified locally:
@@ -290,7 +332,7 @@ Verified locally:
 
 Still environment-blocked:
 
-- real Docker or Podman execution on this Windows machine;
+- Podman execution on this Windows machine;
 - Windows container bind-mount compatibility;
 - hardware-backed worker attestation.
 

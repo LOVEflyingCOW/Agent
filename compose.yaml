@@ -1,0 +1,307 @@
+name: tandem-distributed
+
+x-distributed-image: &distributed-image
+  image: tandem-distributed-runtime:local
+
+x-distributed-build: &distributed-build
+  context: .
+  dockerfile: Dockerfile.distributed
+
+x-distributed-environment: &distributed-environment
+  TANDEM_STORE: postgres
+  TANDEM_DATABASE_URL: postgres://tandem:${TANDEM_POSTGRES_PASSWORD:-tandem_local_only}@postgres:5432/tandem
+  TANDEM_DISTRIBUTED_WORKSPACE_ID: ${TANDEM_BOOTSTRAP_WORKSPACE_ID:-ws-distributed-demo}
+  TANDEM_DISTRIBUTED_PUBLIC_TOKEN: ${TANDEM_DISTRIBUTED_PUBLIC_TOKEN:-dev-public-token-change-before-exposing-0000000000}
+  TANDEM_DISTRIBUTED_INTERNAL_TOKEN: ${TANDEM_DISTRIBUTED_INTERNAL_TOKEN:-dev-internal-token-change-before-exposing-0000000}
+
+x-api-environment: &api-environment
+  <<: *distributed-environment
+  TANDEM_MODEL_PROVIDER: ${TANDEM_DISTRIBUTED_MODEL_PROVIDER:-demo}
+  TANDEM_MODEL: ${TANDEM_DISTRIBUTED_MODEL:-}
+  TANDEM_MODEL_BASE_URL: ${TANDEM_DISTRIBUTED_MODEL_BASE_URL:-}
+  TANDEM_MODEL_API_KEY: ${TANDEM_DISTRIBUTED_MODEL_API_KEY:-}
+  TANDEM_MODEL_TIMEOUT_MS: ${TANDEM_DISTRIBUTED_MODEL_TIMEOUT_MS:-120000}
+  TANDEM_MODEL_VISION: ${TANDEM_DISTRIBUTED_MODEL_VISION:-0}
+  TANDEM_MODEL_EFFECT_LEASE_MS: ${TANDEM_DISTRIBUTED_MODEL_EFFECT_LEASE_MS:-90000}
+
+services:
+  postgres:
+    image: ${TANDEM_POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    environment:
+      POSTGRES_USER: tandem
+      POSTGRES_PASSWORD: ${TANDEM_POSTGRES_PASSWORD:-tandem_local_only}
+      POSTGRES_DB: tandem
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tandem -d tandem"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  bootstrap:
+    <<: *distributed-image
+    command: ["node", "server/distributed/bootstrap-index.mjs"]
+    environment:
+      <<: *distributed-environment
+      TANDEM_DISTRIBUTED_BOOTSTRAP: "1"
+      TANDEM_BOOTSTRAP_WORKSPACE_ID: ${TANDEM_BOOTSTRAP_WORKSPACE_ID:-ws-distributed-demo}
+      TANDEM_BOOTSTRAP_WORKSPACE_NAME: ${TANDEM_BOOTSTRAP_WORKSPACE_NAME:-Distributed Agent Workspace}
+      TANDEM_BOOTSTRAP_REPOSITORY_KEY: ${TANDEM_BOOTSTRAP_REPOSITORY_KEY:-distributed-agent-workspace}
+      TANDEM_DISTRIBUTED_WORKER_A_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_A_TOKEN:-dev-worker-a-token-change-before-exposing-000000}
+      TANDEM_DISTRIBUTED_WORKER_B_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_B_TOKEN:-dev-worker-b-token-change-before-exposing-000000}
+      TANDEM_DISTRIBUTED_WORKER_C_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_C_TOKEN:-dev-worker-c-token-change-before-exposing-000000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api-a:
+    <<: *distributed-image
+    build: *distributed-build
+    command: ["node", "server/distributed/api-index.mjs"]
+    environment:
+      <<: *api-environment
+      TANDEM_DISTRIBUTED_INSTANCE_ID: api-a
+      TANDEM_DISTRIBUTED_API_PORT: "8787"
+    ports:
+      - "${TANDEM_DISTRIBUTED_HOST_PORT:-18787}:8787"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  api-b:
+    <<: *distributed-image
+    command: ["node", "server/distributed/api-index.mjs"]
+    environment:
+      <<: *api-environment
+      TANDEM_DISTRIBUTED_INSTANCE_ID: api-b
+      TANDEM_DISTRIBUTED_API_PORT: "8787"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  repository-authority:
+    <<: *distributed-image
+    command: ["node", "server/distributed/repository-index.mjs"]
+    environment:
+      <<: *distributed-environment
+      TANDEM_REPOSITORY_PORT: "8790"
+      TANDEM_REPOSITORY_ROOT: /var/lib/tandem/repositories
+      TANDEM_REPOSITORY_TRANSACTIONS: /var/lib/tandem/transactions
+      TANDEM_REPOSITORY_MAX_CONCURRENT: "2"
+    volumes:
+      - repository-data:/var/lib/tandem/repositories
+      - repository-transactions:/var/lib/tandem/transactions
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8790/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  sandbox-broker:
+    <<: *distributed-image
+    command: ["node", "server/distributed/sandbox-index.mjs"]
+    user: "0:0"
+    environment:
+      <<: *distributed-environment
+      HOME: /tmp
+      TANDEM_SANDBOX_BROKER_PORT: "8791"
+      TANDEM_SANDBOX_RUNTIME: docker
+      TANDEM_SANDBOX_VOLUME_NAME: tandem-sandbox-work
+      TANDEM_SANDBOX_WORK: /var/lib/tandem/sandbox-work
+      TANDEM_SANDBOX_SNAPSHOTS: /var/lib/tandem/sandbox-snapshots
+      TANDEM_SANDBOX_ALLOWED_IMAGES: ${TANDEM_SANDBOX_ALLOWED_IMAGES:-node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - tandem-sandbox-work:/var/lib/tandem/sandbox-work
+      - sandbox-snapshots:/var/lib/tandem/sandbox-snapshots
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8791/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  worker-a:
+    <<: *distributed-image
+    command: ["node", "server/distributed/worker-index.mjs"]
+    environment:
+      <<: *distributed-environment
+      TANDEM_WORKER_INSTANCE_ID: worker-a
+      TANDEM_DISTRIBUTED_WORKER_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_A_TOKEN:-dev-worker-a-token-change-before-exposing-000000}
+      TANDEM_WORKER_CONTROL_URL: http://api-a:8787
+      TANDEM_REPOSITORY_URL: http://repository-authority:8790
+      TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
+      TANDEM_WORKER_CAPACITY: "2"
+      TANDEM_WORKER_ROLES: researcher,coder,reviewer,synthesizer
+    depends_on:
+      api-a:
+        condition: service_healthy
+      api-b:
+        condition: service_healthy
+      repository-authority:
+        condition: service_healthy
+      sandbox-broker:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:9090/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  worker-b:
+    <<: *distributed-image
+    command: ["node", "server/distributed/worker-index.mjs"]
+    environment:
+      <<: *distributed-environment
+      TANDEM_WORKER_INSTANCE_ID: worker-b
+      TANDEM_DISTRIBUTED_WORKER_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_B_TOKEN:-dev-worker-b-token-change-before-exposing-000000}
+      TANDEM_WORKER_CONTROL_URL: http://api-b:8787
+      TANDEM_REPOSITORY_URL: http://repository-authority:8790
+      TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
+      TANDEM_WORKER_CAPACITY: "2"
+      TANDEM_WORKER_ROLES: researcher,coder,reviewer,synthesizer
+    depends_on:
+      api-a:
+        condition: service_healthy
+      api-b:
+        condition: service_healthy
+      repository-authority:
+        condition: service_healthy
+      sandbox-broker:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:9090/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  worker-c:
+    <<: *distributed-image
+    command: ["node", "server/distributed/worker-index.mjs"]
+    environment:
+      <<: *distributed-environment
+      TANDEM_WORKER_INSTANCE_ID: worker-c
+      TANDEM_DISTRIBUTED_WORKER_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_C_TOKEN:-dev-worker-c-token-change-before-exposing-000000}
+      TANDEM_WORKER_CONTROL_URL: http://api-a:8787
+      TANDEM_REPOSITORY_URL: http://repository-authority:8790
+      TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
+      TANDEM_WORKER_CAPACITY: "2"
+      TANDEM_WORKER_ROLES: researcher,coder,reviewer,synthesizer
+    depends_on:
+      api-a:
+        condition: service_healthy
+      api-b:
+        condition: service_healthy
+      repository-authority:
+        condition: service_healthy
+      sandbox-broker:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:9090/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  repository-data:
+  repository-transactions:
+  sandbox-snapshots:
+  tandem-sandbox-work:
+    name: tandem-sandbox-work

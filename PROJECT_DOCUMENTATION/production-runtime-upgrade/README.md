@@ -10,20 +10,25 @@ The application source is in the project root, one directory above
 
 ## Capability Matrix
 
-| Capability             | Current implementation                                                                     | Honest boundary                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Parallel DAG executor  | Ready tasks with satisfied dependencies are claimed up to graph concurrency                | Bounded by graph limits and SQLite claim serialization                                                    |
-| Dynamic agent topology | Graph nodes, roles, edges, retry policy, and timeouts are request data persisted in SQLite | Data-driven bounded topology, not unrestricted autonomous planning                                        |
-| Distributed workers    | Bearer-authenticated HTTP claim/heartbeat/complete/fail protocol                           | Single-host control plane; tests mock network and process boundaries                                      |
-| Persistent queues      | SQLite task rows, attempts, leases, fencing hashes, retries, and expiry recovery           | WAL and `BEGIN IMMEDIATE`, not replicated queue HA                                                        |
-| Checkpoint and replay  | Versioned checkpoint snapshot plus monotonically ordered events                            | State replay, not deterministic provider-token replay                                                     |
-| OS sandbox             | Docker/Podman, fail-closed, read-only repo, no network, resource limits                    | Docker lifecycle verified locally on 2026-12-16; Podman remains unverified                               |
-| Server contracts       | Checked JavaScript contracts at provider, IPC, HTTP, SQLite, and queue boundaries          | Runtime remains JavaScript; static checks do not replace integration tests                                |
-| Knowledge search       | Lexical plus local or remote embedding similarity                                          | Local feature hashing is approximate; no large-corpus relevance benchmark                                 |
+| Capability             | Current implementation                                                                                       | Honest boundary                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Runtime modes          | SQLite local mode plus optional PostgreSQL single-host distributed mode                                      | No dual write, multi-host HA, or managed PostgreSQL failover                                       |
+| Parallel DAG executor  | Local claims use SQLite; distributed API replicas coordinate ready-task claims in PostgreSQL                 | Bounded by graph limits and configured worker capacity                                              |
+| Dynamic agent topology | Graph nodes, roles, edges, retry policy, and timeouts are validated and persisted as request data            | Data-driven bounded topology, not unrestricted autonomous planning                                 |
+| Distributed workers    | Three real Compose workers use bearer-authenticated claim/heartbeat/complete/fail and fenced attempts         | Single-host control plane; workers are not multi-host scheduled                                    |
+| Persistent queues      | PostgreSQL tasks, attempts, lease fences, retries, recovery, dead letters, and a model-effect outbox        | External exactly-once behavior requires the receiver to honor idempotency keys                     |
+| Checkpoint and replay  | Versioned checkpoint state plus gapless per-workflow ordered events and incremental SSE replay                | State replay, not deterministic provider-token replay                                              |
+| Repository authority   | One service owns repository and journal volumes, operation keys, baseline checks, and serialized writes      | One logical writer limits throughput; not a distributed Git service                                |
+| OS sandbox             | Broker-mediated Docker execution with digest allowlist, no network, non-root user, and cleanup verification  | Hardened container boundary, not a formally audited OS/microVM sandbox; Podman is unverified       |
+| Server contracts       | Checked JavaScript contracts at provider, IPC, HTTP, SQLite, PostgreSQL, queue, and internal-service edges   | Runtime remains JavaScript; static checks do not replace integration tests                         |
+| Knowledge search       | Lexical plus local or remote embedding similarity                                                            | Local feature hashing is approximate; no large-corpus relevance benchmark                          |
 
 ## Key Runtime Facts
 
-- Schema version: `9`.
+- Local SQLite schema version: `11`.
+- Distributed PostgreSQL schema version: `3`.
+- Distributed topology: two API replicas, three workers, one repository
+  authority, one sandbox broker, and one PostgreSQL authority.
 - OpenAPI version: `0.4.0`; 63 paths, 69 operations, and 103 schemas.
 - Default durable graph: 32 nodes, depth 12, 12 dependencies per node, and a
   normalized concurrency fallback of 4.
@@ -94,35 +99,54 @@ Study and operate it:
 - [27-ATTESTATION-BOUNDARIES.md](27-ATTESTATION-BOUNDARIES.md)
 - [28-IDENTITY-TENANCY-BOUNDARIES.md](28-IDENTITY-TENANCY-BOUNDARIES.md)
 - [29-MULTIMODAL-PARSER-BOUNDARIES.md](29-MULTIMODAL-PARSER-BOUNDARIES.md)
+- [30-PRODUCTION-BACKLOG-IMPLEMENTATION.md](30-PRODUCTION-BACKLOG-IMPLEMENTATION.md)
+- [31-SINGLE-HOST-DISTRIBUTED-FEASIBILITY.md](31-SINGLE-HOST-DISTRIBUTED-FEASIBILITY.md)
+- [32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md](32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md)
+- [33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md](33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md)
+- [34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md](34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md)
 
 ## Architecture in One Page
+
+The default local path is:
 
 ```text
 React workspace
     |
-    | authenticated HTTP + SSE
     v
 Express API
     |
     +-- auth, CSRF, rate limits, audit, usage
-    +-- model provider bridge
-    +-- repository tools and proposals
-    |
-    v
-Durable DAG orchestration
-    |
-    +-- SQLite graph, tasks, edges, attempts, checkpoints, events
-    +-- local process-isolated specialists
-    +-- bearer-authenticated remote worker protocol
-             |
-             v
-        Docker/Podman sandbox
+    +-- SQLite schema 11
+    +-- inline DAG scheduling
+    +-- process-isolated specialists
+    +-- remote worker API and sandbox
 ```
 
-The API server owns workspace identity, provider credentials, durable state,
-SSE delivery, and operator APIs. Local specialist attempts are separate Node
-processes. Remote worker attempts run through the container sandbox. The two
-paths are related but not identical security boundaries.
+The optional distributed path is:
+
+```text
+                    api-a  <------>  api-b
+                      |                |
+                      +---- PostgreSQL schema 3
+                               |
+              +----------------+----------------+
+              |                |                |
+          worker-a         worker-b         worker-c
+              |                |                |
+              +--------+-------+----------------+
+                       |
+          +------------+-------------+
+          |                          |
+  repository-authority       sandbox-broker
+  sole writer                sole Docker socket
+```
+
+The API owns workspace identity, provider credentials, worker control, event
+delivery, and operator APIs. Distributed workers receive task data, lease
+tokens, repository-service credentials, and broker credentials, not provider
+keys. Only the sandbox broker receives Docker control. Local inline execution
+and distributed worker execution are related paths but not identical security
+or durability boundaries.
 
 ## Core Operator APIs
 
@@ -190,12 +214,26 @@ Verified in the repository:
   plus manually dispatched Windows browser and Ubuntu real-container jobs. The
   workflow is not yet observed from hosted CI because the workspace has not
   been connected to GitHub's hosted Actions service.
-- `npm.cmd run verify` passes the server static checks, both suites, and the
-  production build with Docker enabled. The backend run discovered 134 tests:
-  133 passed and only the PostgreSQL copy/rollback integration test was skipped
-  because `TANDEM_TEST_POSTGRES_URL` was not supplied to that aggregate run.
-  The dedicated embedded PostgreSQL command passed all 4 tests. The frontend
-  run passed 26 tests across 5 files.
+- `npm.cmd run test:postgres:embedded` passes 7 tests covering the distributed
+  store and embedded PostgreSQL behavior.
+- `npm.cmd run test:distributed` passes the distributed store and bootstrap
+  contract suites plus the SQLite effect-outbox crash-retry test. PostgreSQL
+  runs the same effect contract through `npm.cmd run test:postgres:embedded`.
+- `node --test server/sandbox.test.mjs` passes 10 tests, including real Docker
+  container and named-volume execution.
+- `node --test server/distributed-sandbox-broker.test.mjs` passes the ownership
+  token regression test.
+- `npm.cmd run smoke:distributed` passes against the running Compose profile.
+  The latest run completed 19 tasks across `worker-a`, `worker-b`, and
+  `worker-c`, observed 40 REST and 40 SSE events, replayed after sequence 20,
+  confirmed sandbox cleanup, and passed cancellation and dead-letter probes.
+- `npm.cmd run smoke:distributed:provider` is implemented as a protected
+  live-provider DAG smoke. It refuses demo/offline configuration, verifies two
+  or more workers and an `api-a`/`api-b` gateway, checks gapless events, and
+  requires a fresh succeeded effect with one attempt and no replay.
+- `npm.cmd run verify:compose-provider-scope` proves from rendered Compose
+  configuration that `TANDEM_MODEL_API_KEY` reaches only `api-a` and `api-b`,
+  never workers or infrastructure services.
 - `npm.cmd run build` passes with 1,852 transformed modules and 31 chunks. The
   two main JavaScript chunks are 315.32 kB and 168.98 kB; the current build
   does not emit a Vite large-chunk warning.
@@ -246,12 +284,14 @@ Mocked in tests:
 
 Not verified in this workspace:
 
-- a real Docker or Podman container execution. The real lifecycle test is
-  implemented but gated by `TANDEM_SANDBOX_TEST_IMAGE`; Docker Desktop's engine
-  was not running when checked on 2026-12-09;
-- Windows bind-mount compatibility across Docker Desktop configurations;
-- multi-host SQLite or replicated high availability;
-- remote model-provider calls from worker containers.
+- real Docker container and named-volume lifecycle execution is now verified
+  on the implementation host with Docker 29.3.1;
+- Podman execution remains unverified;
+- Windows bind-mount compatibility across every Docker Desktop configuration;
+- multi-host deployment, PostgreSQL failover, and replicated high availability;
+- a successful hosted live-provider smoke; implementation, credential scoping,
+  and the protected workflow job exist, but the workflow has not yet been
+  dispatched with a repository environment secret;
 - an 8,192-stream experiment, which was skipped because available memory was
   below the chosen safety margin;
 - supported normal capacity at 512 or 4,096 streams. The stress assertions are
@@ -262,7 +302,8 @@ Not verified in this workspace:
 Do not describe this iteration as:
 
 - "all agents are sandboxed" because local specialists use process isolation;
-- "distributed HA" because SQLite is still the single-host authority;
+- "distributed HA" because PostgreSQL, the repository authority, and the
+  sandbox broker are single-host/single-instance trust boundaries;
 - "autonomous agent swarm" because graph topology is bounded request data;
 - "deterministic replay" because model calls are not recorded as token-level
   deterministic inputs;
@@ -297,13 +338,16 @@ For an interview or portfolio review:
 
 ## Remaining Required Work
 
-1. Run the real Docker/Podman container lifecycle test on a host with a
-   usable Linux engine. The current test is gated and skipped; this remains
-   blocked rather than waived.
-2. Connect the workspace to a Git host and observe the configured CI workflow
-   end to end. The workflow is configured, but hosted execution is unobserved
-   because this workspace is not a Git repository.
+1. Observe GitHub-hosted CI execute the configured verification,
+   real-container, browser, and distributed Compose jobs.
+2. Dispatch the protected real-provider smoke from GitHub Actions and record
+   its run URL, then extend provider-failure probes to timeout, cancellation,
+   and upstream error behavior.
+3. Test Podman and additional Docker Desktop storage-driver/mount
+   combinations.
+4. Add multi-host scheduling and managed PostgreSQL failover only as a separate
+   architecture and operations project.
 
-The documented PostgreSQL, remote-provider gateway, dead-letter, artifact
-storage, and stronger network-enrollment items are future scale extensions,
-not current production claims.
+The implemented proof is the single-host distributed profile documented in
+[33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md](33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md).
+It is not a claim of multi-host production readiness.

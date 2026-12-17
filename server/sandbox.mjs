@@ -125,8 +125,7 @@ export async function inspectSandboxImage(options = {}, dependencies = {}) {
 
 export function buildSandboxArguments(options = {}) {
   const config = normalizeSandboxOptions(options);
-  const mountSource = escapeMountValue(config.repositoryPath);
-  return [
+  const common = [
     "run",
     "--rm",
     "--init",
@@ -146,11 +145,28 @@ export function buildSandboxArguments(options = {}) {
     "--ulimit=nofile=1024:1024",
     `--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=${config.tmpfsSize}`,
     "--mount",
-    `type=bind,source=${mountSource},target=/workspace,readonly`,
-    "--workdir=/workspace",
+    sandboxMountArgument(config),
     "--user=65534:65534",
     "--env=HOME=/tmp",
     "--env=NO_COLOR=1",
+  ];
+  if (config.volumeName) {
+    // Docker Desktop can replace a volume-subpath mountpoint with a root-owned
+    // directory when --workdir is set. Pass the real argv as shell positionals
+    // so no command text is interpolated or evaluated.
+    return [
+      ...common,
+      "--entrypoint=/bin/sh",
+      config.image,
+      "-c",
+      'cd /workspace && exec "$@"',
+      "tandem-sandbox",
+      ...config.command,
+    ];
+  }
+  return [
+    ...common,
+    "--workdir=/workspace",
     config.image,
     ...config.command,
   ];
@@ -159,7 +175,27 @@ export function buildSandboxArguments(options = {}) {
 export function normalizeSandboxOptions(options = {}) {
   const runtime = normalizeRuntime(options.runtime || "docker");
   const image = normalizeImage(options.image);
-  const repositoryPath = validateRepositoryPath(options.repositoryPath);
+  const hasRepositoryPath = hasText(options.repositoryPath);
+  const hasVolumeName = hasText(options.volumeName);
+  if (hasRepositoryPath === hasVolumeName) {
+    throw new SandboxExecutionError(
+      "Specify exactly one sandbox mount source: repositoryPath or volumeName.",
+    );
+  }
+  const repositoryPath = hasRepositoryPath
+    ? validateRepositoryPath(options.repositoryPath)
+    : null;
+  const volumeName = hasVolumeName
+    ? validateVolumeName(options.volumeName)
+    : null;
+  const volumeSubpath = hasVolumeName
+    ? validateVolumeSubpath(options.volumeSubpath)
+    : null;
+  if (hasRepositoryPath && hasText(options.volumeSubpath)) {
+    throw new SandboxExecutionError(
+      "volumeSubpath is only valid with a named-volume sandbox mount.",
+    );
+  }
   const command = normalizeCommand(options.command);
   const containerName = normalizeContainerName(
     options.containerName || `tandem-${randomUUID()}`,
@@ -192,6 +228,8 @@ export function normalizeSandboxOptions(options = {}) {
     runtime,
     image,
     repositoryPath,
+    volumeName,
+    volumeSubpath,
     command,
     containerName,
     timeoutMs,
@@ -199,6 +237,7 @@ export function normalizeSandboxOptions(options = {}) {
     cpus,
     pidsLimit,
     tmpfsSize,
+    readOnly: options.readOnly !== false,
   };
 }
 
@@ -434,6 +473,63 @@ function validateRepositoryPath(value) {
   return resolved;
 }
 
+function validateVolumeName(value) {
+  const name = String(value || "").trim();
+  if (
+    !name ||
+    name.length > 255 ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name)
+  ) {
+    throw new SandboxExecutionError("The sandbox volume name is invalid.");
+  }
+  return name;
+}
+
+function validateVolumeSubpath(value) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new SandboxExecutionError(
+      "A volumeSubpath is required with a named-volume sandbox mount.",
+    );
+  }
+  const subpath = value.trim().replaceAll("\\", "/");
+  if (
+    subpath.length > 1_024 ||
+    subpath.includes("\0") ||
+    subpath.includes(",") ||
+    subpath.startsWith("/") ||
+    /^[a-zA-Z]:/.test(subpath)
+  ) {
+    throw new SandboxExecutionError("The sandbox volume subpath is invalid.");
+  }
+  const parts = subpath.split("/");
+  if (
+    parts.some(
+      (part) =>
+        !part ||
+        part === "." ||
+        part === ".." ||
+        part.length > 255,
+    )
+  ) {
+    throw new SandboxExecutionError("The sandbox volume subpath is invalid.");
+  }
+  return parts.join("/");
+}
+
+function sandboxMountArgument(config) {
+  const mountMode = config.readOnly ? ",readonly" : "";
+  if (config.volumeName) {
+    return (
+      `type=volume,source=${config.volumeName},target=/workspace,` +
+      `volume-subpath=${config.volumeSubpath}${mountMode}`
+    );
+  }
+  return (
+    `type=bind,source=${escapeMountValue(config.repositoryPath)},` +
+    `target=/workspace${mountMode}`
+  );
+}
+
 function normalizeCommand(value) {
   if (!Array.isArray(value) || !value.length || value.length > 64) {
     throw new SandboxExecutionError(
@@ -499,6 +595,10 @@ function requiredToken(value, field, maximum) {
     throw new SandboxExecutionError(`${field} is invalid.`);
   }
   return normalized;
+}
+
+function hasText(value) {
+  return typeof value === "string" && Boolean(value.trim());
 }
 
 function escapeMountValue(value) {

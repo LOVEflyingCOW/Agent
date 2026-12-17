@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      run_real_provider_smoke:
+        description: Run the protected live-provider distributed smoke test
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -95,6 +100,123 @@ jobs:
 
       - name: Run production-shell browser E2E
         run: npm run test:e2e
+
+  distributed-compose:
+    name: Distributed Compose Smoke
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Compose configuration
+        env:
+          TANDEM_POSTGRES_IMAGE: pgvector/pgvector:pg16
+          TANDEM_SANDBOX_ALLOWED_IMAGES: node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+        run: docker compose config --quiet
+
+      - name: Pull runtime images
+        env:
+          TANDEM_POSTGRES_IMAGE: pgvector/pgvector:pg16
+          TANDEM_SANDBOX_ALLOWED_IMAGES: node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+        run: |
+          docker pull pgvector/pgvector:pg16
+          docker pull node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+
+      - name: Start distributed stack
+        env:
+          TANDEM_POSTGRES_IMAGE: pgvector/pgvector:pg16
+          TANDEM_SANDBOX_ALLOWED_IMAGES: node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+          TANDEM_DISTRIBUTED_HOST_PORT: "18787"
+        run: docker compose up -d --build
+
+      - name: Wait for distributed API
+        shell: bash
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18787/readyz >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps --all
+          docker compose logs --no-color
+          exit 1
+
+      - name: Run distributed end-to-end smoke
+        env:
+          TANDEM_DISTRIBUTED_BASE_URL: http://127.0.0.1:18787
+        run: npm run smoke:distributed
+
+      - name: Show Compose logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color
+
+      - name: Stop CI stack
+        if: always()
+        shell: bash
+        run: docker compose down -v
+
+  real-provider-smoke:
+    name: Real Provider Distributed Smoke
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_real_provider_smoke }}
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: real-provider-smoke
+    env:
+      TANDEM_DISTRIBUTED_MODEL_PROVIDER: ${{ vars.TANDEM_DISTRIBUTED_MODEL_PROVIDER || 'openai' }}
+      TANDEM_DISTRIBUTED_MODEL: ${{ vars.TANDEM_DISTRIBUTED_MODEL || 'gpt-4.1-mini' }}
+      TANDEM_DISTRIBUTED_MODEL_BASE_URL: ${{ vars.TANDEM_DISTRIBUTED_MODEL_BASE_URL || 'https://api.openai.com/v1' }}
+      TANDEM_DISTRIBUTED_MODEL_API_KEY: ${{ secrets.TANDEM_MODEL_API_KEY }}
+      TANDEM_DISTRIBUTED_HOST_PORT: "18787"
+      TANDEM_DISTRIBUTED_BASE_URL: http://127.0.0.1:18787
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate live-provider secret scope
+        run: npm run verify:compose-provider-scope
+
+      - name: Start distributed stack
+        run: docker compose up -d --build
+
+      - name: Run live-provider distributed smoke
+        run: npm run smoke:distributed:provider
+
+      - name: Show Compose logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color
+
+      - name: Stop CI stack
+        if: always()
+        shell: bash
+        run: docker compose down -v
 
   container-integration:
     name: Real Container Integration

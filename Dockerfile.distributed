@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1.7
+
+FROM node:24-bookworm-slim
+
+ENV NODE_ENV=production
+ENV HOME=/tmp
+WORKDIR /app
+
+COPY scripts/install-docker-cli.mjs /tmp/install-docker-cli.mjs
+RUN node /tmp/install-docker-cli.mjs /tmp/docker-cli.tgz \
+    && tar -xzf /tmp/docker-cli.tgz -C /tmp \
+    && install -m 0755 /tmp/docker/docker /usr/local/bin/docker \
+    && rm -rf /tmp/docker /tmp/docker-cli.tgz /tmp/install-docker-cli.mjs
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+COPY --chown=node:node server ./server
+
+RUN mkdir -p \
+      /app/.tandem/sandbox-work \
+      /var/lib/tandem/repositories \
+      /var/lib/tandem/transactions \
+      /var/lib/tandem/sandbox-work \
+      /var/lib/tandem/sandbox-snapshots \
+    && chown -R node:node /app/.tandem /var/lib/tandem
+
+USER node
+
+CMD ["node", "server/distributed/api-index.mjs"]

@@ -172,6 +172,7 @@ export async function requestChatCompletion({
   stream = false,
   onToken = null,
   fetchImpl = fetch,
+  idempotencyKey = "",
 }) {
   try {
     return await requestChatCompletionInternal({
@@ -182,6 +183,7 @@ export async function requestChatCompletion({
       stream,
       onToken,
       fetchImpl,
+      idempotencyKey,
     });
   } catch (error) {
     if (signal?.aborted || error instanceof ModelProviderError) {
@@ -208,6 +210,7 @@ async function requestChatCompletionInternal({
   stream = false,
   onToken = null,
   fetchImpl = fetch,
+  idempotencyKey = "",
 }) {
   if (!config?.configured || !config.endpoint) {
     throw new ModelProviderError(
@@ -222,6 +225,9 @@ async function requestChatCompletionInternal({
   };
   if (config.apiKey) {
     headers.Authorization = `Bearer ${config.apiKey}`;
+  }
+  if (typeof idempotencyKey === "string" && idempotencyKey.trim()) {
+    headers["Idempotency-Key"] = idempotencyKey.trim();
   }
 
   /** @type {TandemJsonObject & {
