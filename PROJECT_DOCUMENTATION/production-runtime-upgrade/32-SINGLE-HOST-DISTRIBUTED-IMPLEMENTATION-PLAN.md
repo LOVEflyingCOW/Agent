@@ -4,9 +4,9 @@
 
 This plan is the execution companion to
 [31-SINGLE-HOST-DISTRIBUTED-FEASIBILITY.md](31-SINGLE-HOST-DISTRIBUTED-FEASIBILITY.md).
-It replaces the phase order and acceptance claims in
-[final_list.md](../../final_list.md) with milestones that can be completed
-and verified one at a time.
+It replaces the original planning note's phase order and acceptance claims
+with repository-owned milestones that can be completed and verified one at a
+time. The external planning note is not a dependency for following this plan.
 
 The goal is not to make Tandem production-ready in one step. The goal is:
 

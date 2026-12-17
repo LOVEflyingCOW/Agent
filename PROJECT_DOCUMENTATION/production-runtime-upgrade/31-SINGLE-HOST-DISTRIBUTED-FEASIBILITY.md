@@ -4,10 +4,12 @@
 
 Feasibility study completed on 2026-12-16.
 
-This document evaluates [final_list.md](../../final_list.md), an eight-phase
-proposal to run several Tandem API instances and workers on one machine with
-Docker Compose and PostgreSQL. It does not implement that proposal and does
-not change the current runtime.
+This document evaluates the initial eight-phase proposal to run several Tandem
+API instances and workers on one machine with Docker Compose and PostgreSQL.
+The proposal was supplied as a planning note and is intentionally not linked
+here, so the repository remains self-contained. This document records the
+assumptions and constraints that were evaluated; it does not implement the
+proposal or change the current runtime.
 
 The reviewed proposal was uncommitted at the time of this study. The source
 and verification results below describe the repository at that same point.

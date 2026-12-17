@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { toString } from "mdast-util-to-string";
@@ -10,6 +11,31 @@ const root = resolve(
   "..",
   "PROJECT_DOCUMENTATION",
 );
+const repositoryRoot = resolve(root, "..");
+const trackedFiles = existsSync(join(repositoryRoot, ".git"))
+  ? new Set(
+      execFileSync("git", ["ls-files", "-z"], {
+        cwd: repositoryRoot,
+        encoding: "utf8",
+      })
+        .split("\0")
+        .filter(Boolean)
+        .map((path) => resolve(repositoryRoot, path)),
+    )
+  : null;
+
+function isTrackedTarget(target) {
+  if (trackedFiles.has(target)) {
+    return true;
+  }
+
+  if (!statSync(target).isDirectory()) {
+    return false;
+  }
+
+  const prefix = `${target}${sep}`;
+  return [...trackedFiles].some((path) => path.startsWith(prefix));
+}
 
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -96,6 +122,13 @@ for (const [path, document] of documents) {
     if (!existsSync(target)) {
       failures.push(
         `${relative(root, path)}: missing link target ${destination}`,
+      );
+      return;
+    }
+
+    if (trackedFiles && !isTrackedTarget(target)) {
+      failures.push(
+        `${relative(root, path)}: link target is not tracked by Git ${destination}`,
       );
       return;
     }
