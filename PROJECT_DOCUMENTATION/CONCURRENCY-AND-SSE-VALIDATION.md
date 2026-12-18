@@ -9,10 +9,10 @@
 > the suite is `35/35`, or no sandbox exists are historical. The current
 > runtime uses schema version `9`, bounded parallel DAG execution, durable
 > leases and replay, and a fail-closed remote container sandbox. The latest
-> split verification discovers 110 backend tests (109 passed, 1 gated
-> real-container test skipped) and passes 23 frontend tests in 5 files. The new
-> public DAG chat, HTTP resume, incremental replay, frontend graph, and
-> sandbox lifecycle evidence is recorded in
+> aggregate P1 verification discovers 143 backend tests (137 passed, 6
+> environment-gated tests skipped) and passes 26 frontend tests in 5 files. The
+> public DAG chat, HTTP resume, incremental replay, frontend graph, and sandbox
+> lifecycle evidence is recorded in
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md).
 > Runtime metrics are documented in
 > [production-runtime-upgrade/16-METRICS-CONTRACT.md](production-runtime-upgrade/16-METRICS-CONTRACT.md).

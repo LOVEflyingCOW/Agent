@@ -2,15 +2,16 @@
 
 ## Status
 
-Verification date: 2026-12-10.
+Verification date: 2026-12-18.
 
 This page closes the gap between the durable-runtime implementation and the
 public user path. It records three things that must be tested separately:
 
 1. The HTTP API accepts a complete DAG and streams durable workflow events.
-2. The frontend sends that graph and presents the resulting execution evidence.
-3. The sandbox has lifecycle tests, while real-container validation remains a
-   separate, explicitly gated test.
+2. The frontend can request autonomous planning or send an explicit graph, then
+   presents the resulting execution evidence.
+3. The sandbox has lifecycle tests plus separately gated real-container tests
+   that have now passed locally on Docker.
 
 The distinction matters. A store-layer unit test proves persistence logic. It
 does not prove that `POST /api/chat` routes the request through the durable
@@ -67,7 +68,7 @@ authorization.
 
 ## Frontend DAG Path
 
-The full default graph is defined in
+The reusable five-node reviewable graph is defined in
 [`src/task-graph.ts`](../../src/task-graph.ts):
 
 ```text
@@ -82,15 +83,21 @@ maxConcurrency: 3
 depth: 4
 ```
 
-The user-visible flow is:
+This graph is an explicit graph contract and frontend fixture. It is not
+injected by the composer's DAG button. The user-visible flow is:
 
 1. `Composer` exposes a DAG mode button.
-2. `runOptionsForMode()` returns the complete graph, not only a changed prompt.
-3. `WorkspaceApp` sends `taskGraph` in `POST /api/chat`.
-4. The SSE handler consumes `workflow_event`.
-5. Task updates are merged with graph metadata.
-6. `AgentPanel` shows topology, dependency levels, and concurrency.
-7. `WorkspaceView` shows persisted workflow events and the DAG synthesizer.
+2. `runOptionsForMode()` sends `agentMode: "dag"` without a fixed graph, which
+   requests autonomous planning.
+3. The server planner emits a strict 2-8 node graph. An unavailable, invalid,
+   timed-out, or cancelled planner falls back to four deterministic nodes:
+   researcher, coder, reviewer, and synthesizer.
+4. `WorkspaceApp` sends those options in `POST /api/chat`. An API client may
+   instead provide an explicit `taskGraph`, including the five-node graph above.
+5. The SSE handler consumes `workflow_event`.
+6. Task updates are merged with graph metadata.
+7. `AgentPanel` shows topology, dependency levels, and concurrency.
+8. `WorkspaceView` shows persisted workflow events and the DAG synthesizer.
 
 ### Frontend test coverage
 
@@ -99,7 +106,7 @@ The frontend suite is in [`src`](../../src) and runs under Vitest with jsdom.
 | Test                                                                                   | What it proves                                                                                |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | [`src/task-graph.test.ts`](../../src/task-graph.test.ts)                               | Graph key, five nodes, five edges, depth, concurrency, task merging, and bounded event replay |
-| [`src/components/Composer.test.tsx`](../../src/components/Composer.test.tsx)           | DAG mode sends the full graph payload                                                         |
+| [`src/components/Composer.test.tsx`](../../src/components/Composer.test.tsx)           | DAG mode requests autonomous planning without injecting a fixed graph                        |
 | [`src/components/AgentPanel.test.tsx`](../../src/components/AgentPanel.test.tsx)       | The panel renders topology, dependencies, depth, and concurrency                              |
 | [`src/components/WorkspaceView.test.tsx`](../../src/components/WorkspaceView.test.tsx) | Persisted `workflow_event` records appear in the workspace                                    |
 
@@ -115,8 +122,8 @@ and drives the resulting application in headless Microsoft Edge. The test:
 - registers through the visible authentication form;
 - selects DAG mode through the composer;
 - submits `POST /api/chat` and consumes the live SSE workflow events;
-- verifies five completed tasks, five roles, five distinct persisted PIDs, and
-  strictly increasing event sequences;
+- verifies four completed tasks, four roles, four distinct persisted PIDs, and
+  strictly increasing event sequences for the current fallback topology;
 - reloads the browser and recovers the same conversation, tasks, events, and
   execution evidence from SQLite;
 - forces a synthesizer failure, calls the UI resume action, verifies
@@ -177,9 +184,12 @@ The Docker backend was repaired later by enabling the WSL2 and Virtual Machine
 Platform features and restoring `hypervisorlaunchtype auto`. On 2026-12-16,
 Docker Engine 29.3.1 and `node:24-slim` passed the real lifecycle test, and
 `tandem-specialist:local` passed the real specialist container test. The
-focused suite reported 13 passed, 0 failed, and 0 skipped. This verifies the
-tested Windows/Docker Desktop bind mount; it does not claim Podman or every
-possible host path mapping.
+focused suite then reported 13 passed, 0 failed, and 0 skipped. A broader rerun
+on 2026-12-18 used the same Docker engine, `node:24-slim`, and
+`tandem-specialist:local`; the sandbox and specialist suites together reported
+15 passed, 0 failed, and 0 skipped. This verifies the tested Windows/Docker
+Desktop bind mount; it does not claim Podman or every possible host path
+mapping.
 
 ## Commands and Results
 
@@ -201,31 +211,34 @@ Build:    1,850 modules transformed, production build passed
 Browser:  DAG success, reload, resume, and cancellation passed
 ```
 
-After the later worker-management and server-contract pass, the current
-aggregate snapshot became:
+After the P1 worker-management, browser, metrics, and server-contract pass, the
+current aggregate snapshot became:
 
 ```text
-Backend:  110 discovered, 109 passed, 0 failed, 1 skipped
-Frontend: 5 files passed, 23 tests passed, 0 failed
+Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Frontend: 5 files passed, 26 tests passed, 0 failed
 Build:    1,852 modules transformed, 31 chunks, production build passed
 Vite:     no large-chunk warning
-Main JS:  315.32 kB and 168.98 kB
+Main JS:  314.30 kB and 168.98 kB
 Server:   typecheck:server and aggregate typecheck passed
 Browser:  DAG success, reload persistence through the hydration gate and
           `pagehide` snapshot write, resume, cancellation, provider cleanup,
-          worker management, and worker reaping passed
+          worker management, worker reaping, and clean EPERM-free teardown
+          passed
 ```
 
-The skipped backend test is the gated real-container lifecycle test.
+The six default skips remain environment gates. Docker-backed sandbox and
+specialist tests were run separately and passed.
 
 The current production build emits nine lazy-loaded product surfaces across 31
 chunks and reports no Vite large-chunk warning. The largest main JavaScript
-chunks are 315.32 kB and 168.98 kB.
+chunks are 314.30 kB and 168.98 kB.
 
 ## Remaining Boundaries
 
-1. Run the gated container test on a machine with Docker or Podman running.
-2. Verify the read-only Windows bind mount and no-network behavior.
+1. Repeat the container suite on Podman and additional Docker Desktop storage
+   drivers.
+2. Add hosted optional-job evidence for browser and container execution.
 3. Add dashboards and alert rules for the exported queue, worker, retry,
    lease-expiry, SSE, and sandbox metrics.
 4. Test a real remote model provider from a worker environment.

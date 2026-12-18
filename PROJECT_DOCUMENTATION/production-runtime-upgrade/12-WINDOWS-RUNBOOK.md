@@ -171,7 +171,7 @@ http://127.0.0.1:8787
 ```
 
 The latest recorded build passed with 31 emitted chunks and no Vite
-large-chunk warning. The two main JavaScript chunks are 315.32 kB and
+large-chunk warning. The two main JavaScript chunks are 314.30 kB and
 168.98 kB.
 
 ## Container Runtime Setup
@@ -523,11 +523,11 @@ npm.cmd run test:e2e
 The last recorded verification was:
 
 ```text
-Backend:  110 discovered, 109 passed, 0 failed, 1 skipped
-Frontend: 5 files passed, 23 tests passed, 0 failed
+Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated skips
+Frontend: 5 files passed, 26 tests passed, 0 failed
 Build:    1,852 modules transformed, 31 chunks, production build passed
 Vite:     no large-chunk warning
-Main JS:  315.32 kB and 168.98 kB
+Main JS:  314.30 kB and 168.98 kB
 Server:   typecheck:server and aggregate typecheck passed
 Browser:  DAG success, reload persistence, resume, cancellation, provider
           cleanup, worker management, and worker reaping passed

@@ -10,9 +10,9 @@
 > runtime uses schema version `9`, parallel bounded DAG execution,
 > authenticated remote workers, durable leases and retries, checkpoints and
 > event replay, and a fail-closed remote container sandbox. The latest recorded
-> regression run discovered 110 backend tests: 109 passed and the gated
-> real-container test was skipped. The frontend suite passed 23 tests in 5
-> files. See
+> regression run discovered 143 backend tests: 137 passed and 6
+> environment-gated tests were skipped. The frontend suite passed 26 tests in 5
+> files. The separately gated Docker suite passed 15 of 15 tests. See
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md)
 > for the current DAG, resume, replay, frontend, and sandbox evidence, and
 > [production-runtime-upgrade/16-METRICS-CONTRACT.md](production-runtime-upgrade/16-METRICS-CONTRACT.md)
@@ -22,7 +22,7 @@
 > The configured one-workflow CI pipeline and its unexecuted hosted-job
 > boundary are in
 > [production-runtime-upgrade/19-CI-PIPELINE.md](production-runtime-upgrade/19-CI-PIPELINE.md).
-> The production build and browser path passed five real child-process,
+> The production build and browser path passed four real child-process,
 > reload-persistence, resume, cancellation, and process-reaping assertions in
 > [production-runtime-upgrade/17-BROWSER-E2E.md](production-runtime-upgrade/17-BROWSER-E2E.md).
 >

@@ -11,13 +11,17 @@ This document records three connected changes:
    succeeded but before local completion is stored.
 3. A protected live-provider distributed smoke test and CI job.
 
-The code and local checks are complete. Hosted GitHub Actions and the protected
-live-provider run remain pending until the branch is pushed and the workflow is
-dispatched with repository environment configuration.
+The code and local checks are complete. The mandatory hosted path was later
+observed in GitHub Actions run `50030028688`: `Verify` and
+`Distributed Compose Smoke` passed. The protected live-provider run remains
+pending because it requires a dispatched workflow and the
+`real-provider-smoke` environment configuration.
 
-## Local Verification Snapshot
+## P0 Local Verification Snapshot
 
-The implementation host produced the following evidence on 2026-12-17:
+The implementation host produced the following P0 evidence on 2026-12-17.
+The later P1 aggregate snapshot is recorded in
+[35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md).
 
 | Check | Result |
 | --- | --- |
@@ -443,7 +447,8 @@ network result becomes ambiguous, then identify which token fences each write.
   on recovery; external deduplication is the receiver's responsibility.
 - The smoke proves successful happy-path model calls, not provider timeout,
   cancellation, or upstream-error recovery.
-- Hosted CI and the protected live-provider job are not yet observed.
+- The mandatory hosted CI path is observed; the protected live-provider job is
+  still not observed.
 - Provider-specific idempotency behavior must be documented and tested before
   making an external exactly-once claim for that provider.
 - PostgreSQL failover, multi-host scheduling, and formal sandbox audit remain

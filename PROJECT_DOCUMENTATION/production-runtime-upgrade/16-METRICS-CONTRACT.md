@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented and verified on 2026-12-10.
+Implemented and verified on 2026-12-18.
 
 The runtime exposes Prometheus text through:
 
@@ -18,6 +18,10 @@ The endpoint combines two different data scopes:
 2. **Process-local operational samples.** HTTP, SSE, admission duration, and
    worker-claim duration series live in the current Node.js process and reset
    when that process restarts.
+3. **Distributed runtime samples.** The single-host Compose API and worker
+   processes use `RuntimeMetrics` and export their own `/metrics` endpoints.
+   These series carry mandatory `service` and `instance` labels and are not
+   merged by the application.
 
 This distinction is part of the contract. A dashboard must not assume that a
 process-local counter from one API replica includes work handled by another
@@ -64,6 +68,17 @@ The current design authenticates Prometheus scrapes with the application
 session. A production deployment should protect scraping with TLS, network
 policy, and an internal reverse proxy, or add a dedicated metrics bearer token
 if collectors cannot safely hold an application session.
+
+The distributed services use a separate boundary:
+
+- `tandem-api` exposes `/metrics` on the distributed API listener.
+- `tandem-worker` exposes `/metrics` on its dedicated metrics listener.
+- Those distributed `/metrics` routes are intended for an internal metrics
+  network and are not protected by the public API bearer token.
+- The application `/api/metrics` route remains authenticated and workspace
+  selected as described above.
+
+Do not expose either distributed metrics listener to an untrusted network.
 
 ## Metric Families
 
@@ -120,6 +135,60 @@ Admission decisions are `accepted` or `rejected`.
 The SQLite series are read from all workspaces in the database. They are
 deployment-global and are not filtered by the workspace used to authorize the
 scrape.
+
+### Distributed service metrics
+
+The Compose API and worker images instantiate
+`server/distributed/metrics.mjs`. Every rendered sample includes:
+
+```text
+service="tandem-api"|"tandem-worker"
+instance="<configured instance id or process identity>"
+```
+
+The registry supports counters, gauges, and histograms. Histograms emit
+Prometheus `_bucket`, `_sum`, and `_count` series with fixed millisecond
+buckets.
+
+Representative API families include:
+
+| Metric                                      | Type    | Meaning                                       |
+| ------------------------------------------- | ------- | --------------------------------------------- |
+| `tandem_uptime_seconds`                     | gauge   | Uptime of this distributed process.           |
+| `tandem_event_hub_poll_errors_total`        | counter | Event-hub polling exceptions.                 |
+| `tandem_event_hub_poll_failures_total`      | counter | Event-hub poll attempts classified failed.    |
+| `tandem_event_hub_slow_clients_total`       | counter | Event-hub streams exceeding the slow boundary. |
+| `tandem_sse_connections_total`              | counter | Distributed SSE connections opened.           |
+| `tandem_sse_connections_closed_total`       | counter | Distributed SSE connections closed.           |
+
+Representative worker families include:
+
+| Metric                                              | Type    | Meaning                                  |
+| --------------------------------------------------- | ------- | ---------------------------------------- |
+| `tandem_worker_starts_total`                        | counter | Worker loop starts.                      |
+| `tandem_worker_claims_total`                        | counter | Claim attempts by result.                |
+| `tandem_worker_completions_total`                   | counter | Successful attempt completions.          |
+| `tandem_worker_task_failures_total`                 | counter | Attempt failures reported.                |
+| `tandem_worker_heartbeat_failures_total`            | counter | Worker heartbeat transport failures.     |
+| `tandem_worker_attempt_heartbeat_failures_total`    | counter | Attempt lease heartbeat failures.        |
+| `tandem_worker_lease_losses_total`                  | counter | Lost or rejected attempt leases.         |
+| `tandem_worker_cancellations_observed_total`        | counter | Cancellation observed from control plane. |
+| `tandem_worker_loop_errors_total`                   | counter | Worker-loop exceptions.                  |
+
+The exact labels and samples are source-defined in the worker agent, event hub,
+and distributed HTTP API. The registry is process-local; aggregation belongs to
+the Prometheus-compatible collector, not to either service.
+
+### Counter suffix normalization
+
+`RuntimeMetrics.increment()` accepts either a base name such as
+`tandem_worker_claims` or a convention-compliant counter name such as
+`tandem_worker_claims_total`. It removes one existing `_total` suffix before
+storing the series and rendering appends exactly one `_total`.
+
+This keeps both call-site conventions compatible and prevents output such as
+`tandem_worker_claims_total_total`. The regression suite verifies both spellings
+map to the same rendered family.
 
 ## Semantic Details
 
@@ -233,13 +302,15 @@ Multiple API processes sharing one SQLite database:
 - Durable state series are shared and may be reported by every process.
 - Process-local HTTP, SSE, admission-duration, and worker-claim series are not
   aggregated across processes.
-- A collector must retain per-instance labels or scrape each process through a
-  service-discovery layer.
+- A collector must retain target or service-discovery identity and must not
+  assume one process represents a replica set.
 - Summing `tandem_uptime_seconds`, active SSE gauges, or rate-limit counters as
   if they came from one process would be incorrect.
 
-The API process does not currently attach an explicit instance label. The
-deployment's Prometheus target labels should identify the process.
+The distributed `RuntimeMetrics` export attaches `service` and `instance`
+labels. The application `/api/metrics` registry does not currently attach an
+explicit instance label, so its deployment target labels should identify the
+process.
 
 ## Error Classification
 
@@ -257,7 +328,7 @@ the same response produces one terminal outcome and one duration sample.
 
 ## Verification Evidence
 
-Recorded on 2026-12-10:
+Recorded on 2026-12-18:
 
 ```text
 node --test server/durable-runtime.test.mjs
@@ -267,27 +338,31 @@ node --test server/api.test.mjs
 50 tests, 50 passed, 0 failed
 
 npm.cmd run test:backend
-110 discovered, 109 passed, 0 failed, 1 skipped
+143 discovered, 137 passed, 0 failed, 6 environment-gated skips
 
 npm.cmd run test:web
-5 files, 23 tests passed, 0 failed
+5 files, 26 tests passed, 0 failed
 
 npm.cmd run build
 1,852 modules transformed; 31 chunks; no large-chunk warning
+Main JavaScript: 314.30 kB and 168.98 kB
 
 npm.cmd run typecheck
 server static contracts and TypeScript project references passed
 
 npm.cmd run test:e2e
 DAG success, reload persistence, resume, cancellation, provider cleanup,
-worker management, and process reaping passed
+worker management, process reaping, and clean teardown passed
+
+node --test server/distributed-metrics.test.mjs
+1 test, 1 passed, 0 failed
 
 npm.cmd audit --omit=dev
 0 vulnerabilities
 ```
 
-The skipped backend test is the intentionally gated real-container lifecycle
-test. It does not affect metric-contract execution.
+The six default skips are environment gates. The Docker-backed sandbox and
+specialist suites were run separately and passed 15 of 15 tests.
 
 Focused behavior covered by the metrics tests:
 
@@ -303,19 +378,24 @@ Focused behavior covered by the metrics tests:
 - finish/close deduplication;
 - operator authorization and Prometheus rendering;
 - provider network failure counted once;
-- client cancellation aborting the provider without a provider-error count.
+- client cancellation aborting the provider without a provider-error count;
+- distributed counter names supplied with and without `_total` producing one
+  valid family and never `_total_total`.
 
 ## Code Map
 
 | Concern                                      | Source                            |
 | -------------------------------------------- | --------------------------------- |
 | Registry, samples, Prometheus rendering      | `server/security.mjs`             |
+| Distributed registry and suffix normalization | `server/distributed/metrics.mjs`  |
 | HTTP middleware and operator route           | `server/app.mjs`                  |
 | SSE overflow classification                  | `server/sse.mjs`                  |
 | SQLite runtime snapshot                      | `server/database.mjs`             |
 | Worker claim instrumentation                 | `server/worker-api.mjs`           |
+| Distributed API and worker metrics endpoints | `server/distributed/http-api.mjs`, `server/distributed/worker-index.mjs` |
 | Focused durable metrics tests                | `server/durable-runtime.test.mjs` |
 | HTTP, SSE, authorization, and provider tests | `server/api.test.mjs`             |
+| Distributed counter regression               | `server/distributed-metrics.test.mjs` |
 | OpenAPI declaration                          | `server/openapi.mjs`              |
 
 ## Remaining Observability Boundaries
@@ -323,7 +403,8 @@ Focused behavior covered by the metrics tests:
 - No distributed tracing or trace-to-metric exemplars.
 - No Prometheus histogram buckets; percentiles are snapshots over bounded
   in-memory samples.
-- No explicit process-instance label or multi-process aggregation.
+- No explicit instance label on the authenticated application `/api/metrics`
+  route; distributed services do attach `service` and `instance`.
 - No dedicated scrape-token authentication.
 - No dashboard or alert rule pack in this repository.
 - No metric retention beyond the underlying SQLite retention and process

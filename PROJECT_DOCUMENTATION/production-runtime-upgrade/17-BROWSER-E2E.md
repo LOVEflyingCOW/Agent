@@ -2,7 +2,7 @@
 
 ## Status
 
-Verification date: 2026-12-10.
+Verification date: 2026-12-18.
 
 Production-hardening item 5 is complete within the boundary recorded below.
 The test drives the production frontend in a real Microsoft Edge browser,
@@ -28,7 +28,7 @@ themselves:
 3. The user can select DAG mode and submit a prompt through the composer.
 4. `POST /api/chat` receives the selected mode and executes the durable graph.
 5. `workflow_event` frames reach the browser and update the visible workflow.
-6. Five real specialist child processes run and persist five distinct PIDs.
+6. Four real specialist child processes run and persist four distinct PIDs.
 7. Durable tasks and ordered events survive a full page reload after the
    workspace hydration boundary and synchronous page-leave persistence run.
 8. A failed synthesizer can be resumed from the UI.
@@ -113,19 +113,19 @@ The runner then waits for:
 
 - the exact assistant answer `Browser E2E synthesis complete.`;
 - a new completed workflow;
-- five completed durable tasks;
-- five completed specialist executions;
-- the role order `researcher, coder, researcher, reviewer, synthesizer`;
-- five distinct positive process IDs;
+- four completed durable tasks;
+- four completed specialist executions;
+- the role order `researcher, coder, reviewer, synthesizer`;
+- four distinct positive process IDs;
 - strictly increasing durable event sequence numbers;
 - the workflow event panel and process runtime panel in the UI.
 
-The persisted graph is checked for the expected five-node, five-edge
-`tandem-reviewable-delivery` topology. The assistant activity panel is opened
-through the UI, and the rendered PIDs must match the persisted execution rows.
+The persisted graph is checked for the current four-node, three-edge
+`autonomous-fallback` topology. The assistant activity panel is opened through
+the UI, and the rendered PIDs must match the persisted execution rows.
 
 After a full page reload, the test selects the workflow conversation from the
-sidebar and verifies that the answer, five tasks, ordered events, executions,
+sidebar and verifies that the answer, four tasks, ordered events, executions,
 and rendered PIDs are still present. This proves more than an in-memory SSE
 render: the user can recover the completed process evidence from durable state.
 
@@ -170,31 +170,47 @@ This is the important cancellation proof: the HTTP request, provider socket,
 durable state, and child operating-system process all agree on terminal
 cleanup.
 
+## Scenario 4: Worker Management UI
+
+Before the DAG scenarios, the runner registers a worker with `coder` and
+`reviewer` capabilities and deliberately leaves attestation missing. It opens
+the owner-only Workers surface in the browser and verifies that the worker card
+shows:
+
+- current health and role capabilities;
+- missing attestation without pretending the worker is trusted;
+- a signing-key state and the available disable action.
+
+The browser then opens the confirmation dialog, disables the worker through the
+UI, and confirms that the inventory becomes empty. The test proves more than an
+API mutation: the owner can inspect the trust state and complete the disable flow
+through the production frontend.
+
 ## Recorded Run Evidence
 
-The successful run on 2026-12-10 used:
+The successful run on 2026-12-18 used:
 
 ```text
 Browser: Microsoft Edge
-Workspace:           ws-25da935534af453e9fbcaecbbcb18b17
-Successful workflow: a6b973ca-fc83-48fc-a70f-3d7b0cfe9d9a
-Successful run:      c1f75196-a81d-49e1-aeb8-5b850e933fb3
-Successful PIDs:     145964, 146068, 146076, 146244, 146332
-Persisted tasks:     5
-Persisted events:    12
-Persisted executions: 5
-Reloaded PIDs:       145964, 146068, 146076, 146244, 146332
+Workspace:            ws-6b4c00fbbf3a41218c122913b063f3d4
+Successful workflow:  7e066d8a-f1ec-41bb-b50c-bd487d98cdf1
+Successful run:       93fcb320-9bb2-450b-afc0-e5310714157d
+Successful PIDs:      260348, 260476, 260536, 241652
+Persisted tasks:      4
+Persisted events:     10
+Persisted executions: 4
+Reloaded PIDs:        260348, 260476, 260536, 241652
 
-Resume workflow:     75af34c7-5fb0-4e26-a2d5-7e65a99edda2
-Failed synthesizer:  146208
+Resume workflow:      67d9de31-9637-41b2-801a-9170b1dc598e
+Failed synthesizer:   260884
 Synthesizer attempts: 2
 
-Cancellation workflow: 8a552b9d-95c8-41e4-a91a-f3f408443000
-Cancelled PID:          146408
+Cancellation workflow: 4071b628-e570-4c76-bedc-c212cc86338f
+Cancelled PID:          260236
 Provider active requests after cancellation: 0
 
-Provider requests: 12
-Provider roles: researcher=5, coder=2, reviewer=2, synthesizer=3
+Provider requests: 10
+Provider roles: researcher=3, coder=2, reviewer=2, synthesizer=3
 ```
 
 The IDs and PIDs are run-specific evidence, not stable product constants.
@@ -271,6 +287,14 @@ persists the latest in-memory snapshot synchronously on `pagehide`. The reload
 assertions now prove that the completed DAG conversation, tasks, events,
 executions, and PIDs are recovered from durable state.
 
+### Edge retained the temporary profile during teardown
+
+The functional run passed, but Windows cleanup could fail with `EPERM` when an
+Edge descendant still held the isolated profile. Teardown now waits for normal
+exit, terminates the full Windows process tree when necessary, waits again for
+the child, and retries directory removal up to forty times. The rerun completed
+without a cleanup warning.
+
 ## Commands and Results
 
 The browser test command includes the production build:
@@ -284,28 +308,30 @@ Recorded result:
 ```text
 status: passed
 browser: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
-workspace: ws-25da935534af453e9fbcaecbbcb18b17
-successful DAG: 5 tasks, 5 roles, 5 distinct persisted PIDs, 12 ordered events
+workspace: ws-6b4c00fbbf3a41218c122913b063f3d4
+successful DAG: 4 tasks, 4 roles, 4 distinct persisted PIDs, 10 ordered events
 reload: answer, tasks, events, executions, and PIDs retained
 resume: synthesizer attemptCount 2, execution id reused
 cancellation: workflow cancelled, provider active requests 0, PID reaped
+worker management: capability and trust state inspected, worker disabled
+cleanup: no temporary-profile EPERM warning
 ```
 
 The surrounding regression evidence at the same checkpoint is:
 
 ```text
-Backend:  110 discovered, 109 passed, 0 failed, 1 gated Docker test skipped
-Frontend: 5 files passed, 23 tests passed, 0 failed
+Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Frontend: 5 files passed, 26 tests passed, 0 failed
 Build:    1,852 modules transformed, 31 chunks, production build passed
 Vite:     no large-chunk warning
-Main JS:  315.32 kB and 168.98 kB
+Main JS:  314.30 kB and 168.98 kB
 Server:   typecheck:server and aggregate typecheck passed
 Audit:    0 production vulnerabilities
 ```
 
-The skipped backend test is the real-container lifecycle test gated by
-`TANDEM_SANDBOX_TEST_IMAGE`. It remains blocked because the Docker Desktop
-Linux engine is not available on this machine.
+The default backend run keeps six environment-gated tests skipped. The real
+sandbox and specialist container suites were run separately with Docker
+enabled and passed 15 of 15 tests on 2026-12-18.
 
 ## Files Added or Changed
 
@@ -331,8 +357,9 @@ production-testing concern.
 2. The provider is a local deterministic OpenAI-compatible fake, not a live
    external model service. Provider contract tests and live manual checks
    remain separate.
-3. Local specialist processes are real OS processes, but the remote worker
-   container path still needs the gated real-container test.
+3. Local specialist processes are real OS processes. The separate Docker-backed
+   sandbox and specialist suites pass locally, but they are not part of the
+   default browser command or hosted browser job.
 4. The test does not inject packet loss, DNS failure, slow networks, or
    provider rate limits.
 5. The test runs once per command. A manually dispatched Windows CI job is now

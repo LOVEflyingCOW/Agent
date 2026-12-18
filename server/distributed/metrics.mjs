@@ -23,10 +23,11 @@ export class RuntimeMetrics {
 
   increment(name, labels = {}, value = 1) {
     if (!Number.isFinite(value) || value < 0) return;
-    const key = metricKey(name, labels);
+    const counterName = normalizeCounterName(name);
+    const key = metricKey(counterName, labels);
     const current = this.counters.get(key);
     this.counters.set(key, {
-      name: normalizeMetricName(name),
+      name: counterName,
       labels: normalizeLabels(labels),
       value: (current?.value || 0) + value,
     });
@@ -165,6 +166,10 @@ function normalizeMetricName(value) {
     throw new Error("The metric name is invalid.");
   }
   return name;
+}
+
+function normalizeCounterName(value) {
+  return normalizeMetricName(value).replace(/_total$/, "");
 }
 
 function normalizeLabels(labels) {

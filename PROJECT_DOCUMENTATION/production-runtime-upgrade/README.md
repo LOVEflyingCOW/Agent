@@ -104,6 +104,7 @@ Study and operate it:
 - [32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md](32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md)
 - [33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md](33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md)
 - [34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md](34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md)
+- [35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md)
 
 ## Architecture in One Page
 
@@ -210,10 +211,10 @@ Verified in the repository:
   references.
 - `npm.cmd run verify` passes the aggregate static checks, both test suites,
   and production build.
-- `.github/workflows/ci.yml` configures mandatory locked-install verification
-  plus manually dispatched Windows browser and Ubuntu real-container jobs. The
-  workflow is not yet observed from hosted CI because the workspace has not
-  been connected to GitHub's hosted Actions service.
+- GitHub Actions run `50030028688` passed the mandatory `Verify` and
+  `Distributed Compose Smoke` jobs. The protected live-provider, Windows
+  browser, and optional real-container jobs were not dispatched in that run;
+  their configured existence is not presented as hosted execution evidence.
 - `npm.cmd run test:postgres:embedded` passes 7 tests covering the distributed
   store and embedded PostgreSQL behavior.
 - `npm.cmd run test:distributed` passes the distributed store and bootstrap
@@ -234,8 +235,11 @@ Verified in the repository:
 - `npm.cmd run verify:compose-provider-scope` proves from rendered Compose
   configuration that `TANDEM_MODEL_API_KEY` reaches only `api-a` and `api-b`,
   never workers or infrastructure services.
+- `npm.cmd run verify` passes the clean aggregate gate with 143 backend tests
+  discovered, 137 passed, and six environment-gated skips; all 26 frontend
+  tests pass.
 - `npm.cmd run build` passes with 1,852 transformed modules and 31 chunks. The
-  two main JavaScript chunks are 315.32 kB and 168.98 kB; the current build
+  two main JavaScript chunks are 314.30 kB and 168.98 kB; the current build
   does not emit a Vite large-chunk warning.
 - `npm.cmd run test:e2e` passes in headless Microsoft Edge. It drives
   registration and DAG chat through the production frontend and HTTP server,
@@ -250,7 +254,7 @@ Verified in the repository:
 - Resume coverage exercises the public HTTP endpoint, wrong-run conflict,
   incremental event replay, live-lease rejection, demo-mode rejection, and
   viewer rejection.
-- Frontend coverage verifies that the composer sends the full five-node graph,
+- Frontend coverage verifies that the composer sends the full four-node graph,
   the agent panel exposes graph topology and dependencies, and the workspace
   renders persisted workflow events.
 - Runtime metrics cover durable queue and worker state, claim latency, retry
@@ -282,10 +286,15 @@ Mocked in tests:
 - container runtime success, failure, cancellation, and cleanup behavior in
   sandbox tests.
 
+Verified on the implementation host but not yet in hosted CI:
+
+- real Docker container and named-volume lifecycle execution with Docker
+  29.3.1; the focused suite passed 15 of 15 tests on 2026-12-18;
+- local Windows Edge browser E2E, including reload, resume, cancellation,
+  provider cleanup, worker management, and clean process-tree teardown;
+
 Not verified in this workspace:
 
-- real Docker container and named-volume lifecycle execution is now verified
-  on the implementation host with Docker 29.3.1;
 - Podman execution remains unverified;
 - Windows bind-mount compatibility across every Docker Desktop configuration;
 - multi-host deployment, PostgreSQL failover, and replicated high availability;
@@ -338,8 +347,9 @@ For an interview or portfolio review:
 
 ## Remaining Required Work
 
-1. Observe GitHub-hosted CI execute the configured verification,
-   real-container, browser, and distributed Compose jobs.
+1. Observe the optional hosted browser, real-container, and protected
+   live-provider jobs; the mandatory hosted verification and Compose jobs have
+   already passed.
 2. Dispatch the protected real-provider smoke from GitHub Actions and record
    its run URL, then extend provider-failure probes to timeout, cancellation,
    and upstream error behavior.

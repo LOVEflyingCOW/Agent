@@ -9,8 +9,8 @@
 > The current runtime uses schema version `9` and implements the bounded
 > parallel DAG, durable task queue, leases and retries, checkpoint replay and
 > resume, authenticated remote workers, and fail-closed container sandbox.
-> The latest recorded verification discovered 110 backend tests: 109 passed
-> and the gated real-container test was skipped. The frontend suite passed 23
+> The latest aggregate P1 verification discovered 143 backend tests: 137 passed
+> and 6 environment-gated tests were skipped. The frontend suite passed 26
 > tests in 5 files, and the production build emitted 31 chunks with no
 > large-chunk warning.
 

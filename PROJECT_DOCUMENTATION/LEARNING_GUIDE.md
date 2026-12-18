@@ -11,9 +11,9 @@
 > The current runtime uses schema version `9`, bounded parallel DAG execution,
 > authenticated workers, durable leases and retries, checkpoint replay and
 > resume, hybrid knowledge retrieval, and a fail-closed remote container
-> sandbox. The latest recorded regression run discovered 110 backend tests:
-> 109 passed and the gated real-container test was skipped. The frontend suite
-> passed 23 tests in 5 files.
+> sandbox. The latest aggregate P1 verification discovered 143 backend tests:
+> 137 passed and 6 gated tests were skipped. The frontend suite passed 26 tests
+> in 5 files.
 >
 > **Concurrency addendum, 2026-12-07:** The Synthesizer now consumes
 > provider-streamed deltas and the parent forwards them immediately. SSE

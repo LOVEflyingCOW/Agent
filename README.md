@@ -79,7 +79,7 @@ different system prompts. Tandem takes a more inspectable approach:
 | Browser workspace     | Chat, projects, knowledge, agents, workflows, workers, settings, command palette                | Desktop-first operational UI with a responsive mobile layout                   |
 | Solo mode             | One focused coding agent                                                                        | Still depends on the configured model provider                                 |
 | Team mode             | Researcher, coder, reviewer, and synthesizer handoffs in isolated child processes               | Fixed sequential team, not an unrestricted self-organizing swarm               |
-| DAG mode              | Bounded parallel DAG with custom nodes and dependencies                                         | No unrestricted autonomous replanning during a run                             |
+| DAG mode              | Autonomous planning or a caller-supplied bounded DAG, with validated parallel execution         | No unrestricted replanning after a run starts                                  |
 | Durable tasks         | SQLite or PostgreSQL queues with fenced attempts, retries, dead letters, and a durable model-effect outbox | External exactly-once behavior requires the provider to honor idempotency keys |
 | Checkpoint and replay | Durable workflow snapshots and ordered event replay                                             | State replay, not deterministic provider-token replay                          |
 | Distributed workers   | Two API replicas and three workers coordinate through PostgreSQL and fenced task attempts       | Single-host Compose profile; not a multi-host scheduler                        |
@@ -402,10 +402,13 @@ boundary.
 
 ### DAG
 
-DAG mode accepts a validated `taskGraph`. Ready nodes run concurrently up to the
-graph's `maxConcurrency`, while dependency rules prevent out-of-order work.
+DAG mode has two entry paths. A caller may supply a validated `taskGraph`, or it
+may request DAG mode without a graph and let the autonomous planner produce a
+strict, bounded topology. Ready nodes run concurrently up to the graph's
+`maxConcurrency`, while dependency rules prevent out-of-order work.
 
-The browser's default graph is:
+`createDefaultTaskGraph()` defines a five-node reviewable graph used by the
+frontend contracts and available as an explicit graph payload:
 
 ```text
               +--> architecture --+
@@ -413,9 +416,16 @@ scope --------|                    +--> review --> synthesize
               +--> risk ----------+
 ```
 
-The default graph has five nodes, depth 4, and `maxConcurrency: 3`.
+The reviewable graph has five nodes, depth 4, and `maxConcurrency: 3`.
 `architecture` and `risk` become eligible after `scope`; `review` waits for
 both; `synthesize` waits for `review`.
+
+The composer's DAG button intentionally sends no fixed graph. It requests
+`agentMode: "dag"`, and the server planner creates a live 2-8 node graph. If the
+planner is unavailable, invalid, timed out, or cancelled, the runtime uses a
+deterministic four-node researcher/coder/reviewer/synthesizer fallback. The
+browser E2E therefore verifies four tasks for the current fallback path, while
+the explicit reviewable graph remains covered by frontend and HTTP contracts.
 
 The runtime exposes ordered SSE events including `workflow_event`, `task`,
 `agent`, `token`, `tool_start`, `tool_end`, `error`, and `done`. DAG workflows
@@ -900,41 +910,43 @@ npm.cmd run test:e2e
 ### Latest recorded repository results
 
 These are verification snapshots, not guarantees for a different host. The
-standard gate was rerun on 2026-12-17:
+standard gate and P1 browser path were rerun on 2026-12-18:
 
-- Backend: 142 tests discovered; 136 passed; 6 environment-gated tests skipped.
+- Backend: 143 tests discovered; 137 passed; 6 environment-gated tests skipped.
 - Frontend: 26 tests passed across 5 files.
 - Build: 1,852 transformed modules; the two main JavaScript chunks were
   314.30 kB and 168.98 kB before gzip.
-- Documentation: 311 local Markdown links passed across 53 files.
 - PostgreSQL: 9 embedded-PostgreSQL contract tests passed, including the
   outbox crash-recovery contract.
 - Distributed store/bootstrap/effect: 8 tests discovered; 6 passed and the 2
   PostgreSQL contracts were covered by the separate embedded run.
-- Sandbox: 10 focused tests passed, including real Docker 29.3.1 container and
-  named-volume lifecycle coverage when the pinned image is available.
+- Sandbox and specialist containers: 15 focused tests passed with 0 skipped on
+  Docker 29.3.1, including real container, named-volume, and cancellation
+  lifecycle coverage.
 - Distributed Compose smoke: passed on schema 3 with 19 tasks, three workers,
   40 REST events, 40 SSE events, replay, real sandbox cleanup, cancellation,
   and a persisted dead letter.
-- Browser E2E: passed in headless Microsoft Edge on 2026-12-17, including DAG
-  persistence, reload, resume, replay, and cancellation cleanup.
+- Browser E2E: passed in headless Microsoft Edge on 2026-12-18, including DAG
+  persistence, reload, resume, replay, cancellation cleanup, worker
+  management, and EPERM-free temporary-profile teardown.
 - Recorded production dependency audit: 0 vulnerabilities.
 
-The browser E2E covers registration, a production-frontend DAG chat, five
-persisted child-process PIDs, ordered SSE events, conversation reload, resume of
-a failed synthesizer, event replay, and cancellation with provider cleanup and
-process reaping.
+The browser E2E covers registration, a production-frontend autonomous DAG chat,
+four persisted child-process PIDs, ordered SSE events, conversation reload,
+resume of a failed synthesizer, event replay, and cancellation with provider
+cleanup and process reaping.
 
 The real-container lifecycle tests are implemented but skipped by the standard
 gate unless an image is supplied through `TANDEM_SANDBOX_TEST_IMAGE` or
 `TANDEM_SPECIALIST_TEST_IMAGE`. Docker has been exercised locally; Podman has
 not.
 
-`.github/workflows/ci.yml` configures locked-install verification, embedded
-PostgreSQL tests, a distributed Compose smoke job, an optional Windows browser
-job, and an optional Ubuntu real-container job. The workflow and its local
-commands have been validated, but hosted GitHub Actions execution has not been
-observed from this workspace.
+`.github/workflows/ci.yml` configures locked-install verification, documentation
+and dependency audits, a distributed Compose smoke job, optional Windows browser
+and Ubuntu real-container jobs, and a protected live-provider job. GitHub
+Actions run `50030028688` passed the mandatory `Verify` and `Distributed Compose
+Smoke` jobs. The optional browser, container, and live-provider jobs were not
+run in that observation and are not claimed as hosted successes.
 
 ## Performance and Stress Evidence
 
@@ -1028,8 +1040,8 @@ For Windows-specific setup, use
 - Chat attachment parsing and knowledge extraction are bounded. There is no
   universal document-intelligence pipeline.
 - Embedding retrieval has relevance tests but no large-corpus benchmark.
-- Browser E2E coverage is Microsoft Edge on Windows only, and hosted CI has not
-  been observed.
+- Browser E2E coverage is Microsoft Edge on Windows only. The optional hosted
+  browser, container, and live-provider jobs have not been observed.
 - Stress results are host-specific experiments, not capacity or availability
   guarantees.
 - There is no unrestricted generated-code terminal, multi-host scheduler,

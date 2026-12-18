@@ -405,12 +405,18 @@ try {
     client.close();
   }
   if (browserProcess?.exitCode === null) {
-    browserProcess.kill();
-    await waitForChildExit(browserProcess, 3_000);
+    const exited = await waitForChildExit(browserProcess, 5_000);
+    if (!exited) {
+      await terminateProcessTree(browserProcess.pid);
+      await waitForChildExit(browserProcess, 5_000);
+    }
   }
   if (apiProcess?.exitCode === null) {
-    apiProcess.kill();
-    await waitForChildExit(apiProcess, 10_000);
+    const exited = await waitForChildExit(apiProcess, 5_000);
+    if (!exited) {
+      await terminateProcessTree(apiProcess.pid);
+      await waitForChildExit(apiProcess, 5_000);
+    }
   }
   for (const response of heldResponses) response.destroy();
   heldResponses.clear();
@@ -1103,7 +1109,7 @@ function assertWorkflowShape(workflow, run, events) {
     workflow.tasks.some((task) => task.status !== "completed")
   ) {
     throw new Error(
-      `The workflow did not persist five completed tasks: ${JSON.stringify(
+      `The workflow did not persist four completed tasks: ${JSON.stringify(
         workflow.tasks,
       )}`,
     );
@@ -1461,21 +1467,45 @@ async function waitForHttp(url, timeout) {
 }
 
 async function waitForChildExit(child, timeout) {
-  if (child.exitCode !== null) return;
+  if (child.exitCode !== null) return true;
   await Promise.race([
     new Promise((resolve) => child.once("exit", resolve)),
     delay(timeout),
   ]);
-  if (child.exitCode === null) child.kill();
+  return child.exitCode !== null;
+}
+
+async function terminateProcessTree(pid) {
+  if (process.platform !== "win32") {
+    try {
+      process.kill(-pid, "SIGKILL");
+    } catch {
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        // The process tree may already have exited.
+      }
+    }
+    return;
+  }
+
+  await new Promise((resolve) => {
+    const killer = spawn("taskkill.exe", ["/PID", String(pid), "/T", "/F"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    killer.once("error", resolve);
+    killer.once("exit", resolve);
+  });
 }
 
 async function removeDirectoryWithRetry(directory) {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     try {
       rmSync(directory, { recursive: true, force: true });
       return;
     } catch (error) {
-      if (attempt === 11) {
+      if (attempt === 39) {
         console.warn(
           `Could not remove temporary directory ${directory}: ${
             error instanceof Error ? error.message : String(error)

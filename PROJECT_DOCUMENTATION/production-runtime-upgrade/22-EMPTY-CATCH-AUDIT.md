@@ -81,8 +81,8 @@ The aggregate verification completed after the audit:
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 110 discovered, 109 passed, 0 failed, 1 gated Docker test skipped
-Frontend: 5 files, 23 tests passed
+Backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Frontend: 5 files, 26 tests passed
 Production build passed
 ```
 
@@ -98,8 +98,8 @@ responses, and worker cancellation.
 - No complete static analysis proves the control-flow intent of every
   non-empty catch.
 - No production incident replay has been run against every fallback branch.
-- Hosted CI has not observed the audit because this workspace is not a Git
-  repository.
+- Hosted run `50030028688` observed the aggregate verification path containing
+  this audit; browser, container, and live-provider jobs were not dispatched.
 
 ## Explicit Non-Claims
 

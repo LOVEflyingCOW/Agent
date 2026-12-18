@@ -2,8 +2,8 @@
 
 ## Status
 
-Implemented on 2026-12-10 and extended on 2026-12-17 for the P0 provider
-contract.
+Implemented on 2026-12-10, extended on 2026-12-17 for the P0 provider
+contract, and observed on 2026-12-18 for the mandatory hosted path.
 
 The repository now has one portable GitHub Actions workflow at
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Its mandatory
@@ -11,9 +11,11 @@ The repository now has one portable GitHub Actions workflow at
 checks, executes both test suites, builds the production frontend, audits
 production dependencies, and uploads the build artifact.
 
-The repository now has a GitHub remote. A hosted run is still unverified until
-the branch is pushed and the resulting Actions run is observed. Local execution
-of the verification commands passed.
+GitHub Actions run
+[`50030028688`](https://github.com/LOVEflyingCOW/Agent/actions/runs/50030028688)
+passed both the mandatory `Verify` job and `Distributed Compose Smoke`.
+The optional Windows browser, real-container, and protected live-provider jobs
+were not enabled in that run.
 
 ## Objective
 
@@ -135,8 +137,9 @@ undocumented environment variable that only a developer can remember.
 
 The earlier local Docker Desktop blocker was resolved on 2026-12-16. Docker
 Engine 29.3.1 built `tandem-specialist:local`, and the real sandbox and
-specialist tests passed 13 of 13 together. The hosted container job remains
-unobserved.
+specialist tests passed 13 of 13 together. A broader local rerun on 2026-12-18
+passed 15 of 15. The hosted container job remains unobserved because it is a
+manual job.
 
 ### Distributed Compose
 
@@ -201,7 +204,7 @@ execution require different runners and should have independent logs.
 | Put every command in one raw shell step                                         | Few logs and little YAML                                                                                                                 | Poor step-level diagnosis, harder artifact handling, and no platform-specific job split                                                                           | Rejected                        |
 | Run every browser and container test on every push                              | Maximum routine coverage                                                                                                                 | Slow, platform-heavy, and likely to fail for environment reasons unrelated to a documentation or backend change                                                   | Deferred behind manual dispatch |
 | Add a separate CI provider                                                     | More providers and hosted runners                                                                                                        | Adds another credential and configuration surface after GitHub Actions already matches the source host                                                           | Not justified now               |
-| One workflow with a mandatory verify job and explicit optional integration jobs | Reuses lockfile and project commands, provides meaningful failure steps, preserves platform separation, and exposes gated tests honestly | Hosted execution still requires the first pushed run and protected-environment setup                                                                              | Chosen                          |
+| One workflow with a mandatory verify job and explicit optional integration jobs | Reuses lockfile and project commands, provides meaningful failure steps, preserves platform separation, and exposes gated tests honestly | Requires discipline to dispatch optional jobs and record them separately                                                                                           | Chosen                          |
 
 The design favors a trustworthy required signal over collecting more badges.
 A mandatory job that cannot pass while tests or the build fail is more useful
@@ -273,8 +276,8 @@ The following local checks passed after the workflow and package changes:
 ```text
 npm.cmd run verify
   typecheck: passed
-  backend: 110 discovered, 109 passed, 0 failed, 1 gated test skipped
-  frontend: 5 files, 23 tests passed
+  backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated skips
+  frontend: 5 files, 26 tests passed
   build: 1,852 modules transformed, 31 chunks, passed
 
 npx.cmd --yes prettier@3.6.2 --check .github/workflows/ci.yml
@@ -285,7 +288,18 @@ npm.cmd audit --omit=dev --audit-level=high
 ```
 
 The current build emits no large-chunk warning. Its two largest main JavaScript
-chunks are 315.32 kB and 168.98 kB.
+chunks are 314.30 kB and 168.98 kB.
+
+Hosted evidence:
+
+```text
+GitHub Actions run: 50030028688
+Verify: passed
+Distributed Compose Smoke: passed
+Browser E2E: not run
+Real Container Integration: not run
+Real Provider Distributed Smoke: not run
+```
 
 Commands a contributor can use:
 
@@ -313,14 +327,12 @@ status ledger, bug history, verification index, and source-of-truth links.
 
 Configured but not observed from hosted CI:
 
-- a GitHub Actions run triggered by this workspace;
 - branch protection or required-check configuration;
 - hosted Windows Edge execution;
 - hosted Ubuntu Docker execution;
-- hosted distributed Compose execution;
 - hosted live-provider execution;
 - GitHub environment protection and required-review behavior;
-- artifact retention behavior on GitHub.
+- long-term artifact retention behavior on GitHub.
 
 Verified locally:
 
@@ -329,6 +341,14 @@ Verified locally:
 - production dependency audit;
 - backend and frontend test suites;
 - production build.
+
+Verified on hosted CI:
+
+- locked installation from `package-lock.json`;
+- ESLint, server and frontend type checks, backend and frontend tests, build,
+  and documentation audit in the mandatory `Verify` job;
+- production dependency audit and `production-dist` artifact upload;
+- the two-replica/three-worker distributed Compose smoke with PostgreSQL.
 
 Still environment-blocked:
 

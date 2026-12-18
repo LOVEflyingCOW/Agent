@@ -2,16 +2,21 @@
 
 ## Status
 
-Documentation status: complete as of 2026-12-10. All 29 numbered files (`00`
-through `20`, then `22` through `29`; document `21` is intentionally absent)
-and the folder README are present, and the stale-claim, parameter, event-name,
-page-inventory, relative-link, and heading-anchor audits passed.
+Documentation status: reconciled through the P1 closeout on 2026-12-18. All
+34 numbered files (`00` through `20`, then `22` through `35`; document `21` is
+intentionally absent) and the folder README are present. Page
+[35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md) records the
+latest hardening iteration.
 
 Runtime status: implemented and verified by the split backend/frontend test
-suites and a production build. The workspace is not a Git repository, so this
-log is the durable record of the work rather than a commit history.
+suites, a production build, browser E2E, real Docker integration, and the
+mandatory hosted GitHub Actions path. The repository is on
+`codex/p1-production-hardening`; this log remains the engineering chronology
+and page 35 is the current P1 closeout.
 
-Schema version: `9`.
+Local SQLite schema version: `11`.
+
+Distributed PostgreSQL schema version: `3`.
 
 OpenAPI version: `0.4.0`; 63 paths, 69 operations, and 103 schemas.
 
@@ -148,8 +153,8 @@ incomplete:
 - Added `npm run typecheck:server` for production server modules and
   `npm run typecheck` for the server plus both TypeScript project references.
 - Added `.github/workflows/ci.yml` so pushes and pull requests install from the
-  lockfile, run static checks, both test suites, the production build, and a
-  production dependency audit.
+  lockfile, run static checks, both test suites, the production build,
+  documentation links, and a production dependency audit.
 - Kept the existing JavaScript runtime. The goal was to prove the code's
   boundary assumptions without introducing a build step into server startup or
   weakening checks with exclusions or `@ts-nocheck`.
@@ -164,10 +169,10 @@ incomplete:
   browser and container jobs explicitly gated by manual workflow inputs.
 - Added read-only token permissions, same-reference concurrency cancellation,
   job timeouts, npm caching, and production build artifact upload.
-- Documented that type checking is the supported static gate; no ESLint
-  policy exists in this iteration.
-- Recorded that the workflow is configured but has not run on a Git host
-  because this workspace is not a Git repository.
+- Added the curated ESLint policy to the aggregate verification command.
+- Observed GitHub Actions run `50030028688`: the mandatory `Verify` and
+  `Distributed Compose Smoke` jobs passed. Optional browser, container, and
+  protected live-provider jobs remain manual and were not run in that run.
 
 ### 10. Task terminal idempotency
 
@@ -234,19 +239,19 @@ npm.cmd run typecheck
 Server and TypeScript project references: passed
 
 npm.cmd run test:backend
-Backend:  110 discovered, 109 passed, 0 failed, 1 skipped
+Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated skips
 
 npm.cmd run build
 1,852 modules transformed
 31 chunks emitted
 No Vite large-chunk warning
-Main JavaScript chunks: 315.32 kB and 168.98 kB
+Main JavaScript chunks: 314.30 kB and 168.98 kB
 
 npm.cmd run test:web
-Frontend: 5 files passed, 23 tests passed, 0 failed
+Frontend: 5 files passed, 26 tests passed, 0 failed
 
 npm.cmd run test:e2e
-Browser:  five real PIDs, ordered events, reload recovery, failed-synthesizer
+Browser:  four real PIDs, ordered events, reload recovery, failed-synthesizer
           resume, cancellation/provider cleanup, worker management, and
           worker reaping passed
 
@@ -256,11 +261,10 @@ npm.cmd audit --omit=dev --audit-level=high
 
 The real-container lifecycle test was skipped on 2026-12-09 because it is
 gated by `TANDEM_SANDBOX_TEST_IMAGE` and Docker Desktop's Linux engine was not
-running. That historical limitation was resolved on 2026-12-16: Docker Engine
-29.3.1 started successfully, `node:24-slim` and `tandem-specialist:local` were
-prepared, the focused sandbox and specialist tests passed 13 of 13, and the
-Docker-backed full verification passed 133 of 134 backend tests with only the
-unset PostgreSQL integration test skipped.
+running. That historical limitation was resolved on 2026-12-16. On
+2026-12-18, Docker Engine 29.3.1 with `node:24-slim` and
+`tandem-specialist:local` passed 15 of 15 focused tests. The normal aggregate
+gate intentionally leaves six environment-gated tests skipped.
 
 The DAG HTTP path is now covered directly rather than inferred from store
 tests:
@@ -283,7 +287,7 @@ The frontend path is covered by five Vitest files:
 
 The browser path is covered by `scripts/browser-e2e.mjs`. It drives the
 production shell in headless Edge, creates an isolated account and workspace,
-submits DAG mode through the composer, verifies five real child-process PIDs
+submits DAG mode through the composer, verifies four real child-process PIDs
 and ordered workflow events, reloads the conversation, resumes a failed
 synthesizer with attempt 2, and cancels an active workflow while confirming
 provider cleanup and process reaping. It also registers a remote worker, opens
@@ -334,11 +338,11 @@ warning.
 
 The latest documentation pass verified:
 
-- 29 numbered files (`00` through `20`, then `22` through `29`) plus
+- 34 numbered files (`00` through `20`, then `22` through `35`) plus
   `README.md`;
 - `npm.cmd run audit:docs` resolves every relative Markdown link in
   `PROJECT_DOCUMENTATION`, including all explicit heading-fragment links across
-  the 48 Markdown files;
+  the current Markdown inventory;
 - superseded schema, test-count, execution-topology, lease, replay, and sandbox
   limitation wording appears only inside clearly labeled historical notices;
 - the current concurrency values are fallback `4`, environment ceiling `8`,
@@ -354,8 +358,8 @@ The latest documentation pass verified:
   to the current runtime documentation.
 
 The final closeout run also executed `npm.cmd run verify`: server static checks
-passed, the backend suite discovered 110 tests with 109 passing and the gated
-real-container test skipped, all 23 frontend tests passed, and the production
+passed, the backend suite discovered 143 tests with 137 passing and six
+environment-gated skips, all 26 frontend tests passed, and the production
 build completed with 1,852 transformed modules and 31 output chunks. The
 separate browser E2E result remains the verified DAG completion, hydration,
 reload, resume, cancellation, worker-management, and process-reaping run
@@ -370,8 +374,8 @@ claim:
 - SQLite WAL is a single-host control plane, not replicated HA.
 - Global claims serialize through `BEGIN IMMEDIATE`.
 - Remote worker protocol tests mock network and process boundaries.
-- No live Docker or Podman integration test has run in this workspace.
-- Windows Docker bind-mount behavior remains unverified on this machine.
+- Docker integration passed locally on Windows Docker Desktop; Podman and
+  other storage-driver combinations remain unverified.
 - Local DAG specialists are process-isolated but are not container-sandboxed.
 - Model-backed specialist execution still uses the server-side provider
   bridge.
@@ -409,6 +413,7 @@ server/durable-runtime.test.mjs
 server/remote-worker.test.mjs
 server/sandbox.test.mjs
 server/api.test.mjs
+server/distributed-metrics.test.mjs
 ```
 
 Documentation:
@@ -444,6 +449,12 @@ PROJECT_DOCUMENTATION/production-runtime-upgrade/26-SANDBOX-BOUNDARIES.md
 PROJECT_DOCUMENTATION/production-runtime-upgrade/27-ATTESTATION-BOUNDARIES.md
 PROJECT_DOCUMENTATION/production-runtime-upgrade/28-IDENTITY-TENANCY-BOUNDARIES.md
 PROJECT_DOCUMENTATION/production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md
+PROJECT_DOCUMENTATION/production-runtime-upgrade/30-PRODUCTION-BACKLOG-IMPLEMENTATION.md
+PROJECT_DOCUMENTATION/production-runtime-upgrade/31-SINGLE-HOST-DISTRIBUTED-FEASIBILITY.md
+PROJECT_DOCUMENTATION/production-runtime-upgrade/32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md
+PROJECT_DOCUMENTATION/production-runtime-upgrade/33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md
+PROJECT_DOCUMENTATION/production-runtime-upgrade/34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md
+PROJECT_DOCUMENTATION/production-runtime-upgrade/35-P1-PRODUCTION-HARDENING.md
 ```
 
 ## Completion Checklist
@@ -489,7 +500,7 @@ PROJECT_DOCUMENTATION/production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES
       capacity claims.
 - [x] Replace stale runtime documentation.
 - [x] Preserve older pages as historical records with notices.
-- [x] Verify all 29 numbered files (`00` through `20` and `22` through `29`)
+- [x] Verify all 34 numbered files (`00` through `20` and `22` through `35`)
       plus `README.md`.
 - [x] Resolve every relative Markdown link in `PROJECT_DOCUMENTATION`.
 - [x] Reconcile current parameter limits and retry event names.
@@ -498,15 +509,12 @@ PROJECT_DOCUMENTATION/production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES
 
 The next useful production steps are not more prompt personas. They are:
 
-1. Run a real Docker/Podman integration test on Windows and Linux.
-2. Connect the workspace to a Git host and observe the mandatory and optional
-   workflow jobs in hosted CI.
-3. Add a remote provider gateway if remote workers must perform model calls.
-4. Replace SQLite with PostgreSQL plus a queue when multi-host HA is required.
-5. Add signed worker registration or mutual TLS for non-local networks.
-6. Add dead-letter inspection and replay tooling.
-7. Add artifact storage for large task outputs instead of storing everything in
+1. Run the optional hosted browser, real-container, and protected
+   live-provider jobs; the mandatory hosted jobs already pass.
+2. Verify Podman and additional Docker storage-driver combinations.
+3. Replace SQLite with PostgreSQL plus a queue when multi-host HA is required.
+4. Add hardware-rooted worker attestation or mutual TLS for stronger trust.
+5. Add artifact storage for large task outputs instead of storing everything in
    SQLite JSON.
-8. Add dashboard and alert rules for the exported runtime metrics.
-9. Run the gated real-container test on a host with a working Docker or Podman
-   engine.
+6. Add dashboards, alerts, retention, and external aggregation for the exported
+   runtime metrics.

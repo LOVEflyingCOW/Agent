@@ -399,8 +399,11 @@ The Compose health state at the final implementation check showed healthy
   starts Compose, executes the live-provider DAG, and always tears down its
   CI-only stack.
 
-Hosted GitHub Actions execution has not been observed from this workspace.
-The workflow file and local commands are verified; hosted CI status is not.
+Hosted GitHub Actions run `50030028688` was observed with the required `Verify`
+and `Distributed Compose Smoke` jobs passing. The optional browser E2E,
+real-container integration, and protected real-provider jobs were not run in
+that observed workflow. Their successful hosted execution remains unverified
+unless a later dispatch is observed.
 
 ## Explicit Boundaries
 

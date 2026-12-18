@@ -306,12 +306,18 @@ The backend accepted a task graph, but `src/` had no `taskGraph` path. Users
 could not send a DAG from the composer, inspect graph topology, or see
 persisted `workflow_event` records. The feature existed mostly behind the API.
 
-The frontend now defines a bounded five-node default graph, sends it from DAG
-mode, consumes workflow events, merges task updates with graph metadata, and
-renders topology, dependency levels, concurrency, and persisted events.
+At that stage, the frontend defined a bounded five-node default graph, sent it
+from DAG mode, consumed workflow events, merged task updates with graph
+metadata, and rendered topology, dependency levels, concurrency, and persisted
+events.
 Vitest coverage verifies the graph helper, composer payload, agent panel
 topology display, and workspace event rendering. This is component-level
 coverage, not a browser-level end-to-end test.
+
+The later autonomous-planner iteration retained the five-node reviewable graph
+as an explicit contract, but changed the composer DAG button to request live
+planning without injecting that fixture. The deterministic fallback is four
+nodes. The browser E2E and Composer test now document that current behavior.
 
 ### Defect 56: The Root Test Command Tried to Execute Vitest Files with Node
 
@@ -713,6 +719,35 @@ workspace dirty when that snapshot differs from the last server-acknowledged
 snapshot. The browser E2E now verifies that a completed workflow survives a
 full reload under this boundary.
 
+### Defect 88: Distributed Counter Names Rendered a Duplicate `_total` Suffix
+
+The distributed runtime metric registry stored a counter name exactly as the
+caller supplied it, then appended `_total` during Prometheus rendering. Many
+callers already used Prometheus naming convention, so a source name such as
+`tandem_worker_claims_total` was exported as
+`tandem_worker_claims_total_total`.
+
+Two spellings of one logical counter created an inconsistent scrape contract
+and made dashboards depend on which caller happened to record a sample.
+Counter names are now normalized at the registry boundary by removing one
+existing `_total` suffix. Both `name` and `name_total` inputs produce one valid
+`name_total` series. The regression test exercises both spellings, checks the
+snapshot identity, and rejects any `_total_total` output.
+
+### Defect 89: Edge Kept a Temporary-Profile Handle During E2E Teardown
+
+The browser E2E passed its functional assertions, but shutdown could leave an
+Edge child process or descendant holding the isolated temporary profile. The
+cleanup path then failed with Windows `EPERM` while recursively deleting the
+profile directory. Killing only the immediate child was insufficient when the
+browser had created its own process tree.
+
+Teardown now waits for natural child exit before forcing termination. On
+Windows it uses `taskkill /PID <pid> /T /F` to terminate the whole tree, waits
+again for the child exit, and retries temporary-directory removal up to forty
+times. A clean rerun completed the same durable DAG, reload, resume, cancel, and
+worker-management scenarios without a cleanup warning.
+
 ## Why These Bugs Mattered
 
 The most important defects were not syntax errors. They were boundary errors:
@@ -753,7 +788,11 @@ The most important defects were not syntax errors. They were boundary errors:
 - nullable workflow state could be mistaken for present data;
 - external attachments could look typed while lacking a valid provider image
   URL;
-- optional Promise and queue results could hide undefined branches.
+- optional Promise and queue results could hide undefined branches;
+- a counter could be exported under two spellings because naming normalization
+  happened during rendering rather than ingestion;
+- a browser test could pass its product assertions and still leak the isolated
+  profile needed for repeatable cleanup.
 
 Those failures show why an agent platform needs explicit contracts across
 validation, persistence, process lifecycle, API, UI, and documentation.
@@ -789,6 +828,9 @@ Good tests answered questions such as:
   build failed, instead of reporting only a successful type check?
 - did the documentation link to the workflow that actually existed after the
   replacement?
+- did counters supplied with and without `_total` produce one valid series?
+- did the browser runner terminate the whole Edge process tree and release its
+  temporary profile after the assertions passed?
 
 Weak tests only checked that a component rendered or a function returned a
 truthy object. Claims about architecture require tests that can fail when the

@@ -6,9 +6,9 @@
 > for the current durable runtime. Schema version `4`, `35/35` tests,
 > sequential-only execution, and statements that durable queues, leases,
 > replay, resume, or a container sandbox did not exist are historical. The
-> current schema is `9`. The latest recorded verification discovered 110
-> backend tests: 109 passed and the gated real-container test was skipped. The
-> frontend suite passed 23 tests in 5 files. See
+> current schema is `9`. The latest aggregate P1 verification discovered 143
+> backend tests: 137 passed and 6 gated tests were skipped. The frontend suite
+> passed 26 tests in 5 files. See
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md).
 > Runtime metric semantics are documented in
 > [production-runtime-upgrade/16-METRICS-CONTRACT.md](production-runtime-upgrade/16-METRICS-CONTRACT.md).

@@ -7,12 +7,15 @@ after the durable runtime iteration. It records what was implemented, what was
 deliberately bounded, what could not be verified in the current environment,
 and why the selected designs were preferred.
 
-Snapshot date: 2026-12-16
+Original snapshot date: 2026-12-16. Reconciled with the P1 closeout on
+2026-12-18; [35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md) is
+the current hardening evidence.
 
-Repository baseline: `61cf158` on `main`, followed by an intentionally dirty,
-uncommitted worktree containing this iteration's changes. The original report
-incorrectly described that baseline as clean and the backlog as pending. This
-replacement records the actual final tree.
+Repository baseline: `61cf158` on `main`. The backlog moved through the P0 and
+P1 branches; the current P1 branch is `codex/p1-production-hardening`. The
+original report incorrectly described the starting tree as clean and the
+backlog as pending. This replacement records the implemented behavior and the
+later verification.
 
 Completion in this document means:
 
@@ -27,7 +30,7 @@ Completion in this document means:
 
 | Item | Result | Evidence and boundary |
 | --- | --- | --- |
-| GitHub-managed CI execution | Configured; hosted execution externally blocked | [ci.yml](../../.github/workflows/ci.yml) defines verification, manual Windows browser E2E, and manual real-container jobs. SSH/GitHub access was not available from this machine, so no hosted run is claimed. |
+| GitHub-managed CI execution | Mandatory hosted path observed | [ci.yml](../../.github/workflows/ci.yml) defines mandatory verification and distributed Compose jobs plus manual Windows browser, real-container, and protected live-provider jobs. GitHub Actions run `50030028688` passed `Verify` and `Distributed Compose Smoke`; the optional jobs were not dispatched. |
 | PostgreSQL migration | Implemented and verified locally | A schema-version-11 SQLite database can be copied to PostgreSQL with dry-run, verification, and schema rollback. An isolated PostgreSQL 17.12 instance passed the copy and rollback suite through `npm run test:postgres:embedded`. The live application still uses SQLite. |
 | Local specialist containerization | Implemented and verified with Docker | `Dockerfile.specialist` plus Docker/Podman stdio JSON-lines execution. Container mode fails closed. Docker Engine 29.3.1 on Linux/amd64 built the local specialist image and passed both real lifecycle tests; Podman remains a supported, unverified runtime path. |
 | Provider downgrade and rollback | Implemented | Workspace-scoped live-to-demo downgrade, persisted transition history, and rollback to the captured inherited or explicit provider state. Duplicate operations are rejected without duplicating state. |
@@ -108,15 +111,16 @@ The workflow in [ci.yml](../../.github/workflows/ci.yml) contains:
 The workflow dispatch inputs are `run_browser_e2e` and
 `run_container_integration`. They default to false.
 
-The requested remote is `git@github.com:LOVEflyingCOW/Agent.git`. The current
-remote remains `https://github.com/LOVEflyingCOW/Agent.git`. SSH attempts on
-ports 22 and 443 failed, and the GitHub CLI is unavailable on this machine.
-Therefore:
+The requested remote is `git@github.com:LOVEflyingCOW/Agent.git`. Direct SSH
+checks failed earlier on this machine, while the configured HTTPS transport
+supported the branch pushes used for hosted verification. GitHub Actions run
+`50030028688` observed:
 
 - the workflow is configured;
 - local verification passed;
-- hosted GitHub Actions execution was not observed;
-- no hosted success badge or run URL is claimed.
+- the mandatory `Verify` and `Distributed Compose Smoke` jobs passed;
+- the optional browser, real-container, and protected live-provider jobs were
+  not dispatched and are not claimed as hosted successes.
 
 ### 2. PostgreSQL Migration
 
@@ -626,12 +630,12 @@ deletion, provenance, and summarization cost are defined.
   specialist probe because the synthetic provider configuration lacked an
   endpoint. Adding the endpoint corrected the test fixture; no sandbox or
   worker security check was bypassed.
-- SSH access to GitHub failed on ports 22 and 443. The GitHub CLI (`gh`) is not
-  installed. The configured HTTPS remote also points HTTP traffic at the dead
-  local proxy `http://127.0.0.1:7890`, so the remote was not rewritten or
-  pushed.
-- A hosted GitHub Actions run could not be started or observed from this
-  environment, so workflow existence is not presented as execution proof.
+- Direct SSH access to GitHub failed on ports 22 and 443 in the earlier
+  environment. That did not prevent the later verified branch push through the
+  working HTTPS transport.
+- The first hosted run attempt was not observable. The later mandatory hosted
+  run `50030028688` supplied execution evidence; configured but undispatched
+  optional jobs remain explicitly unverified.
 
 ## Verification Evidence
 
@@ -657,6 +661,19 @@ Result on 2026-12-16 after the Docker-backed verification iteration:
   reported 0 vulnerabilities.
 - `git diff --check`: passed; Git emitted only Windows line-ending conversion
   warnings for files stored with LF.
+
+The later P1 closeout reran the aggregate gate on 2026-12-18:
+
+- ESLint, server checked JavaScript, and both TypeScript references passed;
+- backend tests: 143 discovered, 137 passed, 0 failed, 6 environment-gated
+  skips;
+- frontend tests: 26 passed in 5 files;
+- production build: 1,852 modules and 31 chunks, with main JavaScript bundles
+  at 314.30 kB and 168.98 kB;
+- browser E2E: four tasks, four PIDs, ten ordered events, reload, resume,
+  cancellation cleanup, worker management, and clean profile teardown;
+- real Docker sandbox and specialist suites: 15 discovered and 15 passed;
+- production dependency audit: 0 vulnerabilities.
 
 Dedicated PostgreSQL command:
 
@@ -708,7 +725,7 @@ The final audit passed with 293 checked links across 49 Markdown files.
 
 Checks not run or not available locally:
 
-- hosted GitHub Actions;
+- optional hosted browser, real-container, and protected live-provider jobs;
 - PostgreSQL migration against a separately managed staging or production
   server;
 - Podman execution of the sandbox and specialist images;
@@ -719,18 +736,19 @@ Checks not run or not available locally:
 
 ## GitHub Connection Procedure
 
-Once SSH access works from the machine:
+The mandatory hosted path has already been observed. To exercise the optional
+jobs after confirming repository credentials and environment setup:
 
 ```powershell
-ssh -T git@github.com
-git remote set-url origin git@github.com:LOVEflyingCOW/Agent.git
-git ls-remote origin
-git push -u origin main
+gh workflow run ci.yml -f run_browser_e2e=true
+gh workflow run ci.yml -f run_container_integration=true
+gh workflow run ci.yml -f run_real_provider_smoke=true
 ```
 
-Do not run `git remote set-url` until `ssh -T git@github.com` succeeds. After a
-push, open GitHub Actions and record the actual run. The browser and container
-jobs are manual `workflow_dispatch` jobs and must be started explicitly.
+Open GitHub Actions and record each actual job result. The browser, container,
+and protected live-provider jobs are manual `workflow_dispatch` jobs and must
+be started explicitly. The live-provider job also requires the
+`real-provider-smoke` environment and its provider secret.
 
 ## Remaining Production Boundaries
 
@@ -740,12 +758,11 @@ jobs are manual `workflow_dispatch` jobs and must be started explicitly.
   product.
 - Replace SQLite task claiming with a PostgreSQL `SKIP LOCKED` or dedicated
   queue design before multi-host workers.
-- Observe the configured CI PostgreSQL service run and rehearse migration,
-  rollback, and reconciliation against the target staging database.
+- Rehearse migration, rollback, and reconciliation against a target staging
+  database; the mandatory hosted CI PostgreSQL service has run.
 - Exercise the specialist image on Podman and on every additional supported
   container engine used by deployment.
-- Observe hosted CI, branch protection, artifacts, and dependency audit results
-  in GitHub.
+- Observe optional hosted integration jobs and configure branch protection.
 - Add an asynchronous, deletable long-term memory store if conversations must
   retain facts beyond the bounded 160-message retrieval scan.
 - Add OCR, audio/video processing, or a managed multimodal provider deliberately
@@ -754,8 +771,7 @@ jobs are manual `workflow_dispatch` jobs and must be started explicitly.
   runbooks for the active production database.
 - Add full browser E2E, security, contention, and failure-injection suites to a
   release gate.
-- Commit the dirty worktree only after reviewing the complete diff and running
-  the checks against the resulting commit.
+- Commit and push the reviewed P1 tree, then observe the resulting hosted run.
 
 ## Final Assessment
 
@@ -767,4 +783,5 @@ The important limitation is also part of the engineering result: this is a
 strong single-machine product foundation, not a fully production-ready
 distributed platform. PostgreSQL is prepared but not active, Docker sandbox and
 specialist containers are exercised locally while Podman remains unverified,
-and hosted CI is configured but was not observed running.
+and the mandatory hosted CI path passed while optional integration jobs remain
+explicitly undispatched.

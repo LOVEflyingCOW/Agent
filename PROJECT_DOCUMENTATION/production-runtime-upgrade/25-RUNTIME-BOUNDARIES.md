@@ -71,12 +71,12 @@ The following commands passed:
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 110 discovered, 109 passed, 0 failed, 1 gated Docker test skipped
-Frontend: 5 files, 23 tests passed
+Backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Frontend: 5 files, 26 tests passed
 Production build passed
 
 npm.cmd run test:e2e
-Passed DAG completion, five real child PIDs, 12 events, reload persistence,
+Passed DAG completion, four real child PIDs, 10 events, reload persistence,
 failed synthesizer resume with attempt 2, cancellation/provider cleanup,
 worker registration/disable, and worker reaping. The latest reload assertion
 also covers the workspace hydration gate and the synchronous `pagehide`
