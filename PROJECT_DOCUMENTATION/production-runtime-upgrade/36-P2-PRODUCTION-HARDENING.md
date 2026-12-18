@@ -180,6 +180,29 @@ Cancellation: provider active requests 0 and worker PID reaped
 Worker management: register, inspect, disable, and backend removal passed
 ```
 
+## Hosted CI Evidence
+
+Commit `44635be` was pushed to `codex/p2-production-hardening` and triggered
+[GitHub Actions CI run #8](https://github.com/LOVEflyingCOW/Agent/actions/runs/50219528262).
+
+Observed result:
+
+```text
+Run ID: 50219528262
+Conclusion: success
+Verify: success
+Distributed Compose Smoke: success
+Browser E2E: skipped (workflow_dispatch-only suite)
+Real Container Integration: skipped (workflow_dispatch-only suite)
+Real Provider Distributed Smoke: skipped (workflow_dispatch-only suite)
+```
+
+This proves the pushed commit passed hosted static checks, backend and frontend
+tests, the production build, the production dependency audit, and the
+distributed Docker Compose smoke. The skipped suites require an explicit manual
+dispatch and, for the live-provider suite, protected environment secrets; they
+are not represented here as hosted successes.
+
 ## Verification Boundaries
 
 - The frontend split changes transfer boundaries, not authorization. The server
@@ -192,7 +215,8 @@ Worker management: register, inspect, disable, and backend removal passed
   model.
 - `no-empty` prevents syntactically empty catch bodies. It cannot determine
   whether every non-empty fallback is semantically appropriate.
-- Hosted CI must be recorded only after the pushed branch is observed.
+- A skipped workflow-dispatch suite is intentional on a push run and does not
+  provide evidence for its manually gated scenario.
 
 ## Files Added or Changed
 
