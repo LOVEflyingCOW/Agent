@@ -15,8 +15,9 @@ smoke path, closed one hosted-CI test-gating gap, and reconciled documentation
 that had drifted from the current runtime. The aggregate local gate,
 production build, browser E2E, embedded PostgreSQL suite, real Docker sandbox
 suites, and Compose smoke all passed on this source tree. The optional hosted
-browser, real-container, and protected live-provider jobs were not dispatched
-during this audit.
+browser, real-container, and protected live-provider jobs were intentionally
+skipped by their workflow gates during the final hosted run and remain
+unclaimed as hosted successes.
 
 This page is the current release record. Pages that describe schema `3`,
 `schema version 9`, or earlier test counts are historical unless their notice
@@ -42,6 +43,7 @@ with Node.js 24 and Docker Desktop's Linux engine available:
 | `npm.cmd run smoke:distributed` | Passed against the running Compose stack: 19 tasks, `worker-a`/`worker-b`/`worker-c`, 40 REST events, 40 SSE events, replay after sequence 20, sandbox cleanup, cancellation, and dead-letter persistence. |
 | `npm.cmd audit --omit=dev --audit-level=high` | 0 vulnerabilities in production dependencies. |
 | `npm.cmd run audit:docs` | 346 links across 56 Markdown files passed after the final index update. |
+| Hosted run [`50237498230`](https://github.com/LOVEflyingCOW/Agent/actions/runs/50237498230) | Attached to commit `cbe9920167a668f7334f53d95717de1fe23aad63`. `Verify` and `Distributed Compose Smoke` passed; the three protected/optional jobs were skipped by their workflow gates. |
 | `git diff --check` | Passed with no whitespace errors. |
 
 The build output from the aggregate gate was:
@@ -68,7 +70,7 @@ different deployment topology.
 | Docker sandbox | Real local Docker tests passed 10/10. | Docker 29.3.1 on this host is verified. Podman and other storage drivers are not verified. |
 | Specialist container | Real local specialist-container tests passed 5/5. | The local image path is verified. Remote multi-host image distribution is not verified. |
 | Live provider DAG | The protected smoke exists and refuses offline/demo configuration. | It was not dispatched or observed in this audit. No live-provider distributed success is claimed. |
-| Hosted browser/container jobs | The workflow defines manual jobs. | They were not observed as successful hosted runs in this audit. Local equivalents are recorded separately. |
+| Hosted browser/container jobs | Hosted run `50237498230` skipped `Browser E2E`, `Real Container Integration`, and `Real Provider Distributed Smoke`. | No hosted success is claimed for those protected or optional paths. Local equivalents are recorded separately. |
 | TPM or hardware attestation | Worker claims use software Ed25519 attestations. | TPM, TEE, or hardware-rooted attestation is not implemented or verified. |
 | Formal security audit | Local tests exercise policy boundaries and sandbox construction. | No external audit, penetration test, or formal certification exists. |
 | Exactly-once external effects | Durable operation keys and request hashes prevent duplicate local workflow creation and provider-effect replay. | Exactly-once external side effects still require the receiver to enforce the same idempotency key. |
@@ -245,8 +247,18 @@ Do not claim any of the following without new evidence:
 
 ## Hosted Final Rerun
 
-The final commit containing this page must be pushed before a hosted run can
-be attributed to it. The exact GitHub Actions run ID and observed jobs will be
-recorded here after that push. Until then, only the preceding P2 run
-`50219528262` is historical evidence; it is not proof of the final document
-revision.
+Commit `cbe9920167a668f7334f53d95717de1fe23aad63` was pushed to
+`p2-production-hardening` and triggered GitHub Actions run
+[`50237498230`](https://github.com/LOVEflyingCOW/Agent/actions/runs/50237498230).
+
+| Job | Job ID | Observed result |
+| --- | --- | --- |
+| `Verify` | `154941879289` | Completed successfully. Ran dependency installation, static checks, tests, production build, dependency audit, and build-artifact upload. |
+| `Distributed Compose Smoke` | `154942431342` | Completed successfully. |
+| `Browser E2E` | `154942434118` | Skipped by the workflow gate. |
+| `Real Container Integration` | `154942433469` | Skipped by the workflow gate. |
+| `Real Provider Distributed Smoke` | `154942434637` | Skipped by the workflow gate; no live-provider result is claimed. |
+
+This hosted evidence is valid for commit `cbe9920`. A later documentation-only
+commit that records this result does not change the tested application source,
+and its own `Verify` run is the final check for the repository documentation.
