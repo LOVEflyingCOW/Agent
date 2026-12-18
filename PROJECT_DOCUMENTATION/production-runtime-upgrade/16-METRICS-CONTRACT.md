@@ -338,7 +338,7 @@ node --test server/api.test.mjs
 50 tests, 50 passed, 0 failed
 
 npm.cmd run test:backend
-165 discovered, 156 passed, 0 failed, 9 environment-gated skips
+172 discovered, 163 passed, 0 failed, 9 environment-gated skips
 
 npm.cmd run test:web
 5 files, 26 tests passed, 0 failed
@@ -361,8 +361,9 @@ npm.cmd audit --omit=dev
 0 vulnerabilities
 ```
 
-The six default skips are environment gates. The Docker-backed sandbox and
-specialist suites were run separately and passed 15 of 15 tests.
+The nine default skips are environment gates. The Docker-backed and rootless
+Podman sandbox and specialist suites were run separately; each runtime passed
+11 sandbox tests and 5 specialist tests.
 
 Focused behavior covered by the metrics tests:
 

@@ -143,8 +143,9 @@ undocumented environment variable that only a developer can remember.
 The earlier local Docker Desktop blocker was resolved on 2026-12-16. Docker
 Engine 29.3.1 built `tandem-specialist:local`, and the real sandbox and
 specialist tests passed 13 of 13 together. A broader local rerun on 2026-12-18
-passed 15 of 15. The hosted container job remains unobserved because it is a
-manual job.
+passed 11 sandbox tests and 5 specialist tests on Docker. The same 16 focused
+tests passed with rootless Podman 5.8.10/5.8.11. The optional hosted container
+and Podman jobs remain unobserved because they are manual jobs.
 
 ### Distributed Compose
 
@@ -281,7 +282,7 @@ The following local checks passed after the workflow and package changes:
 ```text
 npm.cmd run verify
   typecheck: passed
-  backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated skips
+  backend: 172 discovered, 163 passed, 0 failed, 9 environment-gated skips
   frontend: 5 files, 26 tests passed
   build: 1,852 modules transformed, 32 chunks, passed
 
@@ -357,8 +358,9 @@ Verified on hosted CI:
 
 Still environment-blocked:
 
-- Podman execution on this Windows machine;
-- Windows container bind-mount compatibility;
+- hosted Podman job observation;
+- Windows container bind-mount compatibility beyond the tested Docker Desktop
+  configuration;
 - hardware-backed worker attestation.
 
 Do not describe the configured optional jobs as passed. A workflow definition

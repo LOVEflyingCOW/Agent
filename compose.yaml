@@ -42,6 +42,9 @@ x-api-environment: &api-environment
   TANDEM_MODEL_TIMEOUT_MS: ${TANDEM_DISTRIBUTED_MODEL_TIMEOUT_MS:-120000}
   TANDEM_MODEL_VISION: ${TANDEM_DISTRIBUTED_MODEL_VISION:-0}
   TANDEM_MODEL_EFFECT_LEASE_MS: ${TANDEM_DISTRIBUTED_MODEL_EFFECT_LEASE_MS:-90000}
+  TANDEM_LEASE_RECONCILE_INTERVAL_MS: ${TANDEM_LEASE_RECONCILE_INTERVAL_MS:-15000}
+  TANDEM_LEASE_RECONCILE_WORKSPACE_LIMIT: ${TANDEM_LEASE_RECONCILE_WORKSPACE_LIMIT:-100}
+  TANDEM_LEASE_RECONCILE_ATTEMPT_BATCH: ${TANDEM_LEASE_RECONCILE_ATTEMPT_BATCH:-100}
 
 services:
   postgres:
@@ -64,6 +67,7 @@ services:
     command: ["node", "server/distributed/bootstrap-index.mjs"]
     environment:
       <<: *runtime-common
+      TANDEM_BOOTSTRAP_WORKSPACE_ID: ${TANDEM_BOOTSTRAP_WORKSPACE_ID:-ws-distributed-demo}
       TANDEM_STORE: postgres
       TANDEM_PG_MIGRATION_URL: postgres://tandem:${TANDEM_POSTGRES_PASSWORD:-tandem_local_only}@postgres:5432/tandem
       TANDEM_PG_RUNTIME_ROLE: ${TANDEM_PG_RUNTIME_ROLE:-tandem_runtime}
@@ -184,7 +188,7 @@ services:
       HOME: /tmp
       TANDEM_SANDBOX_BROKER_PORT: "8791"
       TANDEM_SANDBOX_RUNTIME: docker
-      TANDEM_SANDBOX_VOLUME_NAME: tandem-sandbox-work
+      TANDEM_SANDBOX_VOLUME_NAME: ${TANDEM_SANDBOX_VOLUME_NAME:-tandem-sandbox-work}
       TANDEM_SANDBOX_WORK: /var/lib/tandem/sandbox-work
       TANDEM_SANDBOX_SNAPSHOTS: /var/lib/tandem/sandbox-snapshots
       TANDEM_SANDBOX_ALLOWED_IMAGES: ${TANDEM_SANDBOX_ALLOWED_IMAGES:-node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8}
@@ -226,6 +230,9 @@ services:
       TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
       TANDEM_WORKER_CAPACITY: "2"
       TANDEM_WORKER_ROLES: researcher,coder,reviewer,synthesizer
+      TANDEM_WORKER_LEASE_SECONDS: ${TANDEM_WORKER_LEASE_SECONDS:-30}
+      TANDEM_WORKER_HEARTBEAT_INTERVAL_MS: ${TANDEM_WORKER_HEARTBEAT_INTERVAL_MS:-5000}
+      TANDEM_WORKER_SHUTDOWN_TIMEOUT_MS: ${TANDEM_WORKER_SHUTDOWN_TIMEOUT_MS:-15000}
     depends_on:
       api-a:
         condition: service_healthy
@@ -264,6 +271,9 @@ services:
       TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
       TANDEM_WORKER_CAPACITY: "2"
       TANDEM_WORKER_ROLES: researcher,coder,reviewer,synthesizer
+      TANDEM_WORKER_LEASE_SECONDS: ${TANDEM_WORKER_LEASE_SECONDS:-30}
+      TANDEM_WORKER_HEARTBEAT_INTERVAL_MS: ${TANDEM_WORKER_HEARTBEAT_INTERVAL_MS:-5000}
+      TANDEM_WORKER_SHUTDOWN_TIMEOUT_MS: ${TANDEM_WORKER_SHUTDOWN_TIMEOUT_MS:-15000}
     depends_on:
       api-a:
         condition: service_healthy
@@ -302,6 +312,9 @@ services:
       TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
       TANDEM_WORKER_CAPACITY: "2"
       TANDEM_WORKER_ROLES: researcher,coder,reviewer,synthesizer
+      TANDEM_WORKER_LEASE_SECONDS: ${TANDEM_WORKER_LEASE_SECONDS:-30}
+      TANDEM_WORKER_HEARTBEAT_INTERVAL_MS: ${TANDEM_WORKER_HEARTBEAT_INTERVAL_MS:-5000}
+      TANDEM_WORKER_SHUTDOWN_TIMEOUT_MS: ${TANDEM_WORKER_SHUTDOWN_TIMEOUT_MS:-15000}
     depends_on:
       api-a:
         condition: service_healthy
@@ -333,4 +346,4 @@ volumes:
   repository-transactions:
   sandbox-snapshots:
   tandem-sandbox-work:
-    name: tandem-sandbox-work
+    name: ${TANDEM_SANDBOX_VOLUME_NAME:-tandem-sandbox-work}

@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import {
   mkdirSync,
@@ -327,6 +328,7 @@ async function startTandem({
       HOST: "127.0.0.1",
       PORT: String(port),
       NODE_ENV: "production",
+      TANDEM_MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
       TANDEM_MODEL_PROVIDER: "demo",
       TANDEM_FAST_TIMING: "1",
       TANDEM_DATA_DIR: dataDirectory,

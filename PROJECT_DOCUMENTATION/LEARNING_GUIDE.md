@@ -12,7 +12,7 @@
 > PostgreSQL schema version `5`, bounded parallel DAG execution, authenticated
 > workers, durable leases and retries, checkpoint replay and resume, hybrid
 > knowledge retrieval, and a fail-closed remote container sandbox. The latest
-> aggregate verification discovered 165 backend tests: 156 passed and 9 gated
+> aggregate verification discovered 172 backend tests: 163 passed and 9 gated
 > tests were skipped. The frontend suite passed 26 tests in 5 files. The final
 > audit is in
 > [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).

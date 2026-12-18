@@ -182,10 +182,22 @@ export class SqliteWorkflowStore {
     if (!normalizedWorkspaceId) {
       throw new Error("workspaceId is required.");
     }
-    const workflows = this.store.reconcileInterruptedAgentWorkflows(
+    const expired = this.store.expireAgentTaskLeases(
       normalizedWorkspaceId,
+      null,
+      limit,
     );
-    return workflows.slice(0, limit);
+    return expired.map((item) => ({
+      ...item,
+      workflow: this.store.reconcileAgentWorkflowStatus(
+        normalizedWorkspaceId,
+        item.workflowId,
+      ),
+    }));
+  }
+
+  async listWorkspaceIdsWithExpiredAttempts(limit = 100) {
+    return this.store.listWorkspaceIdsWithExpiredAgentAttempts(limit);
   }
 
   async cancelWorkflow(workspaceId, workflowId, reason) {

@@ -8,8 +8,8 @@
 > [../production-runtime-upgrade/10-OPERATIONS-AND-TROUBLESHOOTING.md](../production-runtime-upgrade/10-OPERATIONS-AND-TROUBLESHOOTING.md).
 > The `35/35` result, schema version `4`, sequential-only execution, and
 > statements that queues, leases, replay, resume, or a sandbox were absent are
-> historical. The latest aggregate P2 verification discovered 165 backend
-> tests: 156 passed and 9 gated tests were skipped. The frontend suite passed
+> historical. The latest aggregate P2 verification discovered 172 backend
+> tests: 163 passed and 9 gated tests were skipped. The frontend suite passed
 > 26 tests in 5 files. The current local SQLite schema is `11` and the
 > distributed PostgreSQL schema is `5`. Runtime metric
 > semantics are documented in

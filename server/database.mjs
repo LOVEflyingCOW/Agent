@@ -1528,6 +1528,23 @@ export class WorkspaceStore {
     );
   }
 
+  listWorkspaceIdsWithExpiredAgentAttempts(limit = 100) {
+    const maximum = clampInteger(limit, 1, 500, 100);
+    const now = new Date().toISOString();
+    return this.db
+      .prepare(
+        `SELECT DISTINCT task.workspace_id
+         FROM task_attempts AS attempt
+         JOIN agent_tasks AS task ON task.id = attempt.task_id
+         WHERE attempt.status = 'running'
+           AND attempt.lease_expires_at <= ?
+         ORDER BY task.workspace_id
+         LIMIT ?`,
+      )
+      .all(now, maximum)
+      .map((row) => String(row.workspace_id));
+  }
+
   failBlockedAgentTasksInTransaction(workspaceId, workflowId) {
     const now = new Date().toISOString();
     const workflow = this.db
@@ -1597,13 +1614,13 @@ export class WorkspaceStore {
    * @param {string} workspaceId
    * @param {string | null} [workflowId]
    */
-  expireAgentTaskLeases(workspaceId, workflowId = null) {
+  expireAgentTaskLeases(workspaceId, workflowId = null, limit = 500) {
     assertWorkspaceId(workspaceId);
     const workflow = workflowId
       ? requiredString(workflowId, "workflowId", 120)
       : null;
     return this.withTransaction(() =>
-      this.expireAgentTaskLeasesInTransaction(workspaceId, workflow),
+      this.expireAgentTaskLeasesInTransaction(workspaceId, workflow, limit),
     );
   }
 
@@ -1611,8 +1628,9 @@ export class WorkspaceStore {
    * @param {string} workspaceId
    * @param {string | null} [workflowId]
    */
-  expireAgentTaskLeasesInTransaction(workspaceId, workflowId = null) {
+  expireAgentTaskLeasesInTransaction(workspaceId, workflowId = null, limit = 500) {
     const now = new Date().toISOString();
+    const maximum = clampInteger(limit, 1, 500, 500);
     const rows = this.db
       .prepare(
         `SELECT a.id, a.workflow_id, a.task_id, a.attempt_number,
@@ -1622,9 +1640,11 @@ export class WorkspaceStore {
          JOIN agent_workflows w ON w.id = a.workflow_id AND w.workspace_id = ?
          WHERE a.status = 'running'
            AND a.lease_expires_at <= ?
-           AND (? IS NULL OR a.workflow_id = ?)`,
+           AND (? IS NULL OR a.workflow_id = ?)
+         ORDER BY a.lease_expires_at
+         LIMIT ?`,
       )
-      .all(workspaceId, workspaceId, now, workflowId, workflowId);
+      .all(workspaceId, workspaceId, now, workflowId, workflowId, maximum);
     const expired = [];
     for (const row of rows) {
       const attemptUpdate = this.db

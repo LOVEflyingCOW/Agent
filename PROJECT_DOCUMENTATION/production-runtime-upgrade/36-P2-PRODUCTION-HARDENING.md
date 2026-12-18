@@ -150,7 +150,7 @@ Result:
 ESLint: passed
 Server checked-JavaScript contracts: passed
 TypeScript project references: passed
-Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated skips
+Backend: 172 discovered, 163 passed, 0 failed, 9 environment-gated skips
 Frontend: 5 files, 26 tests passed, 0 failed
 Build: 1,852 modules, 32 chunks, no large-chunk warning
 Documentation links: 332 links across 55 Markdown files

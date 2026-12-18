@@ -6,6 +6,7 @@ import {
 } from "./configuration.mjs";
 import { WorkflowEventHub } from "./event-hub.mjs";
 import { createDistributedHttpApp } from "./http-api.mjs";
+import { LeaseReconciler } from "./lease-reconciler.mjs";
 import { RuntimeMetrics } from "./metrics.mjs";
 import { createWorkflowStore } from "./store-factory.mjs";
 
@@ -70,6 +71,28 @@ const eventHub = new WorkflowEventHub({
     1,
     2_000,
     500,
+  ),
+});
+const leaseReconciler = new LeaseReconciler({
+  store,
+  metrics,
+  intervalMs: integer(
+    process.env.TANDEM_LEASE_RECONCILE_INTERVAL_MS,
+    250,
+    300_000,
+    15_000,
+  ),
+  workspaceLimit: integer(
+    process.env.TANDEM_LEASE_RECONCILE_WORKSPACE_LIMIT,
+    1,
+    500,
+    100,
+  ),
+  attemptBatchSize: integer(
+    process.env.TANDEM_LEASE_RECONCILE_ATTEMPT_BATCH,
+    1,
+    500,
+    100,
   ),
 });
 const app = createDistributedHttpApp({
@@ -152,6 +175,7 @@ const server = app.listen(port, host, () => {
   );
 });
 eventHub.start();
+leaseReconciler.start();
 
 let shuttingDown = false;
 const shutdown = async (signal) => {
@@ -162,6 +186,7 @@ const shutdown = async (signal) => {
     server.closeAllConnections?.();
   }, 10_000);
   timer.unref?.();
+  await leaseReconciler.stop();
   await eventHub.stop();
   server.close(async () => {
     clearTimeout(timer);
@@ -174,6 +199,7 @@ process.on("SIGINT", () => void shutdown("SIGINT"));
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
 server.on("error", async (error) => {
   console.error("Distributed API failed to listen", error);
+  await leaseReconciler.stop();
   await eventHub.stop();
   await closeStore();
   process.exit(1);

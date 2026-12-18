@@ -42,6 +42,7 @@ test(
       rmSync(root, { recursive: true, force: true });
     });
     await assertWorkflowContract(store, "sqlite");
+    await assertExpiredLeaseReclaim(store, "sqlite");
   },
 );
 
@@ -66,6 +67,7 @@ test(
     await applyDistributedSchema(pool);
     const store = new PostgresWorkflowStore({ pool });
     await assertWorkflowContract(store, "postgres");
+    await assertExpiredLeaseReclaim(store, "postgres");
     await assertPostgresConcurrentClaimCompletion(store);
   },
 );
@@ -711,6 +713,138 @@ async function assertPostgresConcurrentClaimCompletion(store) {
     events.map((event) => event.sequence),
     events.map((_, index) => index + 1),
   );
+}
+
+async function assertExpiredLeaseReclaim(store, label) {
+  const workspaceId = `ws-reclaim-${randomUUID()}`;
+  await store.createWorkspace({
+    id: workspaceId,
+    name: `${label} lease reclamation`,
+    repositoryKey: `repo-reclaim-${randomUUID()}`,
+  });
+  const worker = await store.createWorker({
+    id: `worker-reclaim-${randomUUID()}`,
+    workspaceId,
+    name: `${label} reclaim worker`,
+    tokenHash: randomBytes(32).toString("hex"),
+    roles: ["coder"],
+    sandboxMode: "process-only",
+    capacity: 2,
+  });
+  const expiredWorkflow = await store.createWorkflow(workspaceId, {
+    key: `${label}-expired-lease`,
+    nodes: [
+      {
+        key: "expired",
+        role: "coder",
+        title: "Expired attempt",
+        maxAttempts: 2,
+        retryDelayMs: 0,
+      },
+    ],
+  });
+  const liveWorkflow = await store.createWorkflow(workspaceId, {
+    key: `${label}-live-lease`,
+    nodes: [
+      {
+        key: "live",
+        role: "coder",
+        title: "Live attempt",
+        maxAttempts: 2,
+        retryDelayMs: 0,
+      },
+    ],
+  });
+  const expiredClaim = await store.claimReadyTask({
+    workspaceId,
+    workflowId: expiredWorkflow.id,
+    workerId: worker.id,
+    roles: ["coder"],
+    leaseSeconds: 30,
+  });
+  const liveClaim = await store.claimReadyTask({
+    workspaceId,
+    workflowId: liveWorkflow.id,
+    workerId: worker.id,
+    roles: ["coder"],
+    leaseSeconds: 30,
+  });
+  assert.ok(expiredClaim?.attempt?.id);
+  assert.ok(liveClaim?.attempt?.id);
+  await forceExpiredLease(store, expiredClaim.attempt.id);
+
+  const discovered = await store.listWorkspaceIdsWithExpiredAttempts(100);
+  assert.ok(discovered.includes(workspaceId));
+  const reclaimed = await store.reclaimExpiredAttempts(workspaceId, 10);
+  assert.equal(reclaimed.length, 1);
+  assert.equal(reclaimed[0].attemptId, expiredClaim.attempt.id);
+
+  const liveAttempt = await store.getTaskAttempt(
+    workspaceId,
+    liveWorkflow.id,
+    liveClaim.attempt.id,
+  );
+  assert.equal(liveAttempt.status, "running");
+  const reclaimedWorkflow = await store.getWorkflow(
+    workspaceId,
+    expiredWorkflow.id,
+  );
+  assert.equal(reclaimedWorkflow.tasks[0].status, "queued");
+  const events = await store.listEventsAfter(
+    workspaceId,
+    expiredWorkflow.id,
+    0,
+    100,
+  );
+  assert.ok(events.some((event) => event.type === "task.lease_expired"));
+
+  await store.completeAttempt({
+    workspaceId,
+    workflowId: liveWorkflow.id,
+    attemptId: liveClaim.attempt.id,
+    workerId: worker.id,
+    leaseToken: liveClaim.attempt.leaseToken,
+    output: { status: "live lease completed" },
+  });
+  const retry = await store.claimReadyTask({
+    workspaceId,
+    workflowId: expiredWorkflow.id,
+    workerId: worker.id,
+    roles: ["coder"],
+    leaseSeconds: 30,
+  });
+  assert.equal(retry.attempt.number, 2);
+  await store.completeAttempt({
+    workspaceId,
+    workflowId: expiredWorkflow.id,
+    attemptId: retry.attempt.id,
+    workerId: worker.id,
+    leaseToken: retry.attempt.leaseToken,
+    output: { status: "retried after expiry" },
+  });
+}
+
+async function forceExpiredLease(store, attemptId) {
+  if (store.pool?.query) {
+    await store.pool.query(
+      `UPDATE task_attempts
+       SET lease_expires_at = clock_timestamp() - interval '1 second'
+       WHERE id = $1`,
+      [attemptId],
+    );
+    return;
+  }
+  if (store.store?.db?.prepare) {
+    store.store.db
+      .prepare(
+        `UPDATE task_attempts
+         SET lease_expires_at = ?
+         WHERE id = ?`,
+      )
+      .run(new Date(Date.now() - 1_000).toISOString(), attemptId);
+    return;
+  }
+  throw new Error("The test store does not expose lease state.");
 }
 
 function postgresUrlWithSchema(connectionString, schema) {

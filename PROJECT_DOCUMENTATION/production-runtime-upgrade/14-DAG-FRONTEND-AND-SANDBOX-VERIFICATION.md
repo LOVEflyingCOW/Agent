@@ -184,12 +184,12 @@ The Docker backend was repaired later by enabling the WSL2 and Virtual Machine
 Platform features and restoring `hypervisorlaunchtype auto`. On 2026-12-16,
 Docker Engine 29.3.1 and `node:24-slim` passed the real lifecycle test, and
 `tandem-specialist:local` passed the real specialist container test. The
-focused suite then reported 13 passed, 0 failed, and 0 skipped. A broader rerun
-on 2026-12-18 used the same Docker engine, `node:24-slim`, and
-`tandem-specialist:local`; the sandbox and specialist suites together reported
-15 passed, 0 failed, and 0 skipped. This verifies the tested Windows/Docker
-Desktop bind mount; it does not claim Podman or every possible host path
-mapping.
+focused suite then reported 13 passed, 0 failed, and 0 skipped. Later reruns on
+2026-12-18 used Docker Engine 29.3.1 and rootless Podman 5.8.10/5.8.11 with
+`node:24-slim` and `tandem-specialist:local`; each runtime passed 11 sandbox
+tests and 5 specialist tests. This verifies the tested Windows Docker Desktop
+bind mount and the local rootless Podman configuration; it does not claim every
+host path mapping or hosted Podman execution.
 
 ## Commands and Results
 
@@ -215,7 +215,7 @@ After the P1 worker-management, browser, metrics, and server-contract pass, the
 current aggregate snapshot became:
 
 ```text
-Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
+Backend:  172 discovered, 163 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files passed, 26 tests passed, 0 failed
 Build:    1,852 modules transformed, 32 chunks, production build passed
 Vite:     no large-chunk warning

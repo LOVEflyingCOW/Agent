@@ -19,7 +19,7 @@ The application source is in the project root, one directory above
 | Persistent queues      | PostgreSQL tasks, attempts, lease fences, retries, recovery, dead letters, and a model-effect outbox        | External exactly-once behavior requires the receiver to honor idempotency keys                     |
 | Checkpoint and replay  | Versioned checkpoint state plus gapless per-workflow ordered events and incremental SSE replay                | State replay, not deterministic provider-token replay                                              |
 | Repository authority   | One service owns repository and journal volumes, operation keys, baseline checks, and serialized writes      | One logical writer limits throughput; not a distributed Git service                                |
-| OS sandbox             | Broker-mediated Docker execution with digest allowlist, no network, non-root user, and cleanup verification  | Hardened container boundary, not a formally audited OS/microVM sandbox; Podman is unverified       |
+| OS sandbox             | Broker-mediated Docker or rootless Podman execution with digest allowlist, no network, non-root user, and cleanup verification | Hardened container boundary, not a formally audited OS/microVM sandbox; hosted Podman is not verified |
 | Server contracts       | Checked JavaScript contracts at provider, IPC, HTTP, SQLite, PostgreSQL, queue, and internal-service edges   | Runtime remains JavaScript; static checks do not replace integration tests                         |
 | Knowledge search       | Lexical plus local or remote embedding similarity                                                            | Local feature hashing is approximate; no large-corpus relevance benchmark                          |
 
@@ -107,6 +107,7 @@ Study and operate it:
 - [35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md)
 - [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md)
 - [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md)
+- [38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](38-EXTERNAL-ENVIRONMENT-EVIDENCE.md)
 
 ## Architecture in One Page
 
@@ -130,7 +131,7 @@ The optional distributed path is:
 ```text
                     api-a  <------>  api-b
                       |                |
-                      +---- PostgreSQL schema 5
+                      +---- PostgreSQL schema 6
                                |
               +----------------+----------------+
               |                |                |
@@ -213,19 +214,20 @@ Verified in the repository:
   references.
 - `npm.cmd run verify` passes the aggregate static checks, both test suites,
   and production build.
-- GitHub Actions run `50219528262` passed the mandatory `Verify` and
-  `Distributed Compose Smoke` jobs for the preceding P2 commit. The final
-  audited source rerun is recorded in
+- GitHub Actions run `50237498230` passed the mandatory `Verify` and
+  `Distributed Compose Smoke` jobs for commit `cbe9920`. The current source
+  tree's rerun is recorded in
   [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
   The protected live-provider, Windows browser, and optional real-container
   jobs were not dispatched in that run; their configured existence is not
   presented as hosted execution evidence.
 - `npm.cmd run test:postgres:embedded` passes 12 tests covering the distributed
   store, HTTP/configuration contracts, and embedded PostgreSQL behavior.
-- `npm.cmd run test:distributed` discovers 29 tests: 24 pass and 5
+- `npm.cmd run test:distributed` discovers 32 tests: 27 pass and 5
   PostgreSQL-gated contracts run through `test:postgres:embedded`.
-- `node --test server/sandbox.test.mjs` passes 10 tests, including real Docker
-  container and named-volume execution.
+- `node --test server/sandbox.test.mjs` passes 11 tests, including real Docker
+  container and named-volume execution. The same suite passes 11/11 with
+  rootless Podman.
 - `node --test server/distributed-sandbox-broker.test.mjs` passes the ownership
   token regression test.
 - `npm.cmd run smoke:distributed` passes against the running Compose profile.
@@ -239,8 +241,8 @@ Verified in the repository:
 - `npm.cmd run verify:compose-provider-scope` proves from rendered Compose
   configuration that `TANDEM_MODEL_API_KEY` reaches only `api-a` and `api-b`,
   never workers or infrastructure services.
-- `npm.cmd run verify` passes the clean aggregate gate with 165 backend tests
-  discovered, 156 passed, and nine environment-gated skips; all 26 frontend
+- `npm.cmd run verify` passes the clean aggregate gate with 172 backend tests
+  discovered, 163 passed, and nine environment-gated skips; all 26 frontend
   tests pass.
 - `npm.cmd run build` passes with 1,852 transformed modules and 32 chunks. The
   initial entry is 259.15 kB (81.22 kB gzip), the shared chunk is 168.98 kB
@@ -295,13 +297,15 @@ Mocked in tests:
 Verified on the implementation host but not yet in hosted CI:
 
 - real Docker container and named-volume lifecycle execution with Docker
-  29.3.1; the focused suite passed 15 of 15 tests on 2026-12-18;
+  29.3.1; the focused suite passed 16 of 16 tests on 2026-12-18;
+- rootless Podman container and named-volume lifecycle execution with Podman
+  5.8.10/5.8.11; the focused suite passed 16 of 16 tests on 2026-12-18;
 - local Windows Edge browser E2E, including reload, resume, cancellation,
   provider cleanup, worker management, and clean process-tree teardown;
 
 Not verified in this workspace:
 
-- Podman execution remains unverified;
+- hosted Podman execution remains unverified;
 - Windows bind-mount compatibility across every Docker Desktop configuration;
 - multi-host deployment, PostgreSQL failover, and replicated high availability;
 - a successful hosted live-provider smoke; implementation, credential scoping,
@@ -361,8 +365,8 @@ For an interview or portfolio review:
 3. Dispatch the protected real-provider smoke from GitHub Actions and record
    its run URL, then extend provider-failure probes to timeout, cancellation,
    and upstream error behavior.
-4. Test Podman and additional Docker Desktop storage-driver/mount
-   combinations.
+4. Observe the hosted Podman job and test additional Docker Desktop
+   storage-driver/mount combinations.
 5. Add multi-host scheduling and managed PostgreSQL failover only as a separate
    architecture and operations project.
 

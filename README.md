@@ -508,7 +508,7 @@ The optional distributed path is:
 ```text
                     api-a  <------>  api-b
                       |                |
-                      +---- PostgreSQL schema 5
+                      +---- PostgreSQL schema 6
                                |
               +----------------+----------------+
               |                |                |
@@ -735,7 +735,8 @@ registration itself is an owner-only API operation.
 
 Worker attestation is software-signed nonce verification. It is not TPM-backed
 or hardware-rooted remote attestation. Real container and named-volume
-lifecycle tests pass locally with Docker 29.3.1; Podman remains unverified.
+lifecycle tests pass locally with Docker 29.3.1 and rootless Podman
+5.8.10/5.8.11. Hosted Podman execution remains unverified.
 
 The standalone remote-worker registration flow above is the local SQLite
 application path. The distributed Compose profile uses `worker-a`,
@@ -860,7 +861,7 @@ tandem.sqlite-shm
 
 Do not copy only the main SQLite file while the API is writing.
 
-In distributed mode, PostgreSQL schema 5 is the workflow authority. The
+In distributed mode, PostgreSQL schema 6 is the workflow authority. The
 Compose stack also creates named volumes for PostgreSQL data, repository files,
 repository transaction journals, sandbox snapshots, and disposable sandbox
 work. Repository and sandbox volumes are separate on purpose: workers never
@@ -915,20 +916,22 @@ npm.cmd run test:e2e
 These are verification snapshots, not guarantees for a different host. The
 standard gate and browser path were rerun on 2026-12-18:
 
-- Backend: 165 tests discovered; 156 passed; 9 environment-gated tests skipped.
+- Backend: 172 tests discovered; 163 passed; 9 environment-gated tests skipped.
 - Frontend: 26 tests passed across 5 files.
 - Build: 1,852 transformed modules and 32 chunks. The initial entry is 259.15
   kB (81.22 kB gzip), the shared chunk is 168.98 kB (51.44 kB gzip), and the
   lazy workspace chunk is 54.74 kB (16.29 kB gzip).
 - PostgreSQL: 9 embedded-PostgreSQL contract tests passed, including the
   outbox crash-recovery contract.
-- Distributed store/bootstrap/HTTP/configuration/effect: 29 tests discovered;
-  24 passed and 5 PostgreSQL-gated contracts were covered by the separate
+- Distributed store/bootstrap/HTTP/configuration/effect: 32 tests discovered;
+  27 passed and 5 PostgreSQL-gated contracts were covered by the separate
   embedded run.
-- Sandbox and specialist containers: 15 focused tests passed with 0 skipped on
-  Docker 29.3.1, including real container, named-volume, and cancellation
-  lifecycle coverage.
-- Distributed Compose smoke: passed on schema 5 with 19 tasks, three workers,
+- Sandbox containers: 11 focused tests passed with 0 skipped on Docker 29.3.1
+  and rootless Podman 5.8.10/5.8.11, including real container, named-volume,
+  and cancellation lifecycle coverage.
+- Specialist containers: 5 focused tests passed with 0 skipped on both Docker
+  29.3.1 and rootless Podman.
+- Distributed Compose smoke: passed on schema 6 with 19 tasks, three workers,
   40 REST events, 40 SSE events, replay, real sandbox cleanup, cancellation,
   and a persisted dead letter.
 - Browser E2E: passed in headless Microsoft Edge on 2026-12-18, including DAG
@@ -943,13 +946,13 @@ cleanup and process reaping.
 
 The real-container lifecycle tests are implemented but skipped by the standard
 gate unless an image is supplied through `TANDEM_SANDBOX_TEST_IMAGE` or
-`TANDEM_SPECIALIST_TEST_IMAGE`. Docker has been exercised locally; Podman has
-not.
+`TANDEM_SPECIALIST_TEST_IMAGE`. Docker and rootless Podman have both been
+exercised locally; the optional hosted Podman job has not.
 
 `.github/workflows/ci.yml` configures locked-install verification, documentation
 and dependency audits, a distributed Compose smoke job, optional Windows browser
 and Ubuntu real-container jobs, and a protected live-provider job. GitHub
-The P2 mandatory path is recorded in run `50219528262`: `Verify` and
+The mandatory hosted path is recorded in run `50219528262`: `Verify` and
 `Distributed Compose Smoke` passed. The final audited source and hosted rerun
 are recorded in
 [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
@@ -972,6 +975,10 @@ them against a production data directory or an API serving real users.
 
 Recorded host-specific results:
 
+- A stronger 2026-12-18 pass measured the team-mode memory breaker, DAG
+  fan-out through 32 completed DAGs and 128 specialists, and cancellation or
+  disconnect cleanup. These are bounded measurements, not QPS limits or
+  capacity guarantees.
 - A one-process Solo SSE sweep passed through 512 concurrent streams.
 - The same experiment degraded at 768 streams.
 - A 4,096-stream run completed only as a breaking-point experiment.
@@ -985,7 +992,9 @@ admission, and cleanup under synthetic load. For this product, long-lived SSE
 responsiveness and cancellation behavior matter more than a simple
 request-per-second number.
 
-Full methodology and raw profiles are in
+The latest environment and capacity evidence is in
+[38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md).
+The earlier solo-stream methodology remains in
 [13-STRESS-VALIDATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/13-STRESS-VALIDATION.md).
 
 ## Troubleshooting

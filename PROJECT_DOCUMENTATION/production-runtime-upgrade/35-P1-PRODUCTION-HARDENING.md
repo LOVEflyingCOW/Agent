@@ -35,7 +35,7 @@ Result:
 ESLint: passed
 Server checked-JavaScript contracts: passed
 TypeScript project references: passed
-Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated skips
+Backend: 172 discovered, 163 passed, 0 failed, 9 environment-gated skips
 Frontend: 5 files, 26 tests passed, 0 failed
 Build: 1,852 modules, 32 chunks, no large-chunk warning
 Entry and shared JavaScript: 259.15 kB and 168.98 kB
@@ -69,7 +69,8 @@ $env:TANDEM_SPECIALIST_TEST_IMAGE = "tandem-specialist:local"
 node --test server/sandbox.test.mjs server/specialist-container.test.mjs
 ```
 
-Result: 15 discovered, 15 passed, 0 failed, 0 skipped.
+Result on Docker and on rootless Podman: 11 sandbox tests and 5 specialist
+tests passed on each runtime, with 0 failed and 0 skipped.
 
 The production dependency audit ran:
 
@@ -152,7 +153,8 @@ The successful rerun completed without the `EPERM` cleanup warning.
 
 - The hosted browser E2E and hosted container jobs were not run.
 - The protected real-provider distributed smoke was not run.
-- Podman remains implemented but unverified.
+- Rootless Podman is verified locally; the optional hosted Podman execution
+  remains unobserved.
 - Docker verification covers the tested Docker Desktop Windows configuration,
   not every storage driver or kernel combination.
 - Remote worker attestation remains an Ed25519 software trust root, not TPM or

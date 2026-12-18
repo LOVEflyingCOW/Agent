@@ -5,10 +5,11 @@
 Completed on 2026-12-10 as production-hardening backlog item 17.
 
 The sandbox wrapper is implemented and fails closed when a supported container
-runtime is unavailable. On 2026-12-16, Docker Engine 29.3.1 and
-`node:24-slim` passed the real container lifecycle test locally, including the
-read-only bind mount, network isolation, unprivileged user, resource limits,
-JSON output, and cleanup. Podman remains a supported but unverified runtime.
+runtime is unavailable. On 2026-12-18, Docker Engine 29.3.1 and rootless
+Podman 5.8.10/5.8.11 passed the real container lifecycle suites with
+`node:24-slim`, including the read-only bind mount, network isolation,
+unprivileged user, resource limits, JSON output, named-volume subpaths, and
+cleanup. The optional hosted Podman job remains unobserved.
 
 ## Implementation
 
@@ -52,7 +53,9 @@ The wrapper handles process exit, timeout, cancellation, and cleanup paths.
   proven by the command flags.
 - The repository is mounted read-only, so the sandbox is not an unrestricted
   coding environment.
-- The current test image has not been executed in a live container here.
+- The verified image and runtime combinations are the local Docker Desktop and
+  rootless Podman configurations recorded on this host; hosted Podman and every
+  deployment storage driver are not covered.
 
 ## Alternatives Considered
 
@@ -80,14 +83,15 @@ The aggregate verification passed:
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
+Backend: 172 discovered, 163 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
 Production build passed
 ```
 
 Focused sandbox tests verify command construction, fail-closed behavior,
-timeout and cancellation branches, and mocked cleanup. The real-container
-lifecycle test is the single gated skip in the backend suite.
+timeout and cancellation branches, mocked cleanup, and real container
+lifecycle behavior. The real runtime suites passed 11/11 on Docker and 11/11
+on rootless Podman, including named-volume cleanup and cancellation.
 
 ## Mocked Evidence
 
@@ -97,11 +101,11 @@ not for kernel isolation or bind-mount compatibility.
 
 ## Blocked or Unverified Evidence
 
-- `docker version --format '{{json .Server}}'` returned no usable server and
-  reported a missing Docker Desktop Linux engine.
-- No real container was executed with the recorded image.
-- No Windows bind-mount, network-namespace, user-namespace, or cleanup
-  observation was performed.
+- The optional hosted Podman job has not been observed.
+- Windows bind mounts on storage drivers other than the tested Docker Desktop
+  configuration have not been observed.
+- Multi-host container scheduling, runtime upgrade behavior, and every kernel
+  or container-engine version combination have not been tested.
 - No image vulnerability or provenance scan was performed.
 
 ## Explicit Non-Claims
@@ -110,4 +114,5 @@ not for kernel isolation or bind-mount compatibility.
 - This is not proof that every agent path is sandboxed; local specialists use
   process isolation.
 - This is not a hardware isolation boundary.
-- This is not live-container validation, and the gated test remains skipped.
+- This is not proof of safe execution for untrusted images or hostile code
+  against a vulnerable host kernel.

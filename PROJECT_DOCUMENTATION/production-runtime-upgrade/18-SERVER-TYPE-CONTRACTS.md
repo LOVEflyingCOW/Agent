@@ -226,7 +226,7 @@ npm.cmd run typecheck
 Passed: server JavaScript plus both TypeScript project references
 
 npm.cmd run test:backend
-165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
+172 discovered, 163 passed, 0 failed, 9 environment-gated tests skipped
 
 npm.cmd run test:web
 5 files passed, 26 tests passed, 0 failed

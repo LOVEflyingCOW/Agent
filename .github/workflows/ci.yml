@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      run_podman_integration:
+        description: Run the container lifecycle suites against Podman
+        required: false
+        default: false
+        type: boolean
       run_real_provider_smoke:
         description: Run the protected live-provider distributed smoke test
         required: false
@@ -249,3 +254,47 @@ jobs:
           TANDEM_SANDBOX_TEST_IMAGE: node:24-slim
           TANDEM_SPECIALIST_TEST_IMAGE: tandem-specialist:ci
         run: npm run test:backend
+
+  podman-integration:
+    name: Real Podman Integration
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_podman_integration }}
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Verify Podman engine
+        run: podman info
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pull sandbox image
+        run: podman pull node:24-slim
+
+      - name: Build specialist image
+        run: podman build -f Dockerfile.specialist -t tandem-specialist:ci .
+
+      - name: Run sandbox lifecycle with Podman
+        env:
+          TANDEM_SANDBOX_RUNTIME: podman
+          TANDEM_SANDBOX_TEST_IMAGE: node:24-slim
+        run: node --test server/sandbox.test.mjs
+
+      - name: Run specialist container lifecycle with Podman
+        env:
+          TANDEM_SPECIALIST_TEST_IMAGE: tandem-specialist:ci
+        run: node --test server/specialist-container.test.mjs

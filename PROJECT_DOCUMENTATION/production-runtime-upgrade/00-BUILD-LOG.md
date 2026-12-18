@@ -240,7 +240,7 @@ npm.cmd run typecheck
 Server and TypeScript project references: passed
 
 npm.cmd run test:backend
-Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated skips
+Backend:  172 discovered, 163 passed, 0 failed, 9 environment-gated skips
 
 npm.cmd run build
 1,852 modules transformed
@@ -265,9 +265,10 @@ npm.cmd audit --omit=dev --audit-level=high
 The real-container lifecycle test was skipped on 2026-12-09 because it is
 gated by `TANDEM_SANDBOX_TEST_IMAGE` and Docker Desktop's Linux engine was not
 running. That historical limitation was resolved on 2026-12-16. On
-2026-12-18, Docker Engine 29.3.1 with `node:24-slim` and
-`tandem-specialist:local` passed 15 of 15 focused tests. The normal aggregate
-gate intentionally leaves six environment-gated tests skipped.
+2026-12-18, Docker Engine 29.3.1 and rootless Podman 5.8.10/5.8.11 with
+`node:24-slim` and `tandem-specialist:local` each passed 11 sandbox tests and
+5 specialist tests. The normal aggregate gate intentionally leaves nine
+environment-gated tests skipped.
 
 The DAG HTTP path is now covered directly rather than inferred from store
 tests:
@@ -362,7 +363,7 @@ The latest documentation pass verified:
   to the current runtime documentation.
 
 The final closeout run also executed `npm.cmd run verify`: server static checks
-passed, the backend suite discovered 165 tests with 156 passing and nine
+passed, the backend suite discovered 172 tests with 163 passing and nine
 environment-gated skips, all 26 frontend tests passed, and the production
 build completed with 1,852 transformed modules and 32 output chunks. The
 separate browser E2E result remains the verified DAG completion, hydration,

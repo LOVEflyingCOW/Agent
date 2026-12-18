@@ -31,12 +31,12 @@ with Node.js 24 and Docker Desktop's Linux engine available:
 | Command | Result |
 | --- | --- |
 | `npm.cmd run verify` | Passed. ESLint, server checked-JavaScript contracts, TypeScript project references, backend tests, frontend tests, production build, and documentation links passed. |
-| `npm.cmd run test:backend` | 165 discovered, 156 passed, 9 environment-gated skips, 0 failed. |
+| `npm.cmd run test:backend` | 172 discovered, 163 passed, 9 environment-gated skips, 0 failed. |
 | `npm.cmd run test:web` | 5 files passed, 26 tests passed, 0 failed. |
-| `npm.cmd run test:distributed` | 29 discovered, 24 passed, 5 PostgreSQL-gated skips, 0 failed. The skipped contracts were exercised separately against PostgreSQL. |
+| `npm.cmd run test:distributed` | 32 discovered, 27 passed, 5 PostgreSQL-gated skips, 0 failed. The skipped contracts were exercised separately against PostgreSQL. |
 | `npm.cmd run test:postgres:embedded` | 12 passed, 0 failed. Includes distributed store, HTTP/configuration, credential-separation, RLS, and effect-recovery contracts. |
 | `npm.cmd run test:e2e` | Passed in headless Microsoft Edge. Covered the production frontend, DAG persistence, reload, resume, replay, cancellation cleanup, worker management, and process reaping. |
-| `node --test server/sandbox.test.mjs` | 10 passed with `TANDEM_SANDBOX_RUNTIME=docker` and `TANDEM_SANDBOX_TEST_IMAGE=node:24-slim`; 0 skipped. |
+| `node --test server/sandbox.test.mjs` | 11 passed with Docker and with rootless Podman using `TANDEM_SANDBOX_TEST_IMAGE=node:24-slim`; 0 skipped. |
 | `node --test server/specialist-container.test.mjs` | 5 passed with `TANDEM_SPECIALIST_TEST_IMAGE=tandem-specialist:local`; 0 skipped. |
 | `docker compose config --quiet` | Passed. |
 | `npm.cmd run verify:compose-scopes` | Passed. Migration and runtime database credentials, provider keys, and worker metrics tokens remain scoped to their intended services. |
@@ -67,7 +67,7 @@ different deployment topology.
 | --- | --- | --- |
 | Normal backend suite | 9 skips are intentional gates for PostgreSQL, real Docker containers, and specialist images. | The corresponding enabled suites were run separately and passed locally. |
 | PostgreSQL | The embedded PostgreSQL suite passed 12/12. The normal suite skips PostgreSQL contracts without `TANDEM_TEST_POSTGRES_URL`. | Single-host PostgreSQL behavior is locally verified. Multi-host failover and HA are not verified. |
-| Docker sandbox | Real local Docker tests passed 10/10. | Docker 29.3.1 on this host is verified. Podman and other storage drivers are not verified. |
+| Container sandbox | Real local tests passed 11/11 on Docker 29.3.1 and on rootless Podman 5.8.10/5.8.11. | Both local runtimes are verified. Other storage drivers and hosted Podman execution are not verified. |
 | Specialist container | Real local specialist-container tests passed 5/5. | The local image path is verified. Remote multi-host image distribution is not verified. |
 | Live provider DAG | The protected smoke exists and refuses offline/demo configuration. | It was not dispatched or observed in this audit. No live-provider distributed success is claimed. |
 | Hosted browser/container jobs | Hosted run `50237498230` skipped `Browser E2E`, `Real Container Integration`, and `Real Provider Distributed Smoke`. | No hosted success is claimed for those protected or optional paths. Local equivalents are recorded separately. |
@@ -104,7 +104,7 @@ schema `9`, `TANDEM_DATABASE_URL`, and older test counts. That contradicted the
 actual runtime:
 
 - local SQLite schema: `11`;
-- distributed PostgreSQL schema: `5`;
+- distributed PostgreSQL schema: `6`;
 - bootstrap migration credential: `TANDEM_PG_MIGRATION_URL`;
 - runtime-only database credential: `TANDEM_PG_RUNTIME_URL`;
 - runtime role: `TANDEM_PG_RUNTIME_ROLE`;
@@ -156,7 +156,7 @@ Resolution:
 
 - `test:backend` now runs both `server/*.test.mjs` and the distributed
   configuration suite.
-- `npm.cmd run verify` now discovers 165 backend tests: 156 passed and the
+- `npm.cmd run verify` now discovers 172 backend tests: 163 passed and the
   same 9 environment-gated PostgreSQL, Docker, and specialist-image tests were
   skipped.
 - The configuration tests remain independent of a live PostgreSQL server, so
@@ -226,7 +226,7 @@ Do not claim any of the following without new evidence:
 
 - multi-host PostgreSQL failover or high availability;
 - TPM, TEE, or hardware-backed worker attestation;
-- Podman execution on this host;
+- hosted Podman execution success;
 - a formal security audit or compliance certification;
 - exactly-once external provider effects without receiver idempotency;
 - a successful protected live-provider distributed run;

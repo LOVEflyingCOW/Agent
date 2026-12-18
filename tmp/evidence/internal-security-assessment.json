@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-18T07:45:13.718Z",
+  "scope": "Repository-contained internal security assessment. This is not an independent audit, penetration test, or compliance certification.",
+  "environment": {
+    "platform": "win32",
+    "architecture": "x64",
+    "node": "v24.18.0",
+    "git": "git version 2.53.0.windows.2",
+    "docker": "Docker version 29.3.1, build c2be9cc"
+  },
+  "checks": {
+    "productionDependencies": {
+      "omitDev": true,
+      "exitCode": 0,
+      "parseSucceeded": true,
+      "summary": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "highOrCriticalPassed": true,
+      "error": null,
+      "stderr": ""
+    },
+    "allDependencies": {
+      "omitDev": false,
+      "exitCode": 0,
+      "parseSucceeded": true,
+      "summary": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "highOrCriticalPassed": true,
+      "error": null,
+      "stderr": ""
+    },
+    "trackedSecrets": {
+      "passed": true,
+      "scannedFiles": 507,
+      "findings": []
+    },
+    "composeCredentialScope": {
+      "passed": true,
+      "exitCode": 0,
+      "stdout": "{\n  \"status\": \"passed\",\n  \"migrationCredentialServices\": [\n    \"bootstrap\"\n  ],\n  \"runtimeDatabaseServices\": [\n    \"api-a\",\n    \"api-b\",\n    \"repository-authority\",\n    \"sandbox-broker\"\n  ],\n  \"providers\": {\n    \"modelCredentialServices\": [\n      \"api-a\",\n      \"api-b\"\n    ]\n  },\n  \"workersWithoutDatabaseCredentials\": [\n    \"worker-a\",\n    \"worker-b\",\n    \"worker-c\"\n  ]\n}",
+      "stderr": ""
+    },
+    "composeProviderScope": {
+      "status": "blocked",
+      "passed": false,
+      "reason": "Live provider credential-scope verification requires TANDEM_DISTRIBUTED_MODEL_PROVIDER and TANDEM_DISTRIBUTED_MODEL_API_KEY."
+    },
+    "trackedEnvironmentFile": {
+      "passed": true,
+      "trackedFiles": [],
+      "allowedTemplates": [
+        ".env.example"
+      ]
+    }
+  },
+  "findings": [],
+  "blockedPrerequisites": [
+    "Live provider credential-scope verification requires TANDEM_DISTRIBUTED_MODEL_PROVIDER and TANDEM_DISTRIBUTED_MODEL_API_KEY."
+  ],
+  "conclusion": {
+    "internalReleaseGatePassed": true,
+    "independentAuditCompleted": false
+  }
+}

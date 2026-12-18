@@ -71,7 +71,7 @@ The following commands passed:
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
+Backend: 172 discovered, 163 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
 Production build passed
 

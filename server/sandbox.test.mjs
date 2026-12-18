@@ -12,6 +12,7 @@ import {
   SandboxExecutionError,
   SandboxUnavailableError,
   buildSandboxArguments,
+  inspectSandboxImage,
   normalizeSandboxOptions,
   parseExecutorResult,
   runSandboxedTask,
@@ -188,6 +189,7 @@ test("sandbox execution fails closed when no container runtime is usable", async
 test("sandbox execution captures stdin, stdout, and a successful exit", async (t) => {
   const repository = createRepository(t);
   const runtimeCalls = [];
+  let childEnvironment = null;
   const child = createMockChild({
     stdout: '{"summary":"sandboxed"}\n',
     stderr: "worker ready\n",
@@ -204,7 +206,10 @@ test("sandbox execution captures stdin, stdout, and a successful exit", async (t
       input: { task: "verify", count: 2 },
     },
     {
-      spawnImpl: () => child,
+      spawnImpl: (_command, _args, options) => {
+        childEnvironment = options.env;
+        return child;
+      },
       execFileImpl: async (...args) => {
         runtimeCalls.push(args);
       },
@@ -217,10 +222,29 @@ test("sandbox execution captures stdin, stdout, and a successful exit", async (t
   assert.equal(result.exitCode, 0);
   assert.equal(result.stdout, '{"summary":"sandboxed"}\n');
   assert.equal(result.stderr, "worker ready\n");
+  assert.equal(childEnvironment.APPDATA, process.env.APPDATA);
+  assert.equal(childEnvironment.LOCALAPPDATA, process.env.LOCALAPPDATA);
+  assert.equal(childEnvironment.CONTAINER_HOST, process.env.CONTAINER_HOST);
   assert.deepEqual(parseExecutorResult(result.stdout), {
     summary: "sandboxed",
   });
   assert.deepEqual(runtimeCalls, []);
+});
+
+test("sandbox image inspection normalizes Docker and Podman IDs", async () => {
+  const digest = "b".repeat(64);
+  const runner = async () => ({ stdout: `${digest}\n` });
+  const result = await inspectSandboxImage(
+    {
+      runtime: "podman",
+      image: "node:24-slim",
+    },
+    {
+      execFileImpl: runner,
+    },
+  );
+
+  assert.equal(result.imageId, `sha256:${digest}`);
 });
 
 test("sandbox failures return bounded diagnostics and force cleanup", async (t) => {

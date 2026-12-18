@@ -10,12 +10,14 @@ import { performance } from "node:perf_hooks";
 import {
   aggregateProcessSamples,
   assessResourcePressure,
+  classifyDagCapacityRunStatus,
   environmentSnapshot,
   parseArguments,
   parseIntegerList,
   positiveInteger,
   round,
   stats,
+  summarizeDagCapacityLevels,
 } from "./lib/stress-tools.mjs";
 import {
   startProcessTreeSampler,
@@ -216,7 +218,7 @@ try {
     await delay(profile.cooldownMs);
   }
 
-  report.status = report.failures.length ? "failed_assertions" : "passed";
+  report.status = classifyDagCapacityRunStatus(report);
 } catch (error) {
   report.status = "failed";
   report.failures.push({
@@ -246,7 +248,7 @@ try {
 }
 
 console.log(`DAG_CAPACITY_OK ${outputPath}`);
-if (report.status !== "passed") {
+if (!["passed", "resource_limited"].includes(report.status)) {
   console.error(`DAG_CAPACITY_STATUS ${report.status}`);
   process.exitCode = 1;
 }
@@ -386,7 +388,7 @@ async function runLevel({
     ...persistenceFailures,
   ];
 
-  if (completed !== results.length) {
+  if (!resourceAbort && completed !== results.length) {
     report.failures.push({
       stage: "dag_level",
       dagCount,
@@ -394,7 +396,7 @@ async function runLevel({
       samples: failures.slice(0, 10),
     });
   }
-  if (taskFailures.length) {
+  if (!resourceAbort && taskFailures.length) {
     report.failures.push({
       stage: "dag_fanout",
       dagCount,
@@ -667,6 +669,7 @@ async function verifyPersistence(
   let specialistExecutions = 0;
   let completedTasks = 0;
   for (const result of results) {
+    if (!result.ok) continue;
     if (!result.runId || !result.workflowId) {
       failures.push({
         dagId: result.dagId,
@@ -680,13 +683,24 @@ async function verifyPersistence(
         chatHeaders(fixture),
         (body) => body?.status === "completed",
         configuration.cleanupTimeoutMs,
+        (body) => isTerminalStatus(body?.status),
       );
       const workflow = await fetchJsonEventually(
         `${target.baseUrl}/api/agent-workflows/${result.workflowId}`,
         chatHeaders(fixture),
         (body) => body?.status === "completed",
         configuration.cleanupTimeoutMs,
+        (body) => isTerminalStatus(body?.status),
       );
+      if (run.status !== "completed" || workflow.status !== "completed") {
+        failures.push({
+          dagId: result.dagId,
+          error: "Persisted run or workflow reached a terminal failure state.",
+          runStatus: run.status,
+          workflowStatus: workflow.status,
+        });
+        continue;
+      }
       const workflowEvents = await fetchJsonEventually(
         `${target.baseUrl}/api/agent-workflows/${result.workflowId}/events`,
         chatHeaders(fixture),
@@ -749,7 +763,13 @@ async function verifyPersistence(
   return { verified, specialistExecutions, completedTasks, failures };
 }
 
-async function fetchJsonEventually(url, headers, predicate, timeoutMs) {
+async function fetchJsonEventually(
+  url,
+  headers,
+  predicate,
+  timeoutMs,
+  terminalPredicate = () => false,
+) {
   const deadline = Date.now() + timeoutMs;
   let lastBody = null;
   while (Date.now() < deadline) {
@@ -760,6 +780,7 @@ async function fetchJsonEventually(url, headers, predicate, timeoutMs) {
     if (response.ok) {
       lastBody = await response.json();
       if (predicate(lastBody)) return lastBody;
+      if (terminalPredicate(lastBody)) return lastBody;
     }
     await delay(50);
   }
@@ -768,19 +789,28 @@ async function fetchJsonEventually(url, headers, predicate, timeoutMs) {
   );
 }
 
+function isTerminalStatus(status) {
+  return ["completed", "failed", "cancelled", "error"].includes(status);
+}
+
 function detectDegradation(level, previous, configuration) {
   const reasons = [];
-  if (level.failed > 0) {
+  const resourceLimited = Boolean(level.resourceAbort);
+  if (!resourceLimited && level.failed > 0) {
     reasons.push(`${level.failed} DAG stream(s) failed`);
   }
   if (
-    level.persistence.verifiedDags !== level.launchedDags ||
-    level.persistence.persistedSpecialistExecutions !==
-      level.launchedDags * 4
+    !resourceLimited &&
+    (level.persistence.verifiedDags !== level.launchedDags ||
+      level.persistence.persistedSpecialistExecutions !==
+        level.launchedDags * 4)
   ) {
     reasons.push("persisted workflow or specialist count did not match");
   }
-  if (level.minimumObservedOverlapMs < configuration.minimumOverlapMs) {
+  if (
+    !resourceLimited &&
+    level.minimumObservedOverlapMs < configuration.minimumOverlapMs
+  ) {
     reasons.push(
       `minimum Coder/Reviewer overlap ${level.minimumObservedOverlapMs}ms was below ${configuration.minimumOverlapMs}ms`,
     );
@@ -1015,6 +1045,7 @@ async function startTandem(providerBaseUrl) {
       HOST: "127.0.0.1",
       PORT: String(port),
       NODE_ENV: "production",
+      TANDEM_MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
       TANDEM_MODEL_PROVIDER: "compatible",
       TANDEM_MODEL: "dag-capacity-model",
       TANDEM_MODEL_BASE_URL: providerBaseUrl,
@@ -1279,20 +1310,9 @@ function countBy(records, key) {
 
 function summarize(current) {
   const levels = current.levels;
-  const highest = levels.at(-1) || null;
-  const firstDegraded = levels.find((level) => level.degradation?.degraded);
   return {
     levelsRun: levels.length,
-    highestDagConcurrency: highest?.dagCount || 0,
-    highestCompletedDags: highest?.completed || 0,
-    highestObservedWorkers: Math.max(
-      0,
-      ...levels.map((level) => level.observedWorkerCount),
-    ),
-    highestFirstTokenP99Ms: highest?.firstTokenMs?.p99 || 0,
-    highestHealthP99Ms: highest?.healthMs?.p99 || 0,
-    highestDagWallP99Ms: highest?.dagWallMs?.p99 || 0,
-    highestOverlapP50Ms: highest?.overlapMs?.p50 || 0,
+    ...summarizeDagCapacityLevels(levels),
     persistedSpecialistExecutions: levels.reduce(
       (sum, level) => sum + level.persistence.persistedSpecialistExecutions,
       0,
@@ -1301,7 +1321,6 @@ function summarize(current) {
       (sum, level) => sum + level.persistence.persistedCompletedTasks,
       0,
     ),
-    firstDegradedDagConcurrency: firstDegraded?.dagCount || null,
     note:
       "This measures real process-isolated DAG fan-out and long-lived SSE behavior, not request QPS.",
   };

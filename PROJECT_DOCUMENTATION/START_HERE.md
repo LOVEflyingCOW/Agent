@@ -6,8 +6,8 @@
 > for the current durable runtime. Schema version `4`, `35/35` tests,
 > sequential-only execution, and statements that durable queues, leases,
 > replay, resume, or a container sandbox did not exist are historical. The
-> current local schema is `11` and distributed PostgreSQL schema is `5`. The
-> latest aggregate P2 verification discovered 165 backend tests: 156 passed and
+> current local schema is `11` and distributed PostgreSQL schema is `6`. The
+> latest aggregate P2 verification discovered 172 backend tests: 163 passed and
 > 9 gated tests were skipped. The frontend suite passed 26 tests in 5 files. See
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md).
 > Runtime metric semantics are documented in
@@ -32,6 +32,7 @@
 > - [production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md](production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md)
 > - [production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md](production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md)
 > - [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md)
+> - [production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md)
 
 ## Historical Runtime Addendum (2026-12-06)
 
@@ -111,6 +112,7 @@ supported repository tools but did not support image understanding.
 | [production-runtime-upgrade/19-CI-PIPELINE.md](production-runtime-upgrade/19-CI-PIPELINE.md)                     | Mandatory lockfile verification, optional integration jobs, workflow controls, and hosted-run boundary      |
 | [production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md](production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md) | P2 bundle split, API contracts, lint enforcement, semantic exclusion test, and closeout evidence          |
 | [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md) | Final release audit, architecture rationale, deployment checklist, and honest production limits             |
+| [production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md) | Docker/Podman verification, single-host recovery, security boundary, TPM probe, and capacity evidence      |
 | [START_HERE.md](START_HERE.md)                                                                                   | This entry point and reading order                                                                          |
 
 ## Read In This Order

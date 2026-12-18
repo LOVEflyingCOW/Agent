@@ -905,6 +905,16 @@ export class PostgresWorkflowStore {
     );
   }
 
+  async listWorkspaceIdsWithExpiredAttempts(limit = 100) {
+    const maximum = clampInteger(limit, 1, 500, 100);
+    const result = await this.pool.query(
+      `SELECT workspace_id
+       FROM distributed_list_expired_lease_workspaces($1)`,
+      [maximum],
+    );
+    return result.rows.map((row) => String(row.workspace_id));
+  }
+
   async cancelWorkflow(workspaceId, workflowId, reason = "Workflow cancelled.") {
     const failure = optionalText(reason, 8_000) || "Workflow cancelled.";
     return this.withTransaction(

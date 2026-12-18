@@ -109,11 +109,14 @@ export async function inspectSandboxImage(options = {}, dependencies = {}) {
       { runtime, image },
     );
   }
-  const imageId = String(result?.stdout || "").trim().toLowerCase();
+  const reportedImageId = String(result?.stdout || "").trim().toLowerCase();
+  const imageId = /^[a-f0-9]{64}$/.test(reportedImageId)
+    ? `sha256:${reportedImageId}`
+    : reportedImageId;
   if (!/^sha256:[a-f0-9]{64}$/.test(imageId)) {
     throw new SandboxUnavailableError(
       `The ${runtime} image ${image} did not report an immutable image digest.`,
-      { runtime, image, imageId },
+      { runtime, image, imageId: reportedImageId },
     );
   }
   return {
@@ -632,10 +635,17 @@ function sandboxProcessEnvironment(env) {
   const allowed = [
     "PATH",
     "PATHEXT",
+    "APPDATA",
+    "LOCALAPPDATA",
     "SYSTEMROOT",
     "WINDIR",
+    "TEMP",
+    "TMP",
     "HOME",
     "USERPROFILE",
+    "CONTAINER_CONNECTION",
+    "CONTAINER_HOST",
+    "CONTAINER_SSHKEY",
     "DOCKER_HOST",
     "DOCKER_CONFIG",
     "XDG_RUNTIME_DIR",

@@ -320,7 +320,7 @@ cleanup: no temporary-profile EPERM warning
 The surrounding regression evidence at the same checkpoint is:
 
 ```text
-Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
+Backend:  172 discovered, 163 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files passed, 26 tests passed, 0 failed
 Build:    1,852 modules transformed, 32 chunks, production build passed
 Vite:     no large-chunk warning
@@ -330,9 +330,10 @@ Server:   typecheck:server and aggregate typecheck passed
 Audit:    0 production vulnerabilities
 ```
 
-The default backend run keeps six environment-gated tests skipped. The real
-sandbox and specialist container suites were run separately with Docker
-enabled and passed 15 of 15 tests on 2026-12-18.
+The default backend run keeps nine environment-gated tests skipped. The real
+sandbox and specialist container suites were run separately with Docker and
+rootless Podman enabled; each runtime passed 11 sandbox tests and 5 specialist
+tests on 2026-12-18.
 
 ## Files Added or Changed
 

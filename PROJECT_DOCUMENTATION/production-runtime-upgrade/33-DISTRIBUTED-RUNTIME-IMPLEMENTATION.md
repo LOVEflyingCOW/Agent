@@ -44,7 +44,7 @@ is not multi-host high availability.
                                   v
                          PostgreSQL 17
                       workflow authority
-                      distributed schema 5
+                      distributed schema 6
 
           api-a / api-b
             - public workflow API and SSE
@@ -90,7 +90,7 @@ The application supports two explicit runtime modes:
 | Mode | State authority | Execution path | Intended use |
 | --- | --- | --- | --- |
 | Local | SQLite schema 11 | Inline API orchestration and child-process specialists | Desktop, development, simplest run |
-| Distributed | PostgreSQL schema 5 | API enqueue + independent workers | Single-host Compose testing and scale-out experiments |
+| Distributed | PostgreSQL schema 6 | API enqueue + independent workers | Single-host Compose testing and scale-out experiments |
 
 `TANDEM_STORE=sqlite` is the default. `TANDEM_STORE=postgres` bootstrap uses
 `TANDEM_PG_MIGRATION_URL`; runtime services use the restricted
@@ -331,8 +331,8 @@ The following results were observed on the implementation host:
 | Check | Result |
 | --- | --- |
 | `npm.cmd run test:postgres:embedded` | 12 tests passed, including PostgreSQL effect-outbox recovery |
-| `npm.cmd run test:distributed` | 29 tests discovered; 24 passed and 5 PostgreSQL tests skipped without `TANDEM_TEST_POSTGRES_URL` |
-| `node --test server/sandbox.test.mjs` | 10 tests passed, including real container and named-volume execution |
+| `npm.cmd run test:distributed` | 32 tests discovered; 27 passed and 5 PostgreSQL tests skipped without `TANDEM_TEST_POSTGRES_URL` |
+| `node --test server/sandbox.test.mjs` | 11 tests passed, including real container and named-volume execution on Docker and rootless Podman |
 | `node --test server/distributed-sandbox-broker.test.mjs` | 1 test passed |
 | `npm.cmd run typecheck:server` | Passed |
 | `npm.cmd run smoke:distributed` | Passed |

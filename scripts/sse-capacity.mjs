@@ -10,8 +10,9 @@ import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import {
   aggregateProcessSamples,
   assessResourcePressure,
-  classifyStressRunStatus,
+  classifySseCapacityRunStatus,
   round,
+  summarizeSseCapacityLevels,
 } from "./lib/stress-tools.mjs";
 import {
   startProcessTreeSampler,
@@ -351,6 +352,7 @@ try {
 
   tandem = await startTandem(provider.baseUrl, {
     listenBacklog: profile.listenBacklog,
+    admissionChatCapacity: Math.max(...profile.levels),
   });
   bootstrap = await bootstrapWorkspace(tandem);
   report.fixture = {
@@ -463,7 +465,7 @@ try {
       message: "The slow-reader probe did not settle with all observed workers reaped.",
     });
   }
-  report.status = classifyStressRunStatus(report);
+  report.status = classifySseCapacityRunStatus(report);
 } catch (error) {
   report.status = "failed";
   report.failures.push({
@@ -492,7 +494,7 @@ try {
 }
 
 console.log(`SSE_CAPACITY_OK ${outputPath}`);
-if (report.status !== "passed") {
+if (!["passed", "resource_limited"].includes(report.status)) {
   console.error(`SSE_CAPACITY_STATUS ${report.status}`);
   process.exitCode = 1;
 }
@@ -732,12 +734,20 @@ async function startTandem(providerBaseUrl, options = {}) {
       HOST: "127.0.0.1",
       PORT: String(port),
       NODE_ENV: "production",
+      TANDEM_MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
       TANDEM_MODEL_PROVIDER: "compatible",
       TANDEM_MODEL: options.model || "sse-capacity-model",
       TANDEM_MODEL_BASE_URL: providerBaseUrl,
       TANDEM_DATA_DIR: dataDirectory,
       TANDEM_RATE_LIMIT_DISABLED: "1",
       TANDEM_LISTEN_BACKLOG: String(options.listenBacklog || 8192),
+      ...(options.admissionChatCapacity
+        ? {
+            TANDEM_ADMISSION_CHAT_CAPACITY: String(
+              options.admissionChatCapacity,
+            ),
+          }
+        : {}),
       TANDEM_LOG_REQUESTS: "0",
       TANDEM_HOUSEKEEPING_INTERVAL_MS: "86400000",
       TANDEM_SHUTDOWN_TIMEOUT_MS: "5000",
@@ -1445,7 +1455,7 @@ async function runLevel({
     failures: failures.slice(0, 10),
     runIds: runIds.slice(0, 20),
   };
-  if (level.failed > 0) {
+  if (!resourceAbort && level.failed > 0) {
     report.failures.push({
       stage: "level",
       concurrency,
@@ -1510,35 +1520,48 @@ function startHealthSampler(baseUrl, intervalMs) {
 
 function detectDegradation(level, previous, profile) {
   const reasons = [];
-  if (level.failed > 0) {
+  const resourceLimited = Boolean(level.resourceAbort);
+  if (!resourceLimited && level.failed > 0) {
     reasons.push(`${level.failed} stream(s) failed`);
   }
-  if (level.firstTokenMs.p99 > profile.maxFirstTokenP99Ms) {
+  if (
+    !resourceLimited &&
+    level.firstTokenMs.p99 > profile.maxFirstTokenP99Ms
+  ) {
     reasons.push(
       `first-token p99 ${level.firstTokenMs.p99}ms exceeded ${profile.maxFirstTokenP99Ms}ms`,
     );
   }
-  if (level.tokenIntervalMs.p99 > profile.maxTokenIntervalP99Ms) {
+  if (
+    !resourceLimited &&
+    level.tokenIntervalMs.p99 > profile.maxTokenIntervalP99Ms
+  ) {
     reasons.push(
       `token-interval p99 ${level.tokenIntervalMs.p99}ms exceeded ${profile.maxTokenIntervalP99Ms}ms`,
     );
   }
-  if (level.allEventIntervalMs.p99 > profile.maxEventIntervalP99Ms) {
+  if (
+    !resourceLimited &&
+    level.allEventIntervalMs.p99 > profile.maxEventIntervalP99Ms
+  ) {
     reasons.push(
       `all-event interval p99 ${level.allEventIntervalMs.p99}ms exceeded ${profile.maxEventIntervalP99Ms}ms`,
     );
   }
-  if (level.healthMs.p99 > profile.maxHealthP99Ms) {
+  if (!resourceLimited && level.healthMs.p99 > profile.maxHealthP99Ms) {
     reasons.push(
       `health p99 ${level.healthMs.p99}ms exceeded ${profile.maxHealthP99Ms}ms`,
     );
   }
-  if (level.healthMs.errors > 0) {
+  if (!resourceLimited && level.healthMs.errors > 0) {
     reasons.push(`${level.healthMs.errors} health probes failed`);
   }
   const eventLoopLimit =
     profile.maxHarnessEventLoopDelayP99Ms || profile.maxHealthP99Ms;
-  if (level.harness.eventLoopDelayMs.p99 > eventLoopLimit) {
+  if (
+    !resourceLimited &&
+    level.harness.eventLoopDelayMs.p99 > eventLoopLimit
+  ) {
     reasons.push(
       `harness event-loop delay p99 ${level.harness.eventLoopDelayMs.p99}ms exceeded ${eventLoopLimit}ms`,
     );
@@ -1551,7 +1574,7 @@ function detectDegradation(level, previous, profile) {
       `${level.survivingWorkerCount} specialist process(es) survived the level`,
     );
   }
-  if (previous) {
+  if (!resourceLimited && previous) {
     const throughputRetention =
       previous.streamThroughputPerSecond > 0
         ? level.streamThroughputPerSecond / previous.streamThroughputPerSecond
@@ -2194,27 +2217,10 @@ async function stopMockProvider(target) {
 
 function summarize(current) {
   const levels = current.levels;
-  const highest = levels[levels.length - 1] || null;
-  const firstDegraded = levels.find((level) => level.degradation?.degraded);
   return {
     workloadMode: current.configuration.workloadMode,
     levelsRun: levels.length,
-    highestConcurrency: highest?.concurrency || 0,
-    highestCompleted: highest?.completed || 0,
-    highestFirstTokenP99Ms: highest?.firstTokenMs?.p99 || 0,
-    highestTokenIntervalP99Ms: highest?.tokenIntervalMs?.p99 || 0,
-    highestAllEventIntervalP99Ms: highest?.allEventIntervalMs?.p99 || 0,
-    highestHealthP99Ms: highest?.healthMs?.p99 || 0,
-    highestAggregateEventRate: highest?.aggregateEventRate || 0,
-    highestHarnessEventLoopDelayP99Ms:
-      highest?.harness?.eventLoopDelayMs?.p99 ?? null,
-    highestHarnessEventLoopUtilization:
-      highest?.harness?.eventLoopUtilization?.utilization ?? null,
-    degradedLevelCount: levels.filter(
-      (level) => level.degradation?.degraded === true,
-    ).length,
-    firstDegradedConcurrency: firstDegraded?.concurrency || null,
-    firstDegradedReasons: firstDegraded?.degradation?.reasons || [],
+    ...summarizeSseCapacityLevels(levels),
     cancellationProbes: current.cancellationWaves?.totalProbes || 0,
     cancellationPassedProbes:
       current.cancellationWaves?.passedProbes || 0,

@@ -665,14 +665,15 @@ Result on 2026-12-16 after the Docker-backed verification iteration:
 The later P1 closeout reran the aggregate gate on 2026-12-18:
 
 - ESLint, server checked JavaScript, and both TypeScript references passed;
-- backend tests: 165 discovered, 156 passed, 0 failed, 9 environment-gated
+- backend tests: 172 discovered, 163 passed, 0 failed, 9 environment-gated
   skips;
 - frontend tests: 26 passed in 5 files;
 - production build: 1,852 modules and 32 chunks, with entry and shared
   JavaScript bundles at 259.15 kB and 168.98 kB;
 - browser E2E: four tasks, four PIDs, ten ordered events, reload, resume,
   cancellation cleanup, worker management, and clean profile teardown;
-- real Docker sandbox and specialist suites: 15 discovered and 15 passed;
+- real Docker and rootless Podman tests: 11 sandbox and 5 specialist tests
+  passed on each runtime;
 - production dependency audit: 0 vulnerabilities.
 
 Dedicated PostgreSQL command:
@@ -781,7 +782,7 @@ operator controls, bounded parsers, failure recovery, and local verification.
 
 The important limitation is also part of the engineering result: this is a
 strong single-machine product foundation, not a fully production-ready
-distributed platform. PostgreSQL is prepared but not active, Docker sandbox and
-specialist containers are exercised locally while Podman remains unverified,
-and the mandatory hosted CI path passed while optional integration jobs remain
-explicitly undispatched.
+distributed platform. PostgreSQL, Docker sandbox, specialist containers, and
+rootless Podman are exercised locally; multi-host PostgreSQL failover and the
+optional hosted Podman path remain unverified. The mandatory hosted CI path
+passed while optional integration jobs remain explicitly undispatched.

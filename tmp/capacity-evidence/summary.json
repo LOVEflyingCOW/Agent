@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-18T07:41:27.957Z",
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "architecture": "x64",
+    "cpu": [
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      },
+      {
+        "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics      ",
+        "speedMHz": 3793
+      }
+    ],
+    "logicalCpus": 16,
+    "totalMemoryMiB": 15554.4,
+    "freeMemoryMiBAtStart": 1115.5,
+    "node": "v24.18.0"
+  },
+  "runs": [
+    {
+      "name": "sse-scale",
+      "command": "npm.cmd run bench:sse:scale",
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 63002,
+      "evidencePath": "tmp\\capacity-evidence\\sse-scale.json",
+      "resultStatus": "resource_limited",
+      "degradation": null,
+      "stdoutTail": "> tandem-agent-workspace@0.1.0 bench:sse:scale\n> node scripts/sse-capacity.mjs --profile=scale\n\nSSE_CAPACITY_OK C:\\Users\\LEgion\\Desktop\\backend\\Agent\\tmp\\sse-capacity-result.json",
+      "stderrTail": "[warmup] streams=2 failures=0\n[sse] streams=128 completed=0 firstTokenP99=0ms tokenIntervalP99=0ms healthP99=1800.5ms events/s=108.4\n[cancel-wave] wave=1 passed=4/4\n[cancel-wave] wave=2 passed=4/4\n[cancel-wave] wave=3 passed=4/4\n[cancel-wave] wave=4 passed=4/4\n[cancel] waves=4 probes=16 clean=16/16\n[disconnect-wave] wave=1 passed=4/4\n[disconnect-wave] wave=2 passed=4/4\n[disconnect-wave] wave=3 passed=4/4\n[disconnect-wave] wave=4 passed=4/4\n[disconnect] probes=16 clean=16/16\n[slow-reader] outcome=backpressure_cancelled_and_reaped workerExit=2.7ms rssPeak=118.4MiB"
+    },
+    {
+      "name": "dag-scale",
+      "command": "npm.cmd run bench:dag:scale",
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 70428,
+      "evidencePath": "tmp\\capacity-evidence\\dag-scale.json",
+      "resultStatus": "passed",
+      "degradation": null,
+      "stdoutTail": "> tandem-agent-workspace@0.1.0 bench:dag:scale\n> node scripts/dag-capacity.mjs --profile=scale\n\nDAG_CAPACITY_OK C:\\Users\\LEgion\\Desktop\\backend\\Agent\\tmp\\dag-capacity-result.json",
+      "stderrTail": "[dag] dags=4 completed=4/4 firstTokenP99=2791.9ms healthP99=63ms overlapP50=864.4ms workers=16 wallP99=3168.1ms\n[dag] dags=8 completed=8/8 firstTokenP99=2956.2ms healthP99=110.7ms overlapP50=838.5ms workers=32 wallP99=3334ms\n[dag] dags=12 completed=12/12 firstTokenP99=3365.9ms healthP99=256.3ms overlapP50=819.3ms workers=48 wallP99=3726.8ms\n[dag] dags=16 completed=16/16 firstTokenP99=3595.5ms healthP99=408.2ms overlapP50=886.7ms workers=64 wallP99=3905.3ms\n[dag] dags=24 completed=24/24 firstTokenP99=4865.8ms healthP99=659.4ms overlapP50=904.3ms workers=96 wallP99=5179.1ms\n[dag] dags=32 completed=32/32 firstTokenP99=6495.8ms healthP99=1631.4ms overlapP50=902.2ms workers=128 wallP99=7024.2ms"
+    },
+    {
+      "name": "dag-extreme",
+      "command": "npm.cmd run bench:dag:extreme",
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 69060,
+      "evidencePath": "tmp\\capacity-evidence\\dag-extreme.json",
+      "resultStatus": "resource_limited",
+      "degradation": null,
+      "stdoutTail": "> tandem-agent-workspace@0.1.0 bench:dag:extreme\n> node scripts/dag-capacity.mjs --profile=extreme\n\nDAG_CAPACITY_OK C:\\Users\\LEgion\\Desktop\\backend\\Agent\\tmp\\dag-capacity-result.json",
+      "stderrTail": "[dag] dags=8 completed=8/8 firstTokenP99=3641.6ms healthP99=128ms overlapP50=1190.5ms workers=32 wallP99=4112.7ms\n[dag] dags=16 completed=16/16 firstTokenP99=4305.6ms healthP99=345.6ms overlapP50=1194.3ms workers=64 wallP99=4760ms\n[dag] dags=24 completed=24/24 firstTokenP99=5390.1ms healthP99=819.3ms overlapP50=1198.2ms workers=96 wallP99=5903.4ms\n[dag] dags=32 completed=32/32 firstTokenP99=7012.6ms healthP99=1633.9ms overlapP50=1201.6ms workers=128 wallP99=7609.7ms\n[dag] dags=48 completed=0/48 firstTokenP99=0ms healthP99=1608.5ms overlapP50=2031.4ms workers=144 wallP99=7709.1ms"
+    }
+  ],
+  "interpretation": "These are measured, host-specific envelopes. They are not service-level agreements or guarantees for other hardware, providers, proxies, or deployment topologies.",
+  "completedAt": "2026-12-18T07:44:50.453Z"
+}

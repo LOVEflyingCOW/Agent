@@ -8,12 +8,13 @@
 > execution, no durable worker platform, no leases or queue, no replay or
 > resume, and no container sandbox describe the earlier design. The current
 > local runtime uses SQLite schema version `11` and distributed PostgreSQL
-> schema version `5`, parallel bounded DAG execution, authenticated remote
+> schema version `6`, parallel bounded DAG execution, authenticated remote
 > workers, durable leases and retries, checkpoints and event replay, and a
 > fail-closed remote container sandbox. The latest recorded regression run
-> discovered 165 backend tests: 156 passed and 9 environment-gated tests were
+> discovered 172 backend tests: 163 passed and 9 environment-gated tests were
 > skipped. The frontend suite passed 26 tests in 5 files. The separately gated
-> Docker suite passed 15 of 15 tests. See
+> Docker and rootless Podman suites each passed 11 sandbox tests and 5
+> specialist-container tests. See
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md)
 > for the current DAG, resume, replay, frontend, and sandbox evidence, and
 > [production-runtime-upgrade/16-METRICS-CONTRACT.md](production-runtime-upgrade/16-METRICS-CONTRACT.md)
@@ -24,6 +25,9 @@
 > The final production audit, release decision, and remaining production
 > boundaries are in
 > [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
+> The latest external runtime, security, failure-recovery, and capacity evidence
+> is separated by verification class in
+> [production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md).
 > Server boundary contracts and their honest compiler limits are in
 > [production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md](production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md).
 > The configured one-workflow CI pipeline and its unexecuted hosted-job
@@ -58,8 +62,10 @@
 > envelope was 32 streams at this historical stage; health p99 crossed one
 > second at 64. The Synthesizer streams provider deltas immediately, slow
 > clients are bounded by buffered bytes, and the repository tree uses
-> asynchronous traversal with an mtime-keyed directory cache. Current
-> large-scale evidence is in
+> asynchronous traversal with an mtime-keyed directory cache. The latest
+> host-specific DAG and team-mode evidence is in
+> [production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md).
+> The earlier solo-stream frontier remains in
 > [production-runtime-upgrade/13-STRESS-VALIDATION.md](production-runtime-upgrade/13-STRESS-VALIDATION.md):
 > `64` through `512` streams passed the stress assertions, `768` degraded,
 > and `4,096` was a degraded breaking-point experiment rather than supported

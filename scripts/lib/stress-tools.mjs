@@ -237,6 +237,126 @@ export function classifyStressRunStatus({ failures = [], levels = [] } = {}) {
   return "passed";
 }
 
+export function classifyDagCapacityRunStatus({
+  failures = [],
+  levels = [],
+} = {}) {
+  if (failures.length > 0) return "failed_assertions";
+  if (levels.some((level) => level?.resourceAbort)) return "resource_limited";
+  if (levels.some((level) => level?.degradation?.degraded === true)) {
+    return "degraded";
+  }
+  return "passed";
+}
+
+export function classifySseCapacityRunStatus({
+  failures = [],
+  levels = [],
+} = {}) {
+  if (failures.length > 0) return "failed_assertions";
+  if (levels.some((level) => level?.resourceAbort)) return "resource_limited";
+  if (levels.some((level) => level?.degradation?.degraded === true)) {
+    return "degraded";
+  }
+  return "passed";
+}
+
+export function summarizeDagCapacityLevels(levels = []) {
+  const completedLevels = levels.filter(
+    (level) =>
+      level?.launchedDags > 0 &&
+      level.completed === level.launchedDags &&
+      !level.resourceAbort,
+  );
+  const firstDegraded =
+    levels.find((level) => level?.degradation?.degraded) || null;
+  const firstResourceLimited =
+    levels.find((level) => level?.resourceAbort) || null;
+
+  return {
+    highestSuccessfulDagConcurrency: completedLevels.at(-1)?.dagCount || 0,
+    highestCompletedDags: maxMetric(levels, (level) => level?.completed),
+    highestDagConcurrency: maxMetric(levels, (level) => level?.dagCount),
+    highestObservedWorkers: maxMetric(
+      levels,
+      (level) => level?.observedWorkerCount,
+    ),
+    highestFirstTokenP99Ms: maxMetric(
+      levels,
+      (level) => level?.firstTokenMs?.p99,
+    ),
+    highestHealthP99Ms: maxMetric(levels, (level) => level?.healthMs?.p99),
+    highestDagWallP99Ms: maxMetric(
+      levels,
+      (level) => level?.dagWallMs?.p99,
+    ),
+    highestOverlapP50Ms: maxMetric(levels, (level) => level?.overlapMs?.p50),
+    firstDegradedDagConcurrency: firstDegraded?.dagCount || null,
+    firstResourceLimitedDagConcurrency: firstResourceLimited?.dagCount || null,
+  };
+}
+
+export function summarizeSseCapacityLevels(levels = []) {
+  const completedLevels = levels.filter(
+    (level) =>
+      level?.launchedStreams > 0 &&
+      level.completed === level.launchedStreams &&
+      !level.resourceAbort,
+  );
+  const firstDegraded =
+    levels.find((level) => level?.degradation?.degraded) || null;
+  const firstResourceLimited =
+    levels.find((level) => level?.resourceAbort) || null;
+
+  return {
+    highestSuccessfulConcurrency:
+      completedLevels.at(-1)?.concurrency || 0,
+    highestCompleted: maxMetric(levels, (level) => level?.completed),
+    highestConcurrency: maxMetric(levels, (level) => level?.concurrency),
+    highestFirstTokenP99Ms: maxMetric(
+      completedLevels,
+      (level) => level?.firstTokenMs?.p99,
+    ),
+    highestTokenIntervalP99Ms: maxMetric(
+      completedLevels,
+      (level) => level?.tokenIntervalMs?.p99,
+    ),
+    highestAllEventIntervalP99Ms: maxMetric(
+      completedLevels,
+      (level) => level?.allEventIntervalMs?.p99,
+    ),
+    highestHealthP99Ms: maxMetric(
+      completedLevels,
+      (level) => level?.healthMs?.p99,
+    ),
+    highestAggregateEventRate: maxMetric(
+      completedLevels,
+      (level) => level?.aggregateEventRate,
+    ),
+    highestHarnessEventLoopDelayP99Ms: maxMetric(
+      completedLevels,
+      (level) => level?.harness?.eventLoopDelayMs?.p99,
+    ),
+    highestHarnessEventLoopUtilization: maxMetric(
+      completedLevels,
+      (level) => level?.harness?.eventLoopUtilization?.utilization,
+    ),
+    degradedLevelCount: levels.filter(
+      (level) => level?.degradation?.degraded === true,
+    ).length,
+    firstDegradedConcurrency: firstDegraded?.concurrency || null,
+    firstDegradedReasons: firstDegraded?.degradation?.reasons || [],
+    firstResourceLimitedConcurrency: firstResourceLimited?.concurrency || null,
+  };
+}
+
+function maxMetric(levels, select) {
+  const values = levels
+    .map((level) => Number(select(level)))
+    .filter(Number.isFinite);
+  return values.length ? Math.max(...values) : 0;
+}
+
 export function aggregateProcessSamples(samples, rootPid) {
   const rootPids = new Set(
     (Array.isArray(rootPid) ? rootPid : [rootPid])

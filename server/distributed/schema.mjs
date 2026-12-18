@@ -301,6 +301,7 @@ const schemaMigrations = [
   { version: 3, name: "durable_effect_outbox" },
   { version: 4, name: "idempotency_request_identity" },
   { version: 5, name: "workspace_scoped_rate_limit_identity" },
+  { version: 6, name: "expired_lease_workspace_reconciliation" },
 ];
 
 const latestSchemaMigration = schemaMigrations[schemaMigrations.length - 1];
@@ -444,15 +445,24 @@ async function applyRowLevelSecurity(client, runtimeRole) {
              AND current_setting('tandem.worker_token_lookup', true) = 'on'
            )`
         : "";
+    const leaseReconcileException =
+      table === "task_attempts"
+        ? `OR (
+             current_user = ${owner}
+             AND current_setting('tandem.lease_reconcile_scan', true) = 'on'
+           )`
+        : "";
     await client.query(
       `CREATE POLICY tandem_workspace_isolation ON ${quoteIdentifier(table)}
        USING (
          ${workspaceColumn(table)} = current_setting('tandem.workspace_id', true)
          ${resolverException}
+         ${leaseReconcileException}
        )
        WITH CHECK (
          ${workspaceColumn(table)} = current_setting('tandem.workspace_id', true)
          ${resolverException}
+         ${leaseReconcileException}
        )`,
     );
     await client.query(
@@ -491,6 +501,34 @@ async function applyWorkerTokenResolver(client, runtimeRole) {
   if (runtimeRole) {
     await client.query(
       `GRANT EXECUTE ON FUNCTION distributed_resolve_worker_token(text)
+       TO ${quoteIdentifier(runtimeRole)}`,
+    );
+  }
+  await client.query(
+    `CREATE OR REPLACE FUNCTION distributed_list_expired_lease_workspaces(
+       p_limit integer DEFAULT 100
+     )
+     RETURNS TABLE(workspace_id text)
+     LANGUAGE sql
+     SECURITY DEFINER
+     SET search_path = pg_catalog, ${schema}
+     SET tandem.lease_reconcile_scan = 'on'
+     AS $$
+       SELECT DISTINCT attempt.workspace_id
+       FROM ${schema}.task_attempts AS attempt
+       WHERE attempt.status = 'running'
+         AND attempt.lease_expires_at <= clock_timestamp()
+       ORDER BY attempt.workspace_id
+       LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 500)
+     $$`,
+  );
+  await client.query(
+    `REVOKE ALL ON FUNCTION distributed_list_expired_lease_workspaces(integer)
+     FROM PUBLIC`,
+  );
+  if (runtimeRole) {
+    await client.query(
+      `GRANT EXECUTE ON FUNCTION distributed_list_expired_lease_workspaces(integer)
        TO ${quoteIdentifier(runtimeRole)}`,
     );
   }

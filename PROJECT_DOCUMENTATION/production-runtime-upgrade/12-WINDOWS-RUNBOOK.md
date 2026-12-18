@@ -523,7 +523,7 @@ npm.cmd run test:e2e
 The last recorded verification was:
 
 ```text
-Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated skips
+Backend:  172 discovered, 163 passed, 0 failed, 9 environment-gated skips
 Frontend: 5 files passed, 26 tests passed, 0 failed
 Build:    1,852 modules transformed, 32 chunks, production build passed
 Vite:     no large-chunk warning

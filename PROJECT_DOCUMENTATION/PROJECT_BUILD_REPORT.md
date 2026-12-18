@@ -10,11 +10,13 @@
 > PostgreSQL schema version `5`. It implements the bounded parallel DAG,
 > durable task queue, leases and retries, checkpoint replay and resume,
 > authenticated remote workers, and fail-closed container sandbox. The latest
-> aggregate verification discovered 165 backend tests: 156 passed and 9
+> aggregate verification discovered 172 backend tests: 163 passed and 9
 > environment-gated tests were skipped. The frontend suite passed 26 tests in
 > 5 files, and the production build emitted 32 chunks with no large-chunk
 > warning. The final audit is in
 > [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
+> Current external environment and capacity evidence is in
+> [production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md).
 
 > **History note, 2026-12-06:** This report retains earlier design history and
 > bug analysis. Statements about a single orchestration runtime,

@@ -10,7 +10,7 @@
 > runtime uses local SQLite schema version `11` and distributed PostgreSQL
 > schema version `5`, bounded parallel DAG execution, durable leases and
 > replay, and a fail-closed remote container sandbox. The latest aggregate
-> verification discovers 165 backend tests (156 passed, 9 environment-gated
+> verification discovers 172 backend tests (163 passed, 9 environment-gated
 > tests skipped) and passes 26 frontend tests in 5 files. The
 > public DAG chat, HTTP resume, incremental replay, frontend graph, and sandbox
 > lifecycle evidence is recorded in
@@ -19,8 +19,11 @@
 > [production-runtime-upgrade/16-METRICS-CONTRACT.md](production-runtime-upgrade/16-METRICS-CONTRACT.md).
 >
 > **Current stress evidence:** use
+> [production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](production-runtime-upgrade/38-EXTERNAL-ENVIRONMENT-EVIDENCE.md)
+> for the latest host-specific stream, DAG fan-out, memory-safety, and cleanup
+> results, and
 > [production-runtime-upgrade/13-STRESS-VALIDATION.md](production-runtime-upgrade/13-STRESS-VALIDATION.md)
-> for large-scale stream, DAG fan-out, memory-safety, and cleanup results. The
+> for the earlier solo-stream frontier. The
 > historical `32`-stream normal-goodput envelope and the smaller sweep tables
 > below must not be quoted as the current capacity boundary. In the later
 > frontier profile, `64` through `512` streams passed the recorded stress
