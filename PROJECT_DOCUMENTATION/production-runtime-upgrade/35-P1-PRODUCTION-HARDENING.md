@@ -35,10 +35,10 @@ Result:
 ESLint: passed
 Server checked-JavaScript contracts: passed
 TypeScript project references: passed
-Backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated skips
+Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated skips
 Frontend: 5 files, 26 tests passed, 0 failed
-Build: 1,852 modules, 31 chunks, no large-chunk warning
-Main JavaScript: 314.30 kB and 168.98 kB
+Build: 1,852 modules, 32 chunks, no large-chunk warning
+Entry and shared JavaScript: 259.15 kB and 168.98 kB
 Documentation link audit: passed
 ```
 
@@ -79,7 +79,7 @@ npm.cmd audit --omit=dev --audit-level=high
 
 Result: 0 vulnerabilities.
 
-## Hosted CI Evidence
+## Historical Hosted CI Evidence
 
 GitHub Actions run
 [`50030028688`](https://github.com/LOVEflyingCOW/Agent/actions/runs/50030028688)

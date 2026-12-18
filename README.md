@@ -500,7 +500,7 @@ Express API
     +-- authenticated remote worker protocol
              |
              v
-        Docker/Podman sandbox
+        Docker sandbox
 ```
 
 The optional distributed path is:
@@ -508,7 +508,7 @@ The optional distributed path is:
 ```text
                     api-a  <------>  api-b
                       |                |
-                      +---- PostgreSQL schema 3
+                      +---- PostgreSQL schema 5
                                |
               +----------------+----------------+
               |                |                |
@@ -582,7 +582,10 @@ limits are catalogued in
 | `TANDEM_POSTGRES_IMAGE`                 | `pgvector/pgvector:pg16`                             | PostgreSQL image                             |
 | `TANDEM_POSTGRES_PASSWORD`              | local placeholder                                    | PostgreSQL password                          |
 | `TANDEM_STORE`                          | `sqlite` locally, `postgres` in Compose              | Selects one state authority                  |
-| `TANDEM_DATABASE_URL`                   | PostgreSQL URL in Compose                            | Distributed database connection              |
+| `TANDEM_PG_MIGRATION_URL`               | bootstrap-only migration URL                         | Schema migration and runtime-role provisioning |
+| `TANDEM_PG_RUNTIME_URL`                 | restricted runtime URL in runtime services           | Application database access                  |
+| `TANDEM_PG_RUNTIME_ROLE`                | `tandem_runtime`                                     | Restricted runtime role name                 |
+| `TANDEM_PG_RUNTIME_PASSWORD`            | development placeholder                              | Restricted runtime role password             |
 | `TANDEM_DISTRIBUTED_MODEL_PROVIDER`     | `demo`                                               | Provider used by Compose API replicas        |
 | `TANDEM_DISTRIBUTED_HOST_PORT`          | `18787`                                              | Published API host port                      |
 | `TANDEM_DISTRIBUTED_WORKSPACE_ID`       | `ws-distributed-demo`                                | Default distributed workspace                |
@@ -857,7 +860,7 @@ tandem.sqlite-shm
 
 Do not copy only the main SQLite file while the API is writing.
 
-In distributed mode, PostgreSQL schema 3 is the workflow authority. The
+In distributed mode, PostgreSQL schema 5 is the workflow authority. The
 Compose stack also creates named volumes for PostgreSQL data, repository files,
 repository transaction journals, sandbox snapshots, and disposable sandbox
 work. Repository and sandbox volumes are separate on purpose: workers never
@@ -912,19 +915,20 @@ npm.cmd run test:e2e
 These are verification snapshots, not guarantees for a different host. The
 standard gate and browser path were rerun on 2026-12-18:
 
-- Backend: 144 tests discovered; 138 passed; 6 environment-gated tests skipped.
+- Backend: 165 tests discovered; 156 passed; 9 environment-gated tests skipped.
 - Frontend: 26 tests passed across 5 files.
 - Build: 1,852 transformed modules and 32 chunks. The initial entry is 259.15
   kB (81.22 kB gzip), the shared chunk is 168.98 kB (51.44 kB gzip), and the
   lazy workspace chunk is 54.74 kB (16.29 kB gzip).
 - PostgreSQL: 9 embedded-PostgreSQL contract tests passed, including the
   outbox crash-recovery contract.
-- Distributed store/bootstrap/effect: 8 tests discovered; 6 passed and the 2
-  PostgreSQL contracts were covered by the separate embedded run.
+- Distributed store/bootstrap/HTTP/configuration/effect: 29 tests discovered;
+  24 passed and 5 PostgreSQL-gated contracts were covered by the separate
+  embedded run.
 - Sandbox and specialist containers: 15 focused tests passed with 0 skipped on
   Docker 29.3.1, including real container, named-volume, and cancellation
   lifecycle coverage.
-- Distributed Compose smoke: passed on schema 3 with 19 tasks, three workers,
+- Distributed Compose smoke: passed on schema 5 with 19 tasks, three workers,
   40 REST events, 40 SSE events, replay, real sandbox cleanup, cancellation,
   and a persisted dead letter.
 - Browser E2E: passed in headless Microsoft Edge on 2026-12-18, including DAG
@@ -945,9 +949,12 @@ not.
 `.github/workflows/ci.yml` configures locked-install verification, documentation
 and dependency audits, a distributed Compose smoke job, optional Windows browser
 and Ubuntu real-container jobs, and a protected live-provider job. GitHub
-Actions run `50216672003` passed the mandatory `Verify` and `Distributed Compose
-Smoke` jobs. The optional browser, container, and live-provider jobs were not
-run in that observation and are not claimed as hosted successes.
+The P2 mandatory path is recorded in run `50219528262`: `Verify` and
+`Distributed Compose Smoke` passed. The final audited source and hosted rerun
+are recorded in
+[37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
+The optional browser, container, and live-provider jobs were not run in that
+observation and are not claimed as hosted successes.
 
 ## Performance and Stress Evidence
 
@@ -1085,6 +1092,7 @@ The current runtime source of truth is
 | [34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md)           | Provider smoke and durable effect outbox |
 | [35-P1-PRODUCTION-HARDENING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/35-P1-PRODUCTION-HARDENING.md)                           | P1 production hardening closeout          |
 | [36-P2-PRODUCTION-HARDENING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md)                           | P2 production hardening closeout          |
+| [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md) | Final audit, release decision, and limits |
 
 ## Implementation and License
 

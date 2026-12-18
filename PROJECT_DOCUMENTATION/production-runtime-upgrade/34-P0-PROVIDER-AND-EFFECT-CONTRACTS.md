@@ -12,7 +12,7 @@ This document records three connected changes:
 3. A protected live-provider distributed smoke test and CI job.
 
 The code and local checks are complete. The mandatory hosted path was later
-observed in GitHub Actions run `50030028688`: `Verify` and
+observed in GitHub Actions run `50219528262`: `Verify` and
 `Distributed Compose Smoke` passed. The protected live-provider run remains
 pending because it requires a dispatched workflow and the
 `real-provider-smoke` environment configuration.
@@ -32,7 +32,7 @@ The later P1 aggregate snapshot is recorded in
 | Markdown audit | 311 links across 53 files passed |
 | `npm.cmd run verify:compose-provider-scope` with a probe value | Passed; credential services were exactly `api-a` and `api-b` |
 | `docker compose config --quiet` | Passed |
-| `npm.cmd run smoke:distributed` | Passed; schema 3, 19 tasks, three workers, 40 REST events, 40 SSE events, replay, sandbox cleanup, cancellation, and dead letter |
+| `npm.cmd run smoke:distributed` | Historical P0 snapshot: schema 3, 19 tasks, three workers, 40 REST events, 40 SSE events, replay, sandbox cleanup, cancellation, and dead letter. The final schema is 5. |
 | `npm.cmd run smoke:distributed:provider` without a live provider | Correctly refused before creating work and emitted structured failed evidence |
 
 The stack was stopped with plain `docker compose down`; local named volumes were
@@ -69,7 +69,8 @@ Calling the whole system "exactly once" would be inaccurate.
 
 ## Durable Effect Model
 
-The distributed PostgreSQL schema is now version `3`. Migration three adds
+At the P0 checkpoint the distributed PostgreSQL schema was version `3`. The
+final runtime schema is `5`. At that checkpoint, migration three added
 `distributed_effect_outbox`.
 
 Each row contains:

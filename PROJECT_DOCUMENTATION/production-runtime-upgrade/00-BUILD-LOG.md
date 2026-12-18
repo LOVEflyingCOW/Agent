@@ -2,21 +2,21 @@
 
 ## Status
 
-Documentation status: reconciled through the P2 closeout on 2026-12-18. All
-35 numbered files (`00` through `20`, then `22` through `36`; document `21` is
-intentionally absent) and the folder README are present. Page
-[36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md) records the
-latest hardening iteration.
+Documentation status: reconciled through the final production audit on
+2026-12-18. All 36 numbered files (`00` through `20`, then `22` through `37`;
+document `21` is intentionally absent) and the folder README are present. Page
+[37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md)
+records the latest audit and release decision.
 
 Runtime status: implemented and verified by the split backend/frontend test
 suites, a production build, browser E2E, real Docker integration, and the
 mandatory hosted GitHub Actions path. The repository is on
-`codex/p2-production-hardening`; this log remains the engineering chronology
-and page 36 is the current P2 closeout.
+`p2-production-hardening`; this log remains the engineering chronology and
+page 37 is the current closeout.
 
 Local SQLite schema version: `11`.
 
-Distributed PostgreSQL schema version: `3`.
+Distributed PostgreSQL schema version: `5`.
 
 OpenAPI version: `0.5.0`; 78 paths, 88 operations, and 130 schemas.
 
@@ -170,9 +170,10 @@ incomplete:
 - Added read-only token permissions, same-reference concurrency cancellation,
   job timeouts, npm caching, and production build artifact upload.
 - Added the curated ESLint policy to the aggregate verification command.
-- Observed GitHub Actions run `50216672003`: the mandatory `Verify` and
-  `Distributed Compose Smoke` jobs passed. Optional browser, container, and
-  protected live-provider jobs remain manual and were not run in that run.
+- Observed GitHub Actions run `50219528262`: the mandatory `Verify` and
+  `Distributed Compose Smoke` jobs passed for the preceding P2 commit. Optional
+  browser, container, and protected live-provider jobs remain manual and were
+  not run in that run.
 
 ### 10. Task terminal idempotency
 
@@ -239,7 +240,7 @@ npm.cmd run typecheck
 Server and TypeScript project references: passed
 
 npm.cmd run test:backend
-Backend:  144 discovered, 138 passed, 0 failed, 6 environment-gated skips
+Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated skips
 
 npm.cmd run build
 1,852 modules transformed
@@ -361,7 +362,7 @@ The latest documentation pass verified:
   to the current runtime documentation.
 
 The final closeout run also executed `npm.cmd run verify`: server static checks
-passed, the backend suite discovered 144 tests with 138 passing and six
+passed, the backend suite discovered 165 tests with 156 passing and nine
 environment-gated skips, all 26 frontend tests passed, and the production
 build completed with 1,852 transformed modules and 32 output chunks. The
 separate browser E2E result remains the verified DAG completion, hydration,
@@ -516,7 +517,7 @@ server/api.test.mjs
       capacity claims.
 - [x] Replace stale runtime documentation.
 - [x] Preserve older pages as historical records with notices.
-- [x] Verify all 35 numbered files (`00` through `20` and `22` through `36`)
+- [x] Verify all 36 numbered files (`00` through `20` and `22` through `37`)
       plus `README.md`.
 - [x] Resolve every relative Markdown link in `PROJECT_DOCUMENTATION`.
 - [x] Reconcile current parameter limits and retry event names.
@@ -525,8 +526,7 @@ server/api.test.mjs
 
 The next useful production steps are not more prompt personas. They are:
 
-1. Observe the P2 branch's mandatory hosted verification and compose smoke,
-   then retain the exact result in page 36.
+1. Retain the final hosted verification and compose smoke result in page 37.
 2. Run the optional hosted browser, real-container, and protected
    live-provider jobs; the mandatory hosted jobs already pass.
 3. Verify Podman and additional Docker storage-driver combinations.

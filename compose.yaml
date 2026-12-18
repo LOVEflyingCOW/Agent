@@ -7,15 +7,34 @@ x-distributed-build: &distributed-build
   context: .
   dockerfile: Dockerfile.distributed
 
-x-distributed-environment: &distributed-environment
-  TANDEM_STORE: postgres
-  TANDEM_DATABASE_URL: postgres://tandem:${TANDEM_POSTGRES_PASSWORD:-tandem_local_only}@postgres:5432/tandem
+x-runtime-common: &runtime-common
+  TANDEM_ENV: ${TANDEM_ENV:-development}
+  NODE_ENV: ${TANDEM_ENV:-development}
   TANDEM_DISTRIBUTED_WORKSPACE_ID: ${TANDEM_BOOTSTRAP_WORKSPACE_ID:-ws-distributed-demo}
-  TANDEM_DISTRIBUTED_PUBLIC_TOKEN: ${TANDEM_DISTRIBUTED_PUBLIC_TOKEN:-dev-public-token-change-before-exposing-0000000000}
-  TANDEM_DISTRIBUTED_INTERNAL_TOKEN: ${TANDEM_DISTRIBUTED_INTERNAL_TOKEN:-dev-internal-token-change-before-exposing-0000000}
+  TANDEM_DISTRIBUTED_INTERNAL_TOKEN: ${TANDEM_DISTRIBUTED_INTERNAL_TOKEN-dev-internal-token-change-before-exposing-0000000}
+
+x-runtime-database: &runtime-database
+  TANDEM_STORE: postgres
+  TANDEM_PG_RUNTIME_URL: postgres://${TANDEM_PG_RUNTIME_ROLE:-tandem_runtime}:${TANDEM_PG_RUNTIME_PASSWORD:-tandem_runtime_local_only}@postgres:5432/tandem
+  TANDEM_PG_RUNTIME_ROLE: ${TANDEM_PG_RUNTIME_ROLE:-tandem_runtime}
+  TANDEM_PG_POOL_MAX: ${TANDEM_PG_POOL_MAX:-20}
+  TANDEM_PG_CONNECT_TIMEOUT_MS: ${TANDEM_PG_CONNECT_TIMEOUT_MS:-3000}
+  TANDEM_PG_IDLE_TIMEOUT_MS: ${TANDEM_PG_IDLE_TIMEOUT_MS:-30000}
+  TANDEM_PG_STATEMENT_TIMEOUT_MS: ${TANDEM_PG_STATEMENT_TIMEOUT_MS:-30000}
 
 x-api-environment: &api-environment
-  <<: *distributed-environment
+  <<: [*runtime-common, *runtime-database]
+  TANDEM_DISTRIBUTED_PUBLIC_TOKEN: ${TANDEM_DISTRIBUTED_PUBLIC_TOKEN-dev-public-token-change-before-exposing-0000000000}
+  TANDEM_DISTRIBUTED_WORKSPACE_TOKENS_JSON: ${TANDEM_DISTRIBUTED_WORKSPACE_TOKENS_JSON:-}
+  TANDEM_DISTRIBUTED_METRICS_TOKEN: ${TANDEM_DISTRIBUTED_METRICS_TOKEN-dev-metrics-token-change-before-exposing-000000000}
+  TANDEM_DISTRIBUTED_RATE_LIMIT_DISABLED: ${TANDEM_DISTRIBUTED_RATE_LIMIT_DISABLED:-0}
+  TANDEM_DISTRIBUTED_RATE_READ_LIMIT: ${TANDEM_DISTRIBUTED_RATE_READ_LIMIT:-600}
+  TANDEM_DISTRIBUTED_RATE_READ_WINDOW_MS: ${TANDEM_DISTRIBUTED_RATE_READ_WINDOW_MS:-60000}
+  TANDEM_DISTRIBUTED_RATE_WRITE_LIMIT: ${TANDEM_DISTRIBUTED_RATE_WRITE_LIMIT:-120}
+  TANDEM_DISTRIBUTED_RATE_WRITE_WINDOW_MS: ${TANDEM_DISTRIBUTED_RATE_WRITE_WINDOW_MS:-60000}
+  TANDEM_DISTRIBUTED_RATE_STREAM_LIMIT: ${TANDEM_DISTRIBUTED_RATE_STREAM_LIMIT:-60}
+  TANDEM_DISTRIBUTED_RATE_STREAM_WINDOW_MS: ${TANDEM_DISTRIBUTED_RATE_STREAM_WINDOW_MS:-60000}
+  TANDEM_DISTRIBUTED_MAX_STREAMS: ${TANDEM_DISTRIBUTED_MAX_STREAMS:-1000}
   TANDEM_MODEL_PROVIDER: ${TANDEM_DISTRIBUTED_MODEL_PROVIDER:-demo}
   TANDEM_MODEL: ${TANDEM_DISTRIBUTED_MODEL:-}
   TANDEM_MODEL_BASE_URL: ${TANDEM_DISTRIBUTED_MODEL_BASE_URL:-}
@@ -44,9 +63,16 @@ services:
     <<: *distributed-image
     command: ["node", "server/distributed/bootstrap-index.mjs"]
     environment:
-      <<: *distributed-environment
+      <<: *runtime-common
+      TANDEM_STORE: postgres
+      TANDEM_PG_MIGRATION_URL: postgres://tandem:${TANDEM_POSTGRES_PASSWORD:-tandem_local_only}@postgres:5432/tandem
+      TANDEM_PG_RUNTIME_ROLE: ${TANDEM_PG_RUNTIME_ROLE:-tandem_runtime}
+      TANDEM_PG_RUNTIME_PASSWORD: ${TANDEM_PG_RUNTIME_PASSWORD:-tandem_runtime_local_only}
+      TANDEM_PG_POOL_MAX: ${TANDEM_PG_BOOTSTRAP_POOL_MAX:-4}
+      TANDEM_PG_CONNECT_TIMEOUT_MS: ${TANDEM_PG_CONNECT_TIMEOUT_MS:-3000}
+      TANDEM_PG_IDLE_TIMEOUT_MS: ${TANDEM_PG_IDLE_TIMEOUT_MS:-30000}
+      TANDEM_PG_STATEMENT_TIMEOUT_MS: ${TANDEM_PG_STATEMENT_TIMEOUT_MS:-30000}
       TANDEM_DISTRIBUTED_BOOTSTRAP: "1"
-      TANDEM_BOOTSTRAP_WORKSPACE_ID: ${TANDEM_BOOTSTRAP_WORKSPACE_ID:-ws-distributed-demo}
       TANDEM_BOOTSTRAP_WORKSPACE_NAME: ${TANDEM_BOOTSTRAP_WORKSPACE_NAME:-Distributed Agent Workspace}
       TANDEM_BOOTSTRAP_REPOSITORY_KEY: ${TANDEM_BOOTSTRAP_REPOSITORY_KEY:-distributed-agent-workspace}
       TANDEM_DISTRIBUTED_WORKER_A_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_A_TOKEN:-dev-worker-a-token-change-before-exposing-000000}
@@ -120,7 +146,7 @@ services:
     <<: *distributed-image
     command: ["node", "server/distributed/repository-index.mjs"]
     environment:
-      <<: *distributed-environment
+      <<: [*runtime-common, *runtime-database]
       TANDEM_REPOSITORY_PORT: "8790"
       TANDEM_REPOSITORY_ROOT: /var/lib/tandem/repositories
       TANDEM_REPOSITORY_TRANSACTIONS: /var/lib/tandem/transactions
@@ -154,7 +180,7 @@ services:
     command: ["node", "server/distributed/sandbox-index.mjs"]
     user: "0:0"
     environment:
-      <<: *distributed-environment
+      <<: [*runtime-common, *runtime-database]
       HOME: /tmp
       TANDEM_SANDBOX_BROKER_PORT: "8791"
       TANDEM_SANDBOX_RUNTIME: docker
@@ -191,9 +217,10 @@ services:
     <<: *distributed-image
     command: ["node", "server/distributed/worker-index.mjs"]
     environment:
-      <<: *distributed-environment
+      <<: *runtime-common
       TANDEM_WORKER_INSTANCE_ID: worker-a
       TANDEM_DISTRIBUTED_WORKER_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_A_TOKEN:-dev-worker-a-token-change-before-exposing-000000}
+      TANDEM_WORKER_METRICS_TOKEN: ${TANDEM_WORKER_METRICS_TOKEN-dev-worker-metrics-token-change-before-exposing-000000}
       TANDEM_WORKER_CONTROL_URL: http://api-a:8787
       TANDEM_REPOSITORY_URL: http://repository-authority:8790
       TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
@@ -228,9 +255,10 @@ services:
     <<: *distributed-image
     command: ["node", "server/distributed/worker-index.mjs"]
     environment:
-      <<: *distributed-environment
+      <<: *runtime-common
       TANDEM_WORKER_INSTANCE_ID: worker-b
       TANDEM_DISTRIBUTED_WORKER_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_B_TOKEN:-dev-worker-b-token-change-before-exposing-000000}
+      TANDEM_WORKER_METRICS_TOKEN: ${TANDEM_WORKER_METRICS_TOKEN-dev-worker-metrics-token-change-before-exposing-000000}
       TANDEM_WORKER_CONTROL_URL: http://api-b:8787
       TANDEM_REPOSITORY_URL: http://repository-authority:8790
       TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791
@@ -265,9 +293,10 @@ services:
     <<: *distributed-image
     command: ["node", "server/distributed/worker-index.mjs"]
     environment:
-      <<: *distributed-environment
+      <<: *runtime-common
       TANDEM_WORKER_INSTANCE_ID: worker-c
       TANDEM_DISTRIBUTED_WORKER_TOKEN: ${TANDEM_DISTRIBUTED_WORKER_C_TOKEN:-dev-worker-c-token-change-before-exposing-000000}
+      TANDEM_WORKER_METRICS_TOKEN: ${TANDEM_WORKER_METRICS_TOKEN-dev-worker-metrics-token-change-before-exposing-000000}
       TANDEM_WORKER_CONTROL_URL: http://api-a:8787
       TANDEM_REPOSITORY_URL: http://repository-authority:8790
       TANDEM_SANDBOX_BROKER_URL: http://sandbox-broker:8791

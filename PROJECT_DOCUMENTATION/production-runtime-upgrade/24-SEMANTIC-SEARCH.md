@@ -93,7 +93,7 @@ The aggregate verification passed:
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 144 discovered, 138 passed, 0 failed, 6 environment-gated tests skipped
+Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
 Production build: 1,852 modules, 32 chunks
 Documentation audit: passed

@@ -90,7 +90,7 @@ reported:
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 144 discovered, 138 passed, 0 failed, 6 environment-gated tests skipped
+Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
 Production build: 1,852 modules, 32 chunks
 Documentation audit: passed
@@ -110,10 +110,11 @@ responses, and worker cancellation.
 - No complete static analysis proves the control-flow intent of every
   non-empty catch.
 - No production incident replay has been run against every fallback branch.
-- P1 hosted run `50216672003` observed the aggregate verification path that
-  preceded this P2 lint change. The P2 hosted result is recorded in
-  [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md) after push;
-  browser, container, and live-provider jobs were not dispatched.
+- P2 hosted run `50219528262` observed the aggregate verification path. The
+  final local release audit is recorded in
+  [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md);
+  browser, container, and live-provider jobs were not dispatched in that
+  hosted run.
 
 ## Explicit Non-Claims
 

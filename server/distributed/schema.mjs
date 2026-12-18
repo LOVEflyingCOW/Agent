@@ -136,10 +136,50 @@ const statements = [
     UNIQUE(workspace_id, attempt_id)
   )`,
   `CREATE TABLE IF NOT EXISTS distributed_rate_limits (
-    bucket_key TEXT PRIMARY KEY,
+    bucket_key TEXT NOT NULL,
+    workspace_id TEXT NOT NULL REFERENCES distributed_workspaces(id) ON DELETE CASCADE,
     window_started_at TIMESTAMPTZ NOT NULL,
-    count INTEGER NOT NULL
+    count INTEGER NOT NULL,
+    PRIMARY KEY(workspace_id, bucket_key)
   )`,
+  `ALTER TABLE distributed_rate_limits
+    ADD COLUMN IF NOT EXISTS workspace_id TEXT REFERENCES distributed_workspaces(id) ON DELETE CASCADE`,
+  `UPDATE distributed_rate_limits
+   SET workspace_id = split_part(bucket_key, ':', 2)
+   WHERE workspace_id IS NULL
+     AND split_part(bucket_key, ':', 2) <> ''`,
+  `ALTER TABLE distributed_rate_limits
+    ALTER COLUMN workspace_id SET NOT NULL`,
+  `DO $$
+   DECLARE
+     old_primary_key TEXT;
+   BEGIN
+     SELECT constraint_row.constraint_name
+       INTO old_primary_key
+       FROM information_schema.table_constraints AS constraint_row
+       JOIN information_schema.key_column_usage AS column_row
+         ON column_row.constraint_schema = constraint_row.constraint_schema
+        AND column_row.constraint_name = constraint_row.constraint_name
+        AND column_row.table_name = constraint_row.table_name
+      WHERE constraint_row.table_schema = current_schema()
+        AND constraint_row.table_name = 'distributed_rate_limits'
+        AND constraint_row.constraint_type = 'PRIMARY KEY'
+      GROUP BY constraint_row.constraint_name
+     HAVING array_agg(column_row.column_name::text ORDER BY column_row.ordinal_position)
+            = ARRAY['bucket_key']::text[]
+      LIMIT 1;
+     IF old_primary_key IS NOT NULL THEN
+       EXECUTE format(
+         'ALTER TABLE distributed_rate_limits DROP CONSTRAINT %I',
+         old_primary_key
+       );
+     END IF;
+   END
+   $$`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS distributed_rate_limits_workspace_bucket_idx
+    ON distributed_rate_limits(workspace_id, bucket_key)`,
+  `CREATE INDEX IF NOT EXISTS distributed_rate_limits_workspace_idx
+    ON distributed_rate_limits(workspace_id, window_started_at)`,
   `CREATE TABLE IF NOT EXISTS distributed_stream_leases (
     id TEXT PRIMARY KEY,
     workspace_id TEXT NOT NULL REFERENCES distributed_workspaces(id) ON DELETE CASCADE,
@@ -154,12 +194,22 @@ const statements = [
     workspace_id TEXT NOT NULL REFERENCES distributed_workspaces(id) ON DELETE CASCADE,
     operation_key TEXT NOT NULL,
     operation_type TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
     status TEXT NOT NULL,
     result_json JSONB,
     created_at TIMESTAMPTZ NOT NULL,
     completed_at TIMESTAMPTZ,
     PRIMARY KEY(workspace_id, operation_key)
   )`,
+  `ALTER TABLE distributed_idempotency_keys
+    ADD COLUMN IF NOT EXISTS request_hash TEXT`,
+  `UPDATE distributed_idempotency_keys
+   SET request_hash = 'legacy-' || md5(
+     workspace_id || ':' || operation_key || ':' || operation_type
+   )
+   WHERE request_hash IS NULL`,
+  `ALTER TABLE distributed_idempotency_keys
+    ALTER COLUMN request_hash SET NOT NULL`,
   `CREATE TABLE IF NOT EXISTS distributed_effect_outbox (
     workspace_id TEXT NOT NULL REFERENCES distributed_workspaces(id) ON DELETE CASCADE,
     operation_key TEXT NOT NULL,
@@ -249,6 +299,8 @@ const statements = [
 const schemaMigrations = [
   { version: 2, name: "distributed_operation_fencing" },
   { version: 3, name: "durable_effect_outbox" },
+  { version: 4, name: "idempotency_request_identity" },
+  { version: 5, name: "workspace_scoped_rate_limit_identity" },
 ];
 
 const latestSchemaMigration = schemaMigrations[schemaMigrations.length - 1];
@@ -261,6 +313,7 @@ export const DISTRIBUTED_SCHEMA_VERSION = latestSchemaMigration.version;
 export async function applyDistributedSchema(pool, options = {}) {
   const tableOwner = options.tableOwner || null;
   const runtimeRole = options.runtimeRole || null;
+  const runtimeRolePassword = String(options.runtimeRolePassword || "");
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -278,14 +331,21 @@ export async function applyDistributedSchema(pool, options = {}) {
         [migration.version, migration.name],
       );
     }
-    await applyWorkerTokenResolver(client, runtimeRole);
     if (runtimeRole) {
+      await ensureRuntimeRole(client, runtimeRole, runtimeRolePassword);
+      await applyWorkerTokenResolver(client, runtimeRole);
       await applyRuntimePrivileges(client, runtimeRole);
       await applyRowLevelSecurity(client, runtimeRole);
+    } else {
+      await applyWorkerTokenResolver(client, null);
     }
     if (tableOwner && tableOwner !== runtimeRole) {
+      const schemaResult = await client.query(
+        "SELECT current_schema() AS schema",
+      );
+      const schema = quoteIdentifier(schemaResult.rows[0]?.schema);
       await client.query(
-        `GRANT USAGE ON SCHEMA public TO ${quoteIdentifier(tableOwner)}`,
+        `GRANT USAGE ON SCHEMA ${schema} TO ${quoteIdentifier(tableOwner)}`,
       );
     }
     await client.query("COMMIT");
@@ -301,22 +361,44 @@ export async function applyDistributedSchema(pool, options = {}) {
   };
 }
 
+async function ensureRuntimeRole(client, runtimeRole, password) {
+  const role = quoteIdentifier(runtimeRole);
+  const existing = await client.query(
+    "SELECT 1 FROM pg_roles WHERE rolname = $1",
+    [runtimeRole],
+  );
+  if (!existing.rows[0]) {
+    if (!password) {
+      throw new Error(
+        `PostgreSQL runtime role "${runtimeRole}" does not exist and no runtime password was provided.`,
+      );
+    }
+    await client.query(
+      `CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD ${quoteLiteral(password)}`,
+    );
+    return;
+  }
+  await client.query(
+    `ALTER ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`,
+  );
+  if (password) {
+    await client.query(
+      `ALTER ROLE ${role} PASSWORD ${quoteLiteral(password)}`,
+    );
+  }
+}
+
 async function applyRuntimePrivileges(client, runtimeRole) {
   const role = quoteIdentifier(runtimeRole);
-  await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
+  const schemaResult = await client.query("SELECT current_schema() AS schema");
+  const schema = quoteIdentifier(schemaResult.rows[0]?.schema);
+  await client.query(`GRANT USAGE ON SCHEMA ${schema} TO ${role}`);
+  await client.query(`REVOKE CREATE ON SCHEMA ${schema} FROM ${role}`);
   await client.query(
-    `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${role}`,
+    `REVOKE ALL PRIVILEGES ON distributed_schema_migrations FROM ${role}`,
   );
   await client.query(
-    `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${role}`,
-  );
-  await client.query(
-    `ALTER DEFAULT PRIVILEGES IN SCHEMA public
-     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${role}`,
-  );
-  await client.query(
-    `ALTER DEFAULT PRIVILEGES IN SCHEMA public
-     GRANT USAGE, SELECT ON SEQUENCES TO ${role}`,
+    `GRANT SELECT ON distributed_schema_migrations TO ${role}`,
   );
 }
 
@@ -331,6 +413,7 @@ async function applyRowLevelSecurity(client, runtimeRole) {
     "task_attempts",
     "run_events",
     "distributed_dead_letters",
+    "distributed_rate_limits",
     "distributed_stream_leases",
     "distributed_idempotency_keys",
     "distributed_effect_outbox",
@@ -339,7 +422,12 @@ async function applyRowLevelSecurity(client, runtimeRole) {
     "distributed_model_audit",
   ];
   const runtime = quoteIdentifier(runtimeRole);
+  const schemaOwner = await client.query("SELECT current_user AS role");
+  const owner = quoteLiteral(schemaOwner.rows[0]?.role);
   for (const table of tenantTables) {
+    await client.query(
+      `REVOKE ALL PRIVILEGES ON ${quoteIdentifier(table)} FROM ${runtime}`,
+    );
     await client.query(
       `ALTER TABLE ${quoteIdentifier(table)} ENABLE ROW LEVEL SECURITY`,
     );
@@ -349,31 +437,22 @@ async function applyRowLevelSecurity(client, runtimeRole) {
     await client.query(
       `DROP POLICY IF EXISTS tandem_workspace_isolation ON ${quoteIdentifier(table)}`,
     );
-    const queueEligible = new Set([
-      "agent_workflows",
-      "agent_tasks",
-      "agent_task_edges",
-      "task_attempts",
-      "run_events",
-      "distributed_dead_letters",
-    ]).has(table);
+    const resolverException =
+      table === "distributed_worker_identities"
+        ? `OR (
+             current_user = ${owner}
+             AND current_setting('tandem.worker_token_lookup', true) = 'on'
+           )`
+        : "";
     await client.query(
       `CREATE POLICY tandem_workspace_isolation ON ${quoteIdentifier(table)}
        USING (
          ${workspaceColumn(table)} = current_setting('tandem.workspace_id', true)
-         ${
-           queueEligible
-             ? `OR current_setting('tandem.worker_queue', true) = 'on'`
-             : ""
-         }
+         ${resolverException}
        )
        WITH CHECK (
          ${workspaceColumn(table)} = current_setting('tandem.workspace_id', true)
-         ${
-           queueEligible
-             ? `OR current_setting('tandem.worker_queue', true) = 'on'`
-             : ""
-         }
+         ${resolverException}
        )`,
     );
     await client.query(
@@ -397,6 +476,7 @@ async function applyWorkerTokenResolver(client, runtimeRole) {
      LANGUAGE sql
      SECURITY DEFINER
      SET search_path = pg_catalog, ${schema}
+     SET tandem.worker_token_lookup = 'on'
      AS $$
        SELECT identity.worker_id, identity.workspace_id
        FROM ${schema}.distributed_worker_identities AS identity
@@ -422,4 +502,8 @@ function quoteIdentifier(value) {
     throw new Error("The PostgreSQL identifier is invalid.");
   }
   return `"${identifier.replaceAll('"', '""')}"`;
+}
+
+function quoteLiteral(value) {
+  return `'${String(value || "").replaceAll("'", "''")}'`;
 }

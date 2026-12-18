@@ -8,12 +8,14 @@
 > [production-runtime-upgrade/README.md](production-runtime-upgrade/README.md)
 > and
 > [production-runtime-upgrade/11-LEARNING-GUIDE.md](production-runtime-upgrade/11-LEARNING-GUIDE.md).
-> The current runtime uses schema version `9`, bounded parallel DAG execution,
-> authenticated workers, durable leases and retries, checkpoint replay and
-> resume, hybrid knowledge retrieval, and a fail-closed remote container
-> sandbox. The latest aggregate P1 verification discovered 143 backend tests:
-> 137 passed and 6 gated tests were skipped. The frontend suite passed 26 tests
-> in 5 files.
+> The current runtime uses local SQLite schema version `11` and distributed
+> PostgreSQL schema version `5`, bounded parallel DAG execution, authenticated
+> workers, durable leases and retries, checkpoint replay and resume, hybrid
+> knowledge retrieval, and a fail-closed remote container sandbox. The latest
+> aggregate verification discovered 165 backend tests: 156 passed and 9 gated
+> tests were skipped. The frontend suite passed 26 tests in 5 files. The final
+> audit is in
+> [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
 >
 > **Concurrency addendum, 2026-12-07:** The Synthesizer now consumes
 > provider-streamed deltas and the parent forwards them immediately. SSE
@@ -562,7 +564,10 @@ Read:
 
 Questions:
 
-- What is schema version `3`, and how does startup detect a stale schema?
+- The historical stage asked which schema version was current and how startup
+  detected a stale schema. This guide preserves that Stage 9 question for
+  context; the current local schema is `11` and the current distributed
+  PostgreSQL schema is `5`. How does startup detect a stale schema?
 - Which records are durable rows and which records live inside a JSON
   snapshot?
 - How are foreign keys and WAL enabled?

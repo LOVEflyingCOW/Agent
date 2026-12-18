@@ -12,7 +12,7 @@ checks, executes both test suites, builds the production frontend, audits
 production dependencies, and uploads the build artifact.
 
 GitHub Actions run
-[`50030028688`](https://github.com/LOVEflyingCOW/Agent/actions/runs/50030028688)
+[`50219528262`](https://github.com/LOVEflyingCOW/Agent/actions/runs/50219528262)
 passed both the mandatory `Verify` job and `Distributed Compose Smoke`.
 The optional Windows browser, real-container, and protected live-provider jobs
 were not enabled in that run.
@@ -108,6 +108,11 @@ npm run verify
 
 This keeps local and CI behavior aligned. A developer can run the same root
 command without reconstructing a CI-specific shell sequence.
+
+`test:backend` also runs the distributed configuration suite. That suite
+verifies production credential separation, token validation, runtime-role
+identity, and the read-only runtime schema check without requiring PostgreSQL
+to be available. PostgreSQL-specific contracts remain separately gated.
 
 ## Manual Integration Jobs
 
@@ -276,9 +281,9 @@ The following local checks passed after the workflow and package changes:
 ```text
 npm.cmd run verify
   typecheck: passed
-  backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated skips
+  backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated skips
   frontend: 5 files, 26 tests passed
-  build: 1,852 modules transformed, 31 chunks, passed
+  build: 1,852 modules transformed, 32 chunks, passed
 
 npx.cmd --yes prettier@3.6.2 --check .github/workflows/ci.yml
   passed
@@ -288,12 +293,12 @@ npm.cmd audit --omit=dev --audit-level=high
 ```
 
 The current build emits no large-chunk warning. Its two largest main JavaScript
-chunks are 314.30 kB and 168.98 kB.
+entry and shared chunks are 259.15 kB and 168.98 kB.
 
 Hosted evidence:
 
 ```text
-GitHub Actions run: 50030028688
+GitHub Actions run: 50219528262
 Verify: passed
 Distributed Compose Smoke: passed
 Browser E2E: not run

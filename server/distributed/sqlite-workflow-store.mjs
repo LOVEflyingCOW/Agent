@@ -177,8 +177,14 @@ export class SqliteWorkflowStore {
     return { ...failed, workflow };
   }
 
-  async reclaimExpiredAttempts(limit = 50) {
-    const workflows = this.store.reconcileInterruptedAgentWorkflows();
+  async reclaimExpiredAttempts(workspaceId, limit = 50) {
+    const normalizedWorkspaceId = String(workspaceId || "").trim();
+    if (!normalizedWorkspaceId) {
+      throw new Error("workspaceId is required.");
+    }
+    const workflows = this.store.reconcileInterruptedAgentWorkflows(
+      normalizedWorkspaceId,
+    );
     return workflows.slice(0, limit);
   }
 
@@ -375,12 +381,13 @@ export class SqliteWorkflowStore {
     return this.store.listDeadLetters(workspaceId, limit);
   }
 
-  async consumeRateLimit({ bucketKey, limit, windowMs }) {
+  async consumeRateLimit({ workspaceId, bucketKey, limit, windowMs }) {
     const now = Date.now();
-    let bucket = this.rateLimits.get(bucketKey);
+    const scopedBucketKey = `${workspaceId || ""}\0${bucketKey}`;
+    let bucket = this.rateLimits.get(scopedBucketKey);
     if (!bucket || bucket.resetAt <= now) {
       bucket = { count: 0, resetAt: now + windowMs };
-      this.rateLimits.set(bucketKey, bucket);
+      this.rateLimits.set(scopedBucketKey, bucket);
     }
     bucket.count += 1;
     return {
@@ -406,7 +413,7 @@ export class SqliteWorkflowStore {
       (lease) => lease.workspaceId === workspaceId,
     );
     if (active.length >= maxStreams) {
-      throw new Error("The stream admission limit was reached.");
+      throw storeError(429, "The stream admission limit was reached.");
     }
     const id = randomUUID();
     const lease = {
@@ -430,14 +437,27 @@ export class SqliteWorkflowStore {
   }
 
   async claimIdempotencyKey(input) {
-    const key = `${input.workspaceId}\0${input.operationKey}`;
+    const operationKey = String(input?.operationKey || "").trim();
+    const operationType = String(input?.operationType || "").trim();
+    if (!operationKey || !operationType) {
+      throw storeError(400, "Idempotency operation fields are required.");
+    }
+    const key = `${input.workspaceId}\0${operationKey}`;
+    const requestHash = requiredIdempotencyHash(input.requestHash);
     if (this.idempotency.has(key)) {
-      return { owner: false, record: this.idempotency.get(key) };
+      const record = this.idempotency.get(key);
+      assertIdempotencyIdentity(
+        record,
+        operationType,
+        requestHash,
+      );
+      return { owner: false, record };
     }
     const record = {
       workspaceId: input.workspaceId,
-      operationKey: input.operationKey,
-      operationType: input.operationType,
+      operationKey,
+      operationType,
+      requestHash,
       status: "running",
       result: null,
       createdAt: new Date().toISOString(),
@@ -451,6 +471,15 @@ export class SqliteWorkflowStore {
     const key = `${input.workspaceId}\0${input.operationKey}`;
     const record = this.idempotency.get(key);
     if (!record) return null;
+    if (input.operationType || input.requestHash) {
+      assertIdempotencyIdentity(
+        record,
+        input.operationType || record.operationType,
+        input.requestHash
+          ? requiredIdempotencyHash(input.requestHash)
+          : record.requestHash,
+      );
+    }
     record.status = input.status === "failed" ? "failed" : "completed";
     record.result = input.result ?? {};
     record.completedAt = new Date().toISOString();
@@ -637,4 +666,30 @@ function clampInteger(value, minimum, maximum, fallback) {
 
 function storeError(status, message) {
   return Object.assign(new Error(message), { status });
+}
+
+function requiredIdempotencyHash(value) {
+  const hash = String(value || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(hash)) {
+    throw storeError(400, "The idempotency request hash is invalid.");
+  }
+  return hash;
+}
+
+function assertIdempotencyIdentity(record, operationType, requestHash) {
+  if (!record) {
+    throw storeError(404, "The idempotency record was not found.");
+  }
+  if (record.operationType !== operationType) {
+    throw storeError(
+      409,
+      "The idempotency key was reused with a different operation type.",
+    );
+  }
+  if (record.requestHash !== requestHash) {
+    throw storeError(
+      409,
+      "The idempotency key was reused with a different request.",
+    );
+  }
 }

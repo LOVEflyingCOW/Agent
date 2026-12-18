@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { assertDistributedConfiguration } from "./configuration.mjs";
 import { createWorkflowStore } from "./store-factory.mjs";
 import { createRepositoryAuthority } from "./repository-authority.mjs";
 
@@ -7,6 +8,8 @@ const envPath = path.resolve(process.cwd(), ".env");
 if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
   process.loadEnvFile(envPath);
 }
+
+assertDistributedConfiguration("repository", process.env);
 
 const port = integer(process.env.TANDEM_REPOSITORY_PORT, 1, 65_535, 8790);
 const host =
@@ -23,7 +26,10 @@ const transactionRoot = path.resolve(
 const internalToken = String(
   process.env.TANDEM_DISTRIBUTED_INTERNAL_TOKEN || "",
 );
-const { store, close: closeStore } = await createWorkflowStore();
+const { store, close: closeStore } = await createWorkflowStore({
+  mode: "runtime",
+  component: "repository",
+});
 const authority = createRepositoryAuthority({
   store,
   internalToken,

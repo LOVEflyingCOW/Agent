@@ -1,13 +1,16 @@
-import { createServer } from "node:http";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { assertDistributedConfiguration } from "./configuration.mjs";
 import { RuntimeMetrics } from "./metrics.mjs";
 import { WorkerAgent } from "./worker-agent.mjs";
+import { createWorkerMetricsServer } from "./worker-metrics.mjs";
 
 const envPath = path.resolve(process.cwd(), ".env");
 if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
   process.loadEnvFile(envPath);
 }
+
+assertDistributedConfiguration("worker", process.env);
 
 const metrics = new RuntimeMetrics({
   service: "tandem-worker",
@@ -54,22 +57,12 @@ const port = integer(process.env.TANDEM_WORKER_METRICS_PORT, 1, 65_535, 9090);
 const host =
   String(process.env.TANDEM_WORKER_METRICS_HOST || "0.0.0.0").trim() ||
   "0.0.0.0";
-const server = createServer((request, response) => {
-  if (request.url === "/metrics") {
-    response.writeHead(200, {
-      "Content-Type": "text/plain; version=0.0.4; charset=utf-8",
-      "Cache-Control": "no-store",
-    });
-    response.end(metrics.render());
-    return;
-  }
-  if (request.url === "/healthz" || request.url === "/livez") {
-    response.writeHead(200, { "Content-Type": "application/json" });
-    response.end(JSON.stringify({ status: "ok", service: "tandem-worker" }));
-    return;
-  }
-  response.writeHead(404, { "Content-Type": "application/json" });
-  response.end(JSON.stringify({ error: "Not found." }));
+const metricsToken = String(
+  process.env.TANDEM_WORKER_METRICS_TOKEN || "",
+);
+const server = createWorkerMetricsServer({
+  metrics,
+  token: metricsToken,
 });
 
 await worker.start();

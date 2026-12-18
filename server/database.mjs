@@ -2778,14 +2778,18 @@ export class WorkspaceStore {
     });
   }
 
-  reconcileInterruptedAgentWorkflows() {
+  reconcileInterruptedAgentWorkflows(workspaceId = null) {
+    const normalizedWorkspaceId = String(workspaceId || "").trim() || null;
     return this.withTransaction(() => {
       const now = new Date().toISOString();
       const workflows = this.db
         .prepare(
-          "SELECT id, workspace_id FROM agent_workflows WHERE status = 'running'",
+          `SELECT id, workspace_id
+           FROM agent_workflows
+           WHERE status = 'running'
+             AND (? IS NULL OR workspace_id = ?)`,
         )
-        .all();
+        .all(normalizedWorkspaceId, normalizedWorkspaceId);
       for (const workflow of workflows) {
         this.db
           .prepare(

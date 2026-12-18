@@ -547,7 +547,8 @@ export class PostgresWorkflowStore {
           throw new DistributedStoreError(404, "Agent workflow not found.");
         }
         const current = await client.query(
-          `SELECT a.*, t.max_attempts, w.status AS workflow_status
+          `SELECT a.*, t.max_attempts, w.status AS workflow_status,
+                  a.lease_expires_at > clock_timestamp() AS lease_live
            FROM task_attempts a
            JOIN agent_tasks t ON t.id = a.task_id
            JOIN agent_workflows w ON w.id = a.workflow_id
@@ -573,7 +574,7 @@ export class PostgresWorkflowStore {
         }
         if (
           attempt.status !== "running" ||
-          new Date(attempt.lease_expires_at).getTime() <= this.now().getTime()
+          attempt.lease_live !== true
         ) {
           throw new DistributedStoreError(
             409,
@@ -656,7 +657,9 @@ export class PostgresWorkflowStore {
           throw new DistributedStoreError(404, "Agent workflow not found.");
         }
         const current = await client.query(
-          `SELECT a.*, t.max_attempts, t.retry_delay_ms, w.status AS workflow_status
+          `SELECT a.*, t.max_attempts, t.retry_delay_ms,
+                  w.status AS workflow_status,
+                  a.lease_expires_at > clock_timestamp() AS lease_live
            FROM task_attempts a
            JOIN agent_tasks t ON t.id = a.task_id
            JOIN agent_workflows w ON w.id = a.workflow_id
@@ -680,7 +683,7 @@ export class PostgresWorkflowStore {
             event: await terminalEvent(client, attemptId),
           };
         }
-        if (new Date(attempt.lease_expires_at).getTime() <= this.now().getTime()) {
+        if (attempt.lease_live !== true) {
           throw new DistributedStoreError(409, "The task lease has expired.");
         }
         const exhausted =
@@ -769,7 +772,12 @@ export class PostgresWorkflowStore {
     );
   }
 
-  async reclaimExpiredAttempts(limit = 50) {
+  async reclaimExpiredAttempts(workspaceId, limit = 50) {
+    const normalizedWorkspaceId = requiredText(
+      workspaceId,
+      "workspaceId",
+      120,
+    );
     const maximum = clampInteger(limit, 1, 500, 50);
     return this.withTransaction(
       async (client) => {
@@ -777,6 +785,7 @@ export class PostgresWorkflowStore {
           `SELECT w.id
            FROM agent_workflows w
            WHERE w.status = 'running'
+             AND w.workspace_id = $2
              AND EXISTS (
                SELECT 1
                FROM task_attempts a
@@ -788,7 +797,7 @@ export class PostgresWorkflowStore {
            ORDER BY w.id
            FOR UPDATE OF w SKIP LOCKED
            LIMIT $1`,
-          [maximum],
+          [maximum, normalizedWorkspaceId],
         );
         const reclaimed = [];
         for (const workflowRow of expiredWorkflows.rows) {
@@ -797,13 +806,14 @@ export class PostgresWorkflowStore {
           const expired = await client.query(
             `SELECT a.id
              FROM task_attempts a
-             WHERE a.workflow_id = $1
+             WHERE a.workspace_id = $2
+               AND a.workflow_id = $1
                AND a.status = 'running'
                AND a.lease_expires_at <= clock_timestamp()
              ORDER BY a.lease_expires_at
              FOR UPDATE OF a SKIP LOCKED
-             LIMIT $2`,
-            [workflowRow.id, remaining],
+             LIMIT $3`,
+            [workflowRow.id, normalizedWorkspaceId, remaining],
           );
           for (const row of expired.rows) {
             const current = await client.query(
@@ -811,8 +821,9 @@ export class PostgresWorkflowStore {
                FROM task_attempts a
                JOIN agent_tasks t ON t.id = a.task_id
                WHERE a.id = $1
+                 AND a.workspace_id = $2
                FOR UPDATE OF a, t`,
-              [row.id],
+              [row.id, normalizedWorkspaceId],
             );
             const attempt = current.rows[0];
             if (!attempt || attempt.status !== "running") continue;
@@ -890,7 +901,7 @@ export class PostgresWorkflowStore {
         }
         return reclaimed;
       },
-      { queue: true },
+      { workspaceId: normalizedWorkspaceId },
     );
   }
 
@@ -1122,7 +1133,7 @@ export class PostgresWorkflowStore {
             (id, workspace_id, operation_key, baseline_hash, changes_json,
              status, owner_token, lease_expires_at, result_json, created_at,
              completed_at)
-           VALUES ($1, $2, $3, $4, $5::jsonb, 'running', NULL,
+           VALUES ($1, $2, $3, $4, $5::jsonb, 'running', $6,
                    clock_timestamp() + ($7::text || ' milliseconds')::interval,
                    NULL, clock_timestamp(), NULL)
            ON CONFLICT (workspace_id, operation_key) DO NOTHING
@@ -1145,7 +1156,11 @@ export class PostgresWorkflowStore {
           };
         }
         const existing = await client.query(
-          `SELECT *, (changes_json = $3::jsonb) AS same_changes
+          `SELECT *, (changes_json = $3::jsonb) AS same_changes,
+                  (
+                    lease_expires_at IS NULL
+                    OR lease_expires_at <= clock_timestamp()
+                  ) AS lease_expired
            FROM distributed_repository_changesets
            WHERE workspace_id = $1 AND operation_key = $2`,
           [workspaceId, operationKey, changesJson],
@@ -1163,8 +1178,7 @@ export class PostgresWorkflowStore {
         }
         if (
           row.status === "running" &&
-          (!row.lease_expires_at ||
-            Date.parse(row.lease_expires_at) <= this.now().getTime())
+          row.lease_expired === true
         ) {
           const recovered = await client.query(
             `UPDATE distributed_repository_changesets
@@ -1323,7 +1337,11 @@ export class PostgresWorkflowStore {
           };
         }
         const existing = await client.query(
-          `SELECT *, (command_json = $3::jsonb) AS same_command
+          `SELECT *, (command_json = $3::jsonb) AS same_command,
+                  (
+                    lease_expires_at IS NULL
+                    OR lease_expires_at <= clock_timestamp()
+                  ) AS lease_expired
            FROM distributed_sandbox_jobs
            WHERE workspace_id = $1 AND operation_key = $2`,
           [workspaceId, operationKey, commandJson],
@@ -1337,8 +1355,7 @@ export class PostgresWorkflowStore {
         }
         if (
           row.status === "queued" &&
-          (!row.lease_expires_at ||
-            Date.parse(row.lease_expires_at) <= this.now().getTime())
+          row.lease_expired === true
         ) {
           const recovered = await client.query(
             `UPDATE distributed_sandbox_jobs
@@ -1535,32 +1552,42 @@ export class PostgresWorkflowStore {
   }
 
   async consumeRateLimit({
+    workspaceId,
     bucketKey,
     limit,
     windowMs,
   }) {
+    const normalizedWorkspaceId = requiredText(
+      workspaceId,
+      "workspaceId",
+      120,
+    );
     const max = clampInteger(limit, 1, 1_000_000, 60);
     const window = clampInteger(windowMs, 1_000, 86_400_000, 60_000);
-    const result = await this.pool.query(
-      `INSERT INTO distributed_rate_limits
-        (bucket_key, window_started_at, count)
-       VALUES ($1, clock_timestamp(), 1)
-       ON CONFLICT (bucket_key) DO UPDATE
-       SET window_started_at = CASE
-             WHEN distributed_rate_limits.window_started_at
-                    <= clock_timestamp() - ($2::text || ' milliseconds')::interval
-               THEN clock_timestamp()
-             ELSE distributed_rate_limits.window_started_at
-           END,
-           count = CASE
-             WHEN distributed_rate_limits.window_started_at
-                    <= clock_timestamp() - ($2::text || ' milliseconds')::interval
-               THEN 1
-             ELSE distributed_rate_limits.count + 1
-           END
-       RETURNING count, window_started_at,
-                 window_started_at + ($2::text || ' milliseconds')::interval AS reset_at`,
-      [requiredText(bucketKey, "bucketKey", 512), window],
+    const result = await this.withTransaction(
+      (client) =>
+        client.query(
+          `INSERT INTO distributed_rate_limits
+            (bucket_key, workspace_id, window_started_at, count)
+           VALUES ($1, $2, clock_timestamp(), 1)
+           ON CONFLICT (workspace_id, bucket_key) DO UPDATE
+           SET window_started_at = CASE
+                 WHEN distributed_rate_limits.window_started_at
+                        <= clock_timestamp() - ($3::text || ' milliseconds')::interval
+                   THEN clock_timestamp()
+                 ELSE distributed_rate_limits.window_started_at
+               END,
+               count = CASE
+                 WHEN distributed_rate_limits.window_started_at
+                        <= clock_timestamp() - ($3::text || ' milliseconds')::interval
+                   THEN 1
+                 ELSE distributed_rate_limits.count + 1
+               END
+           RETURNING count, window_started_at,
+                     window_started_at + ($3::text || ' milliseconds')::interval AS reset_at`,
+          [requiredText(bucketKey, "bucketKey", 512), normalizedWorkspaceId, window],
+        ),
+      { workspaceId: normalizedWorkspaceId },
     );
     const row = result.rows[0];
     return {
@@ -1632,18 +1659,21 @@ export class PostgresWorkflowStore {
     workspaceId,
     operationKey,
     operationType,
+    requestHash,
   }) {
     const key = requiredText(operationKey, "operationKey", 240);
+    const type = requiredText(operationType, "operationType", 120);
+    const hash = requiredHash(requestHash);
     return this.withTransaction(
       async (client) => {
         const inserted = await client.query(
           `INSERT INTO distributed_idempotency_keys
-            (workspace_id, operation_key, operation_type, status, result_json,
-             created_at, completed_at)
-           VALUES ($1, $2, $3, 'running', NULL, clock_timestamp(), NULL)
+            (workspace_id, operation_key, operation_type, request_hash, status,
+             result_json, created_at, completed_at)
+           VALUES ($1, $2, $3, $4, 'running', NULL, clock_timestamp(), NULL)
            ON CONFLICT (workspace_id, operation_key) DO NOTHING
            RETURNING *`,
-          [workspaceId, key, requiredText(operationType, "operationType", 120)],
+          [workspaceId, key, type, hash],
         );
         if (inserted.rows[0]) {
           return { owner: true, record: mapIdempotency(inserted.rows[0]) };
@@ -1653,7 +1683,9 @@ export class PostgresWorkflowStore {
            WHERE workspace_id = $1 AND operation_key = $2`,
           [workspaceId, key],
         );
-        return { owner: false, record: mapIdempotency(existing.rows[0]) };
+        const record = mapIdempotency(existing.rows[0]);
+        assertIdempotencyIdentity(record, type, hash);
+        return { owner: false, record };
       },
       { workspaceId },
     );
@@ -1662,11 +1694,32 @@ export class PostgresWorkflowStore {
   async completeIdempotencyKey({
     workspaceId,
     operationKey,
+    operationType,
+    requestHash,
     result,
     status = "completed",
   }) {
+    const key = requiredText(operationKey, "operationKey", 240);
+    const type = operationType
+      ? requiredText(operationType, "operationType", 120)
+      : null;
+    const hash = requestHash ? requiredHash(requestHash) : null;
     return this.withTransaction(
       async (client) => {
+        if (type || hash) {
+          const existing = await client.query(
+            `SELECT * FROM distributed_idempotency_keys
+             WHERE workspace_id = $1 AND operation_key = $2
+             FOR UPDATE`,
+            [workspaceId, key],
+          );
+          if (!existing.rows[0]) return null;
+          assertIdempotencyIdentity(
+            mapIdempotency(existing.rows[0]),
+            type || existing.rows[0].operation_type,
+            hash || existing.rows[0].request_hash,
+          );
+        }
         const updated = await client.query(
           `UPDATE distributed_idempotency_keys
            SET status = $3, result_json = $4::jsonb, completed_at = clock_timestamp()
@@ -1674,7 +1727,7 @@ export class PostgresWorkflowStore {
            RETURNING *`,
           [
             workspaceId,
-            operationKey,
+            key,
             status === "failed" ? "failed" : "completed",
             JSON.stringify(result ?? {}),
           ],
@@ -1897,11 +1950,6 @@ export class PostgresWorkflowStore {
         await client.query(
           "SELECT set_config('tandem.workspace_id', $1, true)",
           [options.workspaceId],
-        );
-      }
-      if (options.queue === true) {
-        await client.query(
-          "SELECT set_config('tandem.worker_queue', 'on', true)",
         );
       }
       const result = await operation(client);
@@ -2277,6 +2325,7 @@ function mapIdempotency(row) {
     workspaceId: row.workspace_id,
     operationKey: row.operation_key,
     operationType: row.operation_type,
+    requestHash: row.request_hash,
     status: row.status,
     result: row.result_json,
     createdAt: toIso(row.created_at),
@@ -2312,6 +2361,24 @@ function assertEffectIdentity(row, operationType, requestHash) {
     throw new DistributedStoreError(
       409,
       "The effect operation key was reused with a different request.",
+    );
+  }
+}
+
+function assertIdempotencyIdentity(row, operationType, requestHash) {
+  if (!row) {
+    throw new DistributedStoreError(404, "The idempotency record was not found.");
+  }
+  if (row.operationType !== operationType) {
+    throw new DistributedStoreError(
+      409,
+      "The idempotency key was reused with a different operation type.",
+    );
+  }
+  if (row.requestHash !== requestHash) {
+    throw new DistributedStoreError(
+      409,
+      "The idempotency key was reused with a different request.",
     );
   }
 }

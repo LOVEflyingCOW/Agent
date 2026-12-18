@@ -150,7 +150,7 @@ Result:
 ESLint: passed
 Server checked-JavaScript contracts: passed
 TypeScript project references: passed
-Backend: 144 discovered, 138 passed, 0 failed, 6 environment-gated skips
+Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated skips
 Frontend: 5 files, 26 tests passed, 0 failed
 Build: 1,852 modules, 32 chunks, no large-chunk warning
 Documentation links: 332 links across 55 Markdown files
@@ -182,7 +182,7 @@ Worker management: register, inspect, disable, and backend removal passed
 
 ## Hosted CI Evidence
 
-Commit `44635be` was pushed to `codex/p2-production-hardening` and triggered
+Commit `44635be` was pushed to `p2-production-hardening` and triggered
 [GitHub Actions CI run #8](https://github.com/LOVEflyingCOW/Agent/actions/runs/50219528262).
 
 Observed result:

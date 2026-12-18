@@ -226,15 +226,15 @@ npm.cmd run typecheck
 Passed: server JavaScript plus both TypeScript project references
 
 npm.cmd run test:backend
-143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
 
 npm.cmd run test:web
 5 files passed, 26 tests passed, 0 failed
 
 npm.cmd run build
 1,852 modules transformed, production build passed
-31 chunks emitted with no large-chunk warning
-Main JavaScript chunks: 314.30 kB and 168.98 kB
+32 chunks emitted with no large-chunk warning
+Entry and shared JavaScript chunks: 259.15 kB and 168.98 kB
 ```
 
 The skipped backend test is the real-container sandbox lifecycle test. Docker

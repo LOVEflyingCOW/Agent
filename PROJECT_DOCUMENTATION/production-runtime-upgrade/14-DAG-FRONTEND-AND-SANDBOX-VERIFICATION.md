@@ -215,11 +215,12 @@ After the P1 worker-management, browser, metrics, and server-contract pass, the
 current aggregate snapshot became:
 
 ```text
-Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files passed, 26 tests passed, 0 failed
-Build:    1,852 modules transformed, 31 chunks, production build passed
+Build:    1,852 modules transformed, 32 chunks, production build passed
 Vite:     no large-chunk warning
-Main JS:  314.30 kB and 168.98 kB
+Entry JS: 259.15 kB (81.22 kB gzip)
+Shared JS: 168.98 kB (51.44 kB gzip)
 Server:   typecheck:server and aggregate typecheck passed
 Browser:  DAG success, reload persistence through the hydration gate and
           `pagehide` snapshot write, resume, cancellation, provider cleanup,
@@ -227,12 +228,12 @@ Browser:  DAG success, reload persistence through the hydration gate and
           passed
 ```
 
-The six default skips remain environment gates. Docker-backed sandbox and
-specialist tests were run separately and passed.
+The nine default skips remain environment gates. PostgreSQL, Docker-backed
+sandbox, and specialist tests were run separately and passed.
 
-The current production build emits nine lazy-loaded product surfaces across 31
+The current production build emits nine lazy-loaded product surfaces across 32
 chunks and reports no Vite large-chunk warning. The largest main JavaScript
-chunks are 314.30 kB and 168.98 kB.
+chunks are 259.15 kB and 168.98 kB.
 
 ## Remaining Boundaries
 

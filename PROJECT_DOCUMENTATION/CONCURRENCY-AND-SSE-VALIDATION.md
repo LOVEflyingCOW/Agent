@@ -7,10 +7,11 @@
 > [production-runtime-upgrade/README.md](production-runtime-upgrade/README.md).
 > Statements that execution is sequential-only, leases or replay are absent,
 > the suite is `35/35`, or no sandbox exists are historical. The current
-> runtime uses schema version `9`, bounded parallel DAG execution, durable
-> leases and replay, and a fail-closed remote container sandbox. The latest
-> aggregate P1 verification discovers 143 backend tests (137 passed, 6
-> environment-gated tests skipped) and passes 26 frontend tests in 5 files. The
+> runtime uses local SQLite schema version `11` and distributed PostgreSQL
+> schema version `5`, bounded parallel DAG execution, durable leases and
+> replay, and a fail-closed remote container sandbox. The latest aggregate
+> verification discovers 165 backend tests (156 passed, 9 environment-gated
+> tests skipped) and passes 26 frontend tests in 5 files. The
 > public DAG chat, HTTP resume, incremental replay, frontend graph, and sandbox
 > lifecycle evidence is recorded in
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md).

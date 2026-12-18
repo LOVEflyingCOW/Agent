@@ -1,5 +1,9 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import {
+  assertDistributedConfiguration,
+  parseWorkspaceTokensJson,
+} from "./configuration.mjs";
 import { WorkflowEventHub } from "./event-hub.mjs";
 import { createDistributedHttpApp } from "./http-api.mjs";
 import { RuntimeMetrics } from "./metrics.mjs";
@@ -17,11 +21,27 @@ const host =
 const publicToken = String(
   process.env.TANDEM_DISTRIBUTED_PUBLIC_TOKEN || "",
 );
+const metricsToken = String(
+  process.env.TANDEM_DISTRIBUTED_METRICS_TOKEN || "",
+);
+const workspaceTokens = parseWorkspaceTokensJson(
+  process.env.TANDEM_DISTRIBUTED_WORKSPACE_TOKENS_JSON,
+);
+if (publicToken && Object.keys(workspaceTokens).length) {
+  throw new Error(
+    "Set either TANDEM_DISTRIBUTED_PUBLIC_TOKEN or TANDEM_DISTRIBUTED_WORKSPACE_TOKENS_JSON, not both.",
+  );
+}
 const allowAnonymous =
   process.env.TANDEM_DISTRIBUTED_ALLOW_ANONYMOUS === "1";
-if (!publicToken && !allowAnonymous) {
+assertDistributedConfiguration("api", process.env, { workspaceTokens });
+if (
+  !publicToken &&
+  !Object.keys(workspaceTokens).length &&
+  !allowAnonymous
+) {
   throw new Error(
-    "Set TANDEM_DISTRIBUTED_PUBLIC_TOKEN or explicitly enable anonymous development access.",
+    "Set TANDEM_DISTRIBUTED_PUBLIC_TOKEN, TANDEM_DISTRIBUTED_WORKSPACE_TOKENS_JSON, or explicitly enable anonymous development access.",
   );
 }
 
@@ -32,7 +52,10 @@ const metrics = new RuntimeMetrics({
     process.env.HOSTNAME ||
     process.pid,
 });
-const { store, kind, close: closeStore } = await createWorkflowStore();
+const { store, kind, close: closeStore } = await createWorkflowStore({
+  mode: "runtime",
+  component: "api",
+});
 const eventHub = new WorkflowEventHub({
   store,
   metrics,
@@ -54,9 +77,11 @@ const app = createDistributedHttpApp({
   eventHub,
   metrics,
   publicToken,
+  metricsToken,
   internalToken: String(
     process.env.TANDEM_DISTRIBUTED_INTERNAL_TOKEN || "",
   ),
+  workspaceTokens,
   allowAnonymous,
   defaultWorkspaceId: String(
     process.env.TANDEM_DISTRIBUTED_WORKSPACE_ID || "",
@@ -73,6 +98,52 @@ const app = createDistributedHttpApp({
     2_000,
     500,
   ),
+  rateLimitDisabled:
+    process.env.TANDEM_DISTRIBUTED_RATE_LIMIT_DISABLED === "1",
+  rateLimits: {
+    reads: {
+      limit: integer(
+        process.env.TANDEM_DISTRIBUTED_RATE_READ_LIMIT,
+        1,
+        1_000_000,
+        600,
+      ),
+      windowMs: integer(
+        process.env.TANDEM_DISTRIBUTED_RATE_READ_WINDOW_MS,
+        1_000,
+        86_400_000,
+        60_000,
+      ),
+    },
+    writes: {
+      limit: integer(
+        process.env.TANDEM_DISTRIBUTED_RATE_WRITE_LIMIT,
+        1,
+        1_000_000,
+        120,
+      ),
+      windowMs: integer(
+        process.env.TANDEM_DISTRIBUTED_RATE_WRITE_WINDOW_MS,
+        1_000,
+        86_400_000,
+        60_000,
+      ),
+    },
+    streams: {
+      limit: integer(
+        process.env.TANDEM_DISTRIBUTED_RATE_STREAM_LIMIT,
+        1,
+        1_000_000,
+        60,
+      ),
+      windowMs: integer(
+        process.env.TANDEM_DISTRIBUTED_RATE_STREAM_WINDOW_MS,
+        1_000,
+        86_400_000,
+        60_000,
+      ),
+    },
+  },
 });
 
 const server = app.listen(port, host, () => {

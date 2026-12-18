@@ -30,7 +30,7 @@ Completion in this document means:
 
 | Item | Result | Evidence and boundary |
 | --- | --- | --- |
-| GitHub-managed CI execution | Mandatory hosted path observed | [ci.yml](../../.github/workflows/ci.yml) defines mandatory verification and distributed Compose jobs plus manual Windows browser, real-container, and protected live-provider jobs. GitHub Actions run `50030028688` passed `Verify` and `Distributed Compose Smoke`; the optional jobs were not dispatched. |
+| GitHub-managed CI execution | Mandatory hosted path observed | [ci.yml](../../.github/workflows/ci.yml) defines mandatory verification and distributed Compose jobs plus manual Windows browser, real-container, and protected live-provider jobs. GitHub Actions run `50219528262` passed `Verify` and `Distributed Compose Smoke`; the optional jobs were not dispatched. |
 | PostgreSQL migration | Implemented and verified locally | A schema-version-11 SQLite database can be copied to PostgreSQL with dry-run, verification, and schema rollback. An isolated PostgreSQL 17.12 instance passed the copy and rollback suite through `npm run test:postgres:embedded`. The live application still uses SQLite. |
 | Local specialist containerization | Implemented and verified with Docker | `Dockerfile.specialist` plus Docker/Podman stdio JSON-lines execution. Container mode fails closed. Docker Engine 29.3.1 on Linux/amd64 built the local specialist image and passed both real lifecycle tests; Podman remains a supported, unverified runtime path. |
 | Provider downgrade and rollback | Implemented | Workspace-scoped live-to-demo downgrade, persisted transition history, and rollback to the captured inherited or explicit provider state. Duplicate operations are rejected without duplicating state. |
@@ -114,7 +114,7 @@ The workflow dispatch inputs are `run_browser_e2e` and
 The requested remote is `git@github.com:LOVEflyingCOW/Agent.git`. Direct SSH
 checks failed earlier on this machine, while the configured HTTPS transport
 supported the branch pushes used for hosted verification. GitHub Actions run
-`50030028688` observed:
+`50219528262` observed:
 
 - the workflow is configured;
 - local verification passed;
@@ -634,7 +634,7 @@ deletion, provenance, and summarization cost are defined.
   environment. That did not prevent the later verified branch push through the
   working HTTPS transport.
 - The first hosted run attempt was not observable. The later mandatory hosted
-  run `50030028688` supplied execution evidence; configured but undispatched
+  run `50219528262` supplied execution evidence; configured but undispatched
   optional jobs remain explicitly unverified.
 
 ## Verification Evidence
@@ -665,11 +665,11 @@ Result on 2026-12-16 after the Docker-backed verification iteration:
 The later P1 closeout reran the aggregate gate on 2026-12-18:
 
 - ESLint, server checked JavaScript, and both TypeScript references passed;
-- backend tests: 143 discovered, 137 passed, 0 failed, 6 environment-gated
+- backend tests: 165 discovered, 156 passed, 0 failed, 9 environment-gated
   skips;
 - frontend tests: 26 passed in 5 files;
-- production build: 1,852 modules and 31 chunks, with main JavaScript bundles
-  at 314.30 kB and 168.98 kB;
+- production build: 1,852 modules and 32 chunks, with entry and shared
+  JavaScript bundles at 259.15 kB and 168.98 kB;
 - browser E2E: four tasks, four PIDs, ten ordered events, reload, resume,
   cancellation cleanup, worker management, and clean profile teardown;
 - real Docker sandbox and specialist suites: 15 discovered and 15 passed;

@@ -548,6 +548,30 @@ export const agentWorkflowCancelSchema = z
   })
   .strict();
 
+export const distributedWorkflowCreateSchema = z.union([
+  z
+    .object({
+      taskGraph: taskGraphSchema,
+      agentRunId: z.string().trim().min(1).max(80).optional(),
+    })
+    .strict()
+    .transform(({ taskGraph, agentRunId }) => ({
+      ...taskGraph,
+      ...(agentRunId ? { agentRunId } : {}),
+    })),
+  z
+    .object({
+      graph: taskGraphSchema,
+      agentRunId: z.string().trim().min(1).max(80).optional(),
+    })
+    .strict()
+    .transform(({ graph, agentRunId }) => ({
+      ...graph,
+      ...(agentRunId ? { agentRunId } : {}),
+    })),
+  taskGraphSchema,
+]);
+
 export const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   conversationId: z.string().trim().min(1).max(120).optional(),

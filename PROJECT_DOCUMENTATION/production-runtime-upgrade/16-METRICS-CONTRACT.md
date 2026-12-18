@@ -338,14 +338,14 @@ node --test server/api.test.mjs
 50 tests, 50 passed, 0 failed
 
 npm.cmd run test:backend
-143 discovered, 137 passed, 0 failed, 6 environment-gated skips
+165 discovered, 156 passed, 0 failed, 9 environment-gated skips
 
 npm.cmd run test:web
 5 files, 26 tests passed, 0 failed
 
 npm.cmd run build
-1,852 modules transformed; 31 chunks; no large-chunk warning
-Main JavaScript: 314.30 kB and 168.98 kB
+1,852 modules transformed; 32 chunks; no large-chunk warning
+Entry and shared JavaScript: 259.15 kB and 168.98 kB
 
 npm.cmd run typecheck
 server static contracts and TypeScript project references passed

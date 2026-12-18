@@ -6,9 +6,10 @@
 > [../production-runtime-upgrade/01-ARCHITECTURE-AND-FLOW.md](../production-runtime-upgrade/01-ARCHITECTURE-AND-FLOW.md).
 > Sequential-only execution, schema version `4`, no retry or resume, and the
 > absence of durable leases, replay, or a container sandbox are historical.
-> The current runtime uses schema version `6`, parallel bounded DAG execution,
-> authenticated remote workers, durable leases and retries, checkpoint replay
-> and resume, and a fail-closed remote container sandbox.
+> The current runtime uses local SQLite schema `11` and distributed PostgreSQL
+> schema `5`, parallel bounded DAG execution, authenticated remote workers,
+> durable leases and retries, checkpoint replay and resume, and a fail-closed
+> remote container sandbox.
 
 ## System Context
 
@@ -207,9 +208,8 @@ agents that the runtime cannot execute.
 2. Read `createWorker` to understand process lifecycle and failure settlement.
 3. Read `handleModelRequest` and `handleToolRequest` for authority boundaries.
 4. Read `server/agent-worker.mjs` for the child side of the protocol.
-5. Read the historical schema `4` in `server/migrations.mjs`; current
-   durable-runtime tables are introduced by the later migrations that lead to
-   schema version 6.
+5. Read the historical schema `4` in `server/migrations.mjs`; current durable
+   state uses local SQLite schema `11` and distributed PostgreSQL schema `5`.
 6. Read `createSpecialistExecution`, `recordHandoff`, and `getAgentRun` in
    `server/database.mjs`.
 7. Read the team tests near the end of `server/api.test.mjs`.

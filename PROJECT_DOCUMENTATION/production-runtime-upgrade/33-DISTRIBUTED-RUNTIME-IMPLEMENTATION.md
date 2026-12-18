@@ -44,7 +44,7 @@ is not multi-host high availability.
                                   v
                          PostgreSQL 17
                       workflow authority
-                      distributed schema 3
+                      distributed schema 5
 
           api-a / api-b
             - public workflow API and SSE
@@ -90,11 +90,12 @@ The application supports two explicit runtime modes:
 | Mode | State authority | Execution path | Intended use |
 | --- | --- | --- | --- |
 | Local | SQLite schema 11 | Inline API orchestration and child-process specialists | Desktop, development, simplest run |
-| Distributed | PostgreSQL schema 3 | API enqueue + independent workers | Single-host Compose testing and scale-out experiments |
+| Distributed | PostgreSQL schema 5 | API enqueue + independent workers | Single-host Compose testing and scale-out experiments |
 
-`TANDEM_STORE=sqlite` is the default. `TANDEM_STORE=postgres` requires
-`TANDEM_DATABASE_URL`. The stores are not dual-written. One process selects one
-authority at startup.
+`TANDEM_STORE=sqlite` is the default. `TANDEM_STORE=postgres` bootstrap uses
+`TANDEM_PG_MIGRATION_URL`; runtime services use the restricted
+`TANDEM_PG_RUNTIME_URL` and never receive a migration or legacy database URL.
+The stores are not dual-written. One process selects one authority at startup.
 
 The distributed PostgreSQL schema is intentionally separate from the existing
 SQLite schema. SQLite remains at schema 11 so the original local application
@@ -329,8 +330,8 @@ The following results were observed on the implementation host:
 
 | Check | Result |
 | --- | --- |
-| `npm.cmd run test:postgres:embedded` | 9 tests passed, including PostgreSQL effect-outbox recovery |
-| `npm.cmd run test:distributed` | 8 tests discovered; 6 passed and 2 PostgreSQL tests skipped without `TANDEM_TEST_POSTGRES_URL` |
+| `npm.cmd run test:postgres:embedded` | 12 tests passed, including PostgreSQL effect-outbox recovery |
+| `npm.cmd run test:distributed` | 29 tests discovered; 24 passed and 5 PostgreSQL tests skipped without `TANDEM_TEST_POSTGRES_URL` |
 | `node --test server/sandbox.test.mjs` | 10 tests passed, including real container and named-volume execution |
 | `node --test server/distributed-sandbox-broker.test.mjs` | 1 test passed |
 | `npm.cmd run typecheck:server` | Passed |
@@ -399,7 +400,7 @@ The Compose health state at the final implementation check showed healthy
   starts Compose, executes the live-provider DAG, and always tears down its
   CI-only stack.
 
-Hosted GitHub Actions run `50030028688` was observed with the required `Verify`
+Hosted GitHub Actions run `50219528262` was observed with the required `Verify`
 and `Distributed Compose Smoke` jobs passing. The optional browser E2E,
 real-container integration, and protected real-provider jobs were not run in
 that observed workflow. Their successful hosted execution remains unverified

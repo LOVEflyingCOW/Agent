@@ -320,11 +320,12 @@ cleanup: no temporary-profile EPERM warning
 The surrounding regression evidence at the same checkpoint is:
 
 ```text
-Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files passed, 26 tests passed, 0 failed
-Build:    1,852 modules transformed, 31 chunks, production build passed
+Build:    1,852 modules transformed, 32 chunks, production build passed
 Vite:     no large-chunk warning
-Main JS:  314.30 kB and 168.98 kB
+Entry JS: 259.15 kB (81.22 kB gzip)
+Shared JS: 168.98 kB (51.44 kB gzip)
 Server:   typecheck:server and aggregate typecheck passed
 Audit:    0 production vulnerabilities
 ```

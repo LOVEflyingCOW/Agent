@@ -170,8 +170,8 @@ The API serves the built application at:
 http://127.0.0.1:8787
 ```
 
-The latest recorded build passed with 31 emitted chunks and no Vite
-large-chunk warning. The two main JavaScript chunks are 314.30 kB and
+The latest recorded build passed with 32 emitted chunks and no Vite
+large-chunk warning. The entry and shared JavaScript chunks are 259.15 kB and
 168.98 kB.
 
 ## Container Runtime Setup
@@ -523,11 +523,12 @@ npm.cmd run test:e2e
 The last recorded verification was:
 
 ```text
-Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated skips
+Backend:  165 discovered, 156 passed, 0 failed, 9 environment-gated skips
 Frontend: 5 files passed, 26 tests passed, 0 failed
-Build:    1,852 modules transformed, 31 chunks, production build passed
+Build:    1,852 modules transformed, 32 chunks, production build passed
 Vite:     no large-chunk warning
-Main JS:  314.30 kB and 168.98 kB
+Entry JS: 259.15 kB (81.22 kB gzip)
+Shared JS: 168.98 kB (51.44 kB gzip)
 Server:   typecheck:server and aggregate typecheck passed
 Browser:  DAG success, reload persistence, resume, cancellation, provider
           cleanup, worker management, and worker reaping passed

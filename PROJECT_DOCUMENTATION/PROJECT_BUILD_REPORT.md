@@ -6,13 +6,15 @@
 > Schema version `4`, `35/35` tests, sequential-only execution, one process
 > without a worker fleet, and statements that durable queues, leases, retries,
 > checkpoint resume, replay, or an OS sandbox did not exist are historical.
-> The current runtime uses schema version `9` and implements the bounded
-> parallel DAG, durable task queue, leases and retries, checkpoint replay and
-> resume, authenticated remote workers, and fail-closed container sandbox.
-> The latest aggregate P1 verification discovered 143 backend tests: 137 passed
-> and 6 environment-gated tests were skipped. The frontend suite passed 26
-> tests in 5 files, and the production build emitted 31 chunks with no
-> large-chunk warning.
+> The current runtime uses local SQLite schema version `11` and distributed
+> PostgreSQL schema version `5`. It implements the bounded parallel DAG,
+> durable task queue, leases and retries, checkpoint replay and resume,
+> authenticated remote workers, and fail-closed container sandbox. The latest
+> aggregate verification discovered 165 backend tests: 156 passed and 9
+> environment-gated tests were skipped. The frontend suite passed 26 tests in
+> 5 files, and the production build emitted 32 chunks with no large-chunk
+> warning. The final audit is in
+> [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
 
 > **History note, 2026-12-06:** This report retains earlier design history and
 > bug analysis. Statements about a single orchestration runtime,
@@ -1128,7 +1130,7 @@ The project encountered implementation, interaction, security, testing, and envi
 | E01 | Bash commands attempted to start WSL, which is unavailable on this machine.                                                    | Used native PowerShell for all commands.                                                                                  |
 | E02 | The project is not a Git worktree, so normal diff history is unavailable.                                                      | Maintained this report and `IMPLEMENTATION_LOG.md` as the operation record.                                               |
 | E03 | A multi-file patch failed because one context block no longer matched.                                                         | Re-read the target sections and applied smaller patches. The failed operation was atomic and did not leave partial edits. |
-| E04 | Vite reported a chunk over the 500 KiB advisory threshold at this historical checkpoint.                                       | Later resolved by lazy-loading the main product surfaces; the current build emits 31 chunks with no large-chunk warning.  |
+| E04 | Vite reported a chunk over the 500 KiB advisory threshold at this historical checkpoint.                                       | Later resolved by lazy-loading the main product surfaces; the current build emits 32 chunks with no large-chunk warning.  |
 | E05 | A headless Edge QA profile was created inside the workspace. Vite watched it and crashed with `EBUSY` while reading `Cookies`. | Removed the old workspace profiles and moved each visual-QA profile to the operating-system temporary directory.          |
 | E06 | Several integration-pass reads accidentally selected the unavailable Bash/WSL wrapper again.                                   | Re-ran every read natively in PowerShell and recorded the repeated environment mistake.                                   |
 

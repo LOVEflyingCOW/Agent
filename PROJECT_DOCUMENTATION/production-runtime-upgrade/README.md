@@ -26,7 +26,7 @@ The application source is in the project root, one directory above
 ## Key Runtime Facts
 
 - Local SQLite schema version: `11`.
-- Distributed PostgreSQL schema version: `3`.
+- Distributed PostgreSQL schema version: `5`.
 - Distributed topology: two API replicas, three workers, one repository
   authority, one sandbox broker, and one PostgreSQL authority.
 - OpenAPI version: `0.5.0`; 78 paths, 88 operations, and 130 schemas.
@@ -106,6 +106,7 @@ Study and operate it:
 - [34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md](34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md)
 - [35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md)
 - [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md)
+- [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md)
 
 ## Architecture in One Page
 
@@ -129,7 +130,7 @@ The optional distributed path is:
 ```text
                     api-a  <------>  api-b
                       |                |
-                      +---- PostgreSQL schema 3
+                      +---- PostgreSQL schema 5
                                |
               +----------------+----------------+
               |                |                |
@@ -212,15 +213,17 @@ Verified in the repository:
   references.
 - `npm.cmd run verify` passes the aggregate static checks, both test suites,
   and production build.
-- GitHub Actions run `50216672003` passed the mandatory `Verify` and
-  `Distributed Compose Smoke` jobs. The protected live-provider, Windows
-  browser, and optional real-container jobs were not dispatched in that run;
-  their configured existence is not presented as hosted execution evidence.
-- `npm.cmd run test:postgres:embedded` passes 7 tests covering the distributed
-  store and embedded PostgreSQL behavior.
-- `npm.cmd run test:distributed` passes the distributed store and bootstrap
-  contract suites plus the SQLite effect-outbox crash-retry test. PostgreSQL
-  runs the same effect contract through `npm.cmd run test:postgres:embedded`.
+- GitHub Actions run `50219528262` passed the mandatory `Verify` and
+  `Distributed Compose Smoke` jobs for the preceding P2 commit. The final
+  audited source rerun is recorded in
+  [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
+  The protected live-provider, Windows browser, and optional real-container
+  jobs were not dispatched in that run; their configured existence is not
+  presented as hosted execution evidence.
+- `npm.cmd run test:postgres:embedded` passes 12 tests covering the distributed
+  store, HTTP/configuration contracts, and embedded PostgreSQL behavior.
+- `npm.cmd run test:distributed` discovers 29 tests: 24 pass and 5
+  PostgreSQL-gated contracts run through `test:postgres:embedded`.
 - `node --test server/sandbox.test.mjs` passes 10 tests, including real Docker
   container and named-volume execution.
 - `node --test server/distributed-sandbox-broker.test.mjs` passes the ownership
@@ -236,8 +239,8 @@ Verified in the repository:
 - `npm.cmd run verify:compose-provider-scope` proves from rendered Compose
   configuration that `TANDEM_MODEL_API_KEY` reaches only `api-a` and `api-b`,
   never workers or infrastructure services.
-- `npm.cmd run verify` passes the clean aggregate gate with 144 backend tests
-  discovered, 138 passed, and six environment-gated skips; all 26 frontend
+- `npm.cmd run verify` passes the clean aggregate gate with 165 backend tests
+  discovered, 156 passed, and nine environment-gated skips; all 26 frontend
   tests pass.
 - `npm.cmd run build` passes with 1,852 transformed modules and 32 chunks. The
   initial entry is 259.15 kB (81.22 kB gzip), the shared chunk is 168.98 kB
@@ -350,9 +353,8 @@ For an interview or portfolio review:
 
 ## Remaining Required Work
 
-1. Observe the P2 branch's mandatory hosted verification and compose smoke,
-   then retain the exact result in
-   [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md).
+1. Retain the final hosted verification and compose smoke result in
+   [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
 2. Observe the optional hosted browser, real-container, and protected
    live-provider jobs; the mandatory hosted verification and Compose jobs have
    already passed.

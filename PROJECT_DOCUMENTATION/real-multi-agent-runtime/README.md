@@ -5,9 +5,12 @@
 > [../production-runtime-upgrade/README.md](../production-runtime-upgrade/README.md).
 > Its schema version `4`, `35/35` test result, sequential-only graph, and
 > statements that leases, replay, resume, retries, and a sandbox were absent
-> are historical. The current runtime uses schema version `6`, parallel
-> bounded DAG execution, authenticated workers, durable leases and retries,
-> checkpoint replay and resume, and a remote container sandbox.
+> are historical. The current runtime uses local SQLite schema `11` and
+> distributed PostgreSQL schema `5`, parallel bounded DAG execution,
+> authenticated workers, durable leases and retries, checkpoint replay and
+> resume, and a remote container sandbox. See
+> [../production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](../production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md)
+> for the current release record.
 
 This folder is the historical source of truth for Tandem's earlier sequential
 multi-agent execution model. Older documents describe even earlier stages of

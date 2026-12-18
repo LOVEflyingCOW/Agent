@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { assertDistributedConfiguration } from "./configuration.mjs";
 import { createWorkflowStore } from "./store-factory.mjs";
 import { createSandboxBroker } from "./sandbox-broker.mjs";
 
@@ -7,6 +8,8 @@ const envPath = path.resolve(process.cwd(), ".env");
 if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
   process.loadEnvFile(envPath);
 }
+
+assertDistributedConfiguration("sandbox", process.env);
 
 const port = integer(process.env.TANDEM_SANDBOX_BROKER_PORT, 1, 65_535, 8791);
 const host =
@@ -29,7 +32,10 @@ const allowedImages = String(
   .split(",")
   .map((value) => value.trim())
   .filter(Boolean);
-const { store, close: closeStore } = await createWorkflowStore();
+const { store, close: closeStore } = await createWorkflowStore({
+  mode: "runtime",
+  component: "sandbox",
+});
 const broker = createSandboxBroker({
   store,
   internalToken: String(

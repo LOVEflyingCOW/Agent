@@ -97,7 +97,7 @@ The aggregate verification also passed:
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 144 discovered, 138 passed, 0 failed, 6 environment-gated tests skipped
+Backend: 165 discovered, 156 passed, 0 failed, 9 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
 Production build: 1,852 modules, 32 chunks
 Documentation audit: passed
@@ -116,9 +116,10 @@ not treated as evidence that an external service is available.
 - No hosted API consumer has parsed the document in CI.
 - No generated client or SDK is produced from the document.
 - No complete live-provider response matrix is recorded.
-- P1 hosted run `50216672003` observed the earlier aggregate verification. The
-  P2 branch result for the strengthened universal schema rule is recorded in
-  [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md) after push.
+- P2 hosted run `50219528262` observed the aggregate verification. The final
+  local release audit for the strengthened universal schema rule is recorded
+  in
+  [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
 
 ## Explicit Non-Claims
 

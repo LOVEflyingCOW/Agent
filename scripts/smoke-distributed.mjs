@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { TASK_GRAPH_LIMITS } from "../server/task-graph.mjs";
 
 const envPath = path.resolve(process.cwd(), ".env");
 if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
@@ -102,7 +103,7 @@ async function runFanoutWorkflow() {
   const created = await createWorkflow({
     key: `smoke-fanout-${randomUUID()}`,
     name: "Distributed multi-worker fanout",
-    maxConcurrency: Math.min(32, nodes.length),
+    maxConcurrency: Math.min(TASK_GRAPH_LIMITS.maxConcurrency, nodes.length),
     nodes,
   });
   const workflowId = created.workflow.id;

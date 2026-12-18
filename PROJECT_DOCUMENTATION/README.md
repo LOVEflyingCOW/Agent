@@ -7,12 +7,13 @@
 > Claims below about schema version `4`, `35/35` tests, sequential-only team
 > execution, no durable worker platform, no leases or queue, no replay or
 > resume, and no container sandbox describe the earlier design. The current
-> runtime uses schema version `11`, parallel bounded DAG execution,
-> authenticated remote workers, durable leases and retries, checkpoints and
-> event replay, and a fail-closed remote container sandbox. The latest recorded
-> regression run discovered 144 backend tests: 138 passed and 6
-> environment-gated tests were skipped. The frontend suite passed 26 tests in 5
-> files. The separately gated Docker suite passed 15 of 15 tests. See
+> local runtime uses SQLite schema version `11` and distributed PostgreSQL
+> schema version `5`, parallel bounded DAG execution, authenticated remote
+> workers, durable leases and retries, checkpoints and event replay, and a
+> fail-closed remote container sandbox. The latest recorded regression run
+> discovered 165 backend tests: 156 passed and 9 environment-gated tests were
+> skipped. The frontend suite passed 26 tests in 5 files. The separately gated
+> Docker suite passed 15 of 15 tests. See
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md)
 > for the current DAG, resume, replay, frontend, and sandbox evidence, and
 > [production-runtime-upgrade/16-METRICS-CONTRACT.md](production-runtime-upgrade/16-METRICS-CONTRACT.md)
@@ -20,6 +21,9 @@
 > The P2 bundle, contract, lint, semantic-search, and hosted-boundary closeout
 > is in
 > [production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md](production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md).
+> The final production audit, release decision, and remaining production
+> boundaries are in
+> [production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](production-runtime-upgrade/37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md).
 > Server boundary contracts and their honest compiler limits are in
 > [production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md](production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md).
 > The configured one-workflow CI pipeline and its unexecuted hosted-job
@@ -142,7 +146,7 @@ For a generic compatible server, set `TANDEM_MODEL_PROVIDER=compatible`, its mod
 | `npm.cmd run dev:api`         | Start only the Express API with watch mode                                                                          |
 | `npm.cmd run dev:web`         | Start only the Vite frontend                                                                                        |
 | `npm.cmd test`                | Run the backend Node suite and the frontend Vitest suite                                                            |
-| `npm.cmd run test:backend`    | Run only the Node API/runtime tests in `server/*.test.mjs`                                                          |
+| `npm.cmd run test:backend`    | Run the Node API/runtime suites and the distributed configuration contract tests                                    |
 | `npm.cmd run test:web`        | Run only the frontend component and contract tests                                                                  |
 | `npm.cmd run test:e2e`        | Build, then drive the durable DAG, reload, resume, and cancellation path in headless Edge                           |
 | `npm.cmd run audit:docs`      | Verify relative Markdown links, heading fragments, URL encoding, and duplicate heading slugs                        |
