@@ -7,16 +7,19 @@
 > Claims below about schema version `4`, `35/35` tests, sequential-only team
 > execution, no durable worker platform, no leases or queue, no replay or
 > resume, and no container sandbox describe the earlier design. The current
-> runtime uses schema version `9`, parallel bounded DAG execution,
+> runtime uses schema version `11`, parallel bounded DAG execution,
 > authenticated remote workers, durable leases and retries, checkpoints and
 > event replay, and a fail-closed remote container sandbox. The latest recorded
-> regression run discovered 143 backend tests: 137 passed and 6
+> regression run discovered 144 backend tests: 138 passed and 6
 > environment-gated tests were skipped. The frontend suite passed 26 tests in 5
 > files. The separately gated Docker suite passed 15 of 15 tests. See
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md)
 > for the current DAG, resume, replay, frontend, and sandbox evidence, and
 > [production-runtime-upgrade/16-METRICS-CONTRACT.md](production-runtime-upgrade/16-METRICS-CONTRACT.md)
 > for runtime metric semantics, bounds, authorization, and restart behavior.
+> The P2 bundle, contract, lint, semantic-search, and hosted-boundary closeout
+> is in
+> [production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md](production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md).
 > Server boundary contracts and their honest compiler limits are in
 > [production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md](production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md).
 > The configured one-workflow CI pipeline and its unexecuted hosted-job
@@ -385,8 +388,8 @@ All API routes except health, registration, and login require a valid `tandem_se
   Prometheus metrics; distributed traces, shared rate limits, and circuit
   breakers remain absent.
 - The earlier single-chunk build triggered Vite's 500 KiB advisory. The current
-  build lazy-loads nine non-initial surfaces and emits 31 chunks without a
-  large-chunk warning.
+  build lazy-loads the workspace shell and nine major product surfaces, emits
+  32 chunks, and has no large-chunk warning.
 
 ## Verification
 

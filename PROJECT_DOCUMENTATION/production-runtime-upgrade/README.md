@@ -29,7 +29,7 @@ The application source is in the project root, one directory above
 - Distributed PostgreSQL schema version: `3`.
 - Distributed topology: two API replicas, three workers, one repository
   authority, one sandbox broker, and one PostgreSQL authority.
-- OpenAPI version: `0.4.0`; 63 paths, 69 operations, and 103 schemas.
+- OpenAPI version: `0.5.0`; 78 paths, 88 operations, and 130 schemas.
 - Default durable graph: 32 nodes, depth 12, 12 dependencies per node, and a
   normalized concurrency fallback of 4.
 - Default environment ceiling: graph concurrency 8.
@@ -105,6 +105,7 @@ Study and operate it:
 - [33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md](33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md)
 - [34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md](34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md)
 - [35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md)
+- [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md)
 
 ## Architecture in One Page
 
@@ -211,7 +212,7 @@ Verified in the repository:
   references.
 - `npm.cmd run verify` passes the aggregate static checks, both test suites,
   and production build.
-- GitHub Actions run `50030028688` passed the mandatory `Verify` and
+- GitHub Actions run `50216672003` passed the mandatory `Verify` and
   `Distributed Compose Smoke` jobs. The protected live-provider, Windows
   browser, and optional real-container jobs were not dispatched in that run;
   their configured existence is not presented as hosted execution evidence.
@@ -235,12 +236,13 @@ Verified in the repository:
 - `npm.cmd run verify:compose-provider-scope` proves from rendered Compose
   configuration that `TANDEM_MODEL_API_KEY` reaches only `api-a` and `api-b`,
   never workers or infrastructure services.
-- `npm.cmd run verify` passes the clean aggregate gate with 143 backend tests
-  discovered, 137 passed, and six environment-gated skips; all 26 frontend
+- `npm.cmd run verify` passes the clean aggregate gate with 144 backend tests
+  discovered, 138 passed, and six environment-gated skips; all 26 frontend
   tests pass.
-- `npm.cmd run build` passes with 1,852 transformed modules and 31 chunks. The
-  two main JavaScript chunks are 314.30 kB and 168.98 kB; the current build
-  does not emit a Vite large-chunk warning.
+- `npm.cmd run build` passes with 1,852 transformed modules and 32 chunks. The
+  initial entry is 259.15 kB (81.22 kB gzip), the shared chunk is 168.98 kB
+  (51.44 kB gzip), and the lazy workspace chunk is 54.74 kB (16.29 kB gzip);
+  the current build does not emit a Vite large-chunk warning.
 - `npm.cmd run test:e2e` passes in headless Microsoft Edge. It drives
   registration and DAG chat through the production frontend and HTTP server,
   verifies four persisted role-isolated specialist PIDs and ten ordered SSE
@@ -262,13 +264,14 @@ Verified in the repository:
   provider errors, and cancellation without a false provider failure. The
   scrape endpoint, sample bounds, and process-local boundaries are documented
   in [16-METRICS-CONTRACT.md](16-METRICS-CONTRACT.md).
-- OpenAPI `0.4.0` documents 63 paths, 69 operations, and 103 schemas. Route
-  matching, response schemas, examples, and representative live envelopes are
-  checked in [23-OPENAPI-RESPONSE-CONTRACTS.md](23-OPENAPI-RESPONSE-CONTRACTS.md).
+- OpenAPI `0.5.0` documents 78 paths, 88 operations, and 130 schemas. Route
+  matching, universal successful-body schemas, the bodyless `204` exception,
+  examples, and representative live envelopes are checked in
+  [23-OPENAPI-RESPONSE-CONTRACTS.md](23-OPENAPI-RESPONSE-CONTRACTS.md).
 - Hybrid lexical and embedding retrieval, migration 9, remote fallback, and
   relevance tests are recorded in [24-SEMANTIC-SEARCH.md](24-SEMANTIC-SEARCH.md).
-- Nine non-initial frontend surfaces are lazy loaded, and the current build has
-  31 chunks with no large-chunk warning.
+- The authenticated workspace shell and nine major product surfaces are lazy
+  loaded, and the current build has 32 chunks with no large-chunk warning.
 - readiness, provider detection, worker authentication, correlation, and
   graceful draining were smoke-tested locally;
 - graph validation, durable claims, lease fencing, retry, replay, resume, and
@@ -347,15 +350,18 @@ For an interview or portfolio review:
 
 ## Remaining Required Work
 
-1. Observe the optional hosted browser, real-container, and protected
+1. Observe the P2 branch's mandatory hosted verification and compose smoke,
+   then retain the exact result in
+   [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md).
+2. Observe the optional hosted browser, real-container, and protected
    live-provider jobs; the mandatory hosted verification and Compose jobs have
    already passed.
-2. Dispatch the protected real-provider smoke from GitHub Actions and record
+3. Dispatch the protected real-provider smoke from GitHub Actions and record
    its run URL, then extend provider-failure probes to timeout, cancellation,
    and upstream error behavior.
-3. Test Podman and additional Docker Desktop storage-driver/mount
+4. Test Podman and additional Docker Desktop storage-driver/mount
    combinations.
-4. Add multi-host scheduling and managed PostgreSQL failover only as a separate
+5. Add multi-host scheduling and managed PostgreSQL failover only as a separate
    architecture and operations project.
 
 The implemented proof is the single-host distributed profile documented in

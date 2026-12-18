@@ -52,25 +52,32 @@ As of 2026-12-18:
   `checkJs`, strict null checking, and unknown catch variables, and the focused
   static check is part of the aggregate CI verification command;
 - item 10 is complete for the mandatory hosted path. GitHub Actions run
-  `50030028688` passed both `Verify` and `Distributed Compose Smoke`.
+  `50216672003` passed both `Verify` and `Distributed Compose Smoke`.
   Browser, real-container, and protected live-provider jobs remain explicit
   manual jobs and were not run in that workflow run;
 - item 9 is complete because terminal completion and failure requests have a
   stable execution identity, exact replay without duplicate events, structural
   outcome comparison, conflict responses, and lost-response worker retry
   behavior covered by store, HTTP, and remote-worker tests;
-- item 11 is complete: nine non-initial frontend surfaces are lazy loaded and
-  the production build emits 31 chunks without a large-chunk warning; the main
-  JavaScript chunks are 314.30 kB and 168.98 kB;
-- item 13 is complete: the exact empty-catch scan returns no matches and
-  intentional best-effort catches are documented in
+- item 11 is complete: the authenticated workspace shell is lazy loaded, its
+  nine major product surfaces remain separately lazy loaded, and the
+  production build emits 32 chunks without a large-chunk warning. The initial
+  entry is 259.15 kB (81.22 kB gzip), the shared chunk is 168.98 kB
+  (51.44 kB gzip), and the lazy workspace chunk is 54.74 kB (16.29 kB gzip);
+- item 13 is complete: ESLint rejects empty blocks, including empty catch
+  handlers, and intentional best-effort catches are documented in
   [22-EMPTY-CATCH-AUDIT.md](22-EMPTY-CATCH-AUDIT.md);
-- item 14 is complete: OpenAPI `0.4.0` documents 63 paths, 69 operations, and
-  103 schemas, with response and route checks in
+- item 14 is complete: OpenAPI `0.5.0` documents 78 paths, 88 operations, and
+  130 schemas, with a universal successful-body schema rule and response and
+  route checks in
   [23-OPENAPI-RESPONSE-CONTRACTS.md](23-OPENAPI-RESPONSE-CONTRACTS.md);
 - item 15 is complete: hybrid lexical and embedding retrieval has migration,
-  local fallback, remote provider, and HTTP tests documented in
+  local fallback, remote provider, HTTP relevance, and unrelated-document
+  exclusion tests documented in
   [24-SEMANTIC-SEARCH.md](24-SEMANTIC-SEARCH.md);
+- the P2 closeout, including the decisions, defects, measured bundle split,
+  contract checks, and remaining boundaries, is recorded in
+  [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md);
 - items 16 through 20 are complete as explicit architecture-boundary records:
   [25-RUNTIME-BOUNDARIES.md](25-RUNTIME-BOUNDARIES.md),
   [26-SANDBOX-BOUNDARIES.md](26-SANDBOX-BOUNDARIES.md),
@@ -91,12 +98,12 @@ As of 2026-12-18:
 | 7   | P1 Product       | Worker management frontend           | Complete                                       | Owner can view health, capabilities, signing keys, and attestation; disable workers; revoke keys; and recover from partial trust-detail failures, with component and browser tests.                                                                                                                                                                                                                                                                                                                |
 | 8   | P1 Code quality  | Server-side static type checking     | Complete                                       | `npm run typecheck:server` checks every production server module with `checkJs` and strict null checking; ESLint, the type checks, both test suites, the build, and the docs audit run in the aggregate verification job. Design and limitations are recorded in [18-SERVER-TYPE-CONTRACTS.md](18-SERVER-TYPE-CONTRACTS.md).                                                                                                                                                                         |
 | 9   | P1 Correctness   | Task retry idempotent contract       | Complete                                       | Stable execution key, exact terminal replay, conflict-aware duplicate outcomes, and identical remote-worker retry bodies prevent duplicate transitions and ambiguous retries. Executor-internal side effects still require their own idempotency keys.                                                                                                                                                                                                                                             |
-| 10  | P1 Code quality  | CI pipeline                          | Complete (mandatory hosted path observed)      | `.github/workflows/ci.yml` runs locked install, ESLint, type checks, backend tests, frontend tests, production build, documentation audit, production dependency audit, artifact upload, and a distributed Compose smoke. Hosted run `50030028688` passed `Verify` and `Distributed Compose Smoke`; optional browser, container, and protected provider jobs were not run. Design and boundaries are recorded in [19-CI-PIPELINE.md](19-CI-PIPELINE.md).                                      |
-| 11  | P2 Performance   | Frontend bundle splitting            | Complete                                       | Agents, CodeDrawer, CommandPalette, Library, Projects, Settings, Workflows, Workers, and Workspace are lazy loaded. The production build emits 31 chunks with no large-chunk warning; the two main JavaScript chunks are 314.30 kB and 168.98 kB.                                                                                                                                                                                                                                                  |
+| 10  | P1 Code quality  | CI pipeline                          | Complete (mandatory hosted path observed)      | `.github/workflows/ci.yml` runs locked install, ESLint, type checks, backend tests, frontend tests, production build, documentation audit, production dependency audit, artifact upload, and a distributed Compose smoke. Hosted run `50216672003` passed `Verify` and `Distributed Compose Smoke`; optional browser, container, and protected provider jobs were not run. Design and boundaries are recorded in [19-CI-PIPELINE.md](19-CI-PIPELINE.md).                                      |
+| 11  | P2 Performance   | Frontend bundle splitting            | Complete                                       | The workspace shell and its nine major lazy surfaces are split from authentication. The production build emits 32 chunks with no large-chunk warning; the initial entry is 259.15 kB, the shared chunk is 168.98 kB, and the lazy workspace chunk is 54.74 kB before gzip.                                                                                                                                                                                                                              |
 | 12  | P2 API rigor     | taskGraph request-level schema       | Complete (HTTP boundary)                       | Zod validates topology shape, identifiers, dependency integrity, bounds, and rejects unsafe graph payloads at the HTTP boundary.                                                                                                                                                                                                                                                                                                                                                                   |
-| 13  | P2 Observability | Empty catch hierarchical tracking    | Complete (audited boundary)                    | The exact empty-body scan returns no matches. Intentional non-empty suppression remains for terminal cleanup, disconnected SSE callbacks, stale filesystem entries, fallback parsing, and unavailable browser storage. The inventory and limits are in [22-EMPTY-CATCH-AUDIT.md](22-EMPTY-CATCH-AUDIT.md).                                                                                                                                                                                         |
-| 14  | P2 Documentation | OpenAPI response schema              | Complete                                       | OpenAPI `0.4.0` has 63 paths, 69 operations, and 103 schemas. Tests resolve local references, enforce unique operation IDs, compare mounted routes, check core response media types and schemas, validate `ErrorEnvelope`, and inspect representative live envelopes. See [23-OPENAPI-RESPONSE-CONTRACTS.md](23-OPENAPI-RESPONSE-CONTRACTS.md).                                                                                                                                                    |
-| 15  | P2 Capability    | Semantic search                      | Complete (hybrid local and optional remote)    | Retrieval combines lexical and embedding similarity. Migration 9 backfills existing chunks; local feature hashing works offline; remote OpenAI-compatible embeddings have bounded timeout and disclosed fallback; HTTP and relevance tests exist. See [24-SEMANTIC-SEARCH.md](24-SEMANTIC-SEARCH.md).                                                                                                                                                                                              |
+| 13  | P2 Observability | Empty catch hierarchical tracking    | Complete (lint-enforced)                       | ESLint rejects empty blocks, including empty catches, across JavaScript and TypeScript/React source. Intentional non-empty suppression remains for terminal cleanup, disconnected SSE callbacks, stale filesystem entries, fallback parsing, and unavailable browser storage. The inventory and limits are in [22-EMPTY-CATCH-AUDIT.md](22-EMPTY-CATCH-AUDIT.md).                                                                                                                                      |
+| 14  | P2 Documentation | OpenAPI response schema              | Complete                                       | OpenAPI `0.5.0` has 78 paths, 88 operations, and 130 schemas. Tests resolve local references, enforce unique operation IDs, compare mounted routes, require a schema for every successful response body, allow the bodyless `204` exception, validate `ErrorEnvelope`, and inspect representative live envelopes. See [23-OPENAPI-RESPONSE-CONTRACTS.md](23-OPENAPI-RESPONSE-CONTRACTS.md).                                                                                                         |
+| 15  | P2 Capability    | Semantic search                      | Complete (hybrid local and optional remote)    | Retrieval combines lexical and embedding similarity. Migration 9 backfills existing chunks; local feature hashing works offline; remote OpenAI-compatible embeddings have bounded timeout and disclosed fallback; HTTP relevance tests include an unrelated billing-document exclusion case. See [24-SEMANTIC-SEARCH.md](24-SEMANTIC-SEARCH.md).                                                                                                                                                  |
 | 16  | P3 Knowledge     | Multi-process runtime boundary       | Complete (knowledge record)                    | SQLite leases and admission coordinate API processes sharing one database. This is a single-host authority, not replicated HA. See [25-RUNTIME-BOUNDARIES.md](25-RUNTIME-BOUNDARIES.md).                                                                                                                                                                                                                                                                                                           |
 | 17  | P3 Knowledge     | Sandbox isolation boundary           | Complete (knowledge record, Docker verified)   | Docker/Podman command flags, fail-closed behavior, host/kernel and image-supply-chain limits, and the gated real-container evidence boundary are recorded in [26-SANDBOX-BOUNDARIES.md](26-SANDBOX-BOUNDARIES.md).                                                                                                                                                                                                                                                                                 |
 | 18  | P3 Knowledge     | Attestation trust boundary           | Complete (software trust root)                 | Ed25519 claims bind a nonce, expiry, replay state, owner, and image digest. The record explicitly distinguishes this from TPM or measured-boot attestation in [27-ATTESTATION-BOUNDARIES.md](27-ATTESTATION-BOUNDARIES.md).                                                                                                                                                                                                                                                                        |
@@ -117,11 +124,14 @@ As of 2026-12-18:
 6. Completed the empty-catch audit, OpenAPI response contracts, frontend code
    splitting, and hybrid semantic search.
 7. Completed the architecture-boundary records for items 16 through 20.
-8. Reconciled current-state documentation with schema `9`, OpenAPI `0.4.0`,
-   the latest test counts, and the split frontend build.
+8. Reconciled current-state documentation with schema `11`, the latest
+   OpenAPI inventory, test counts, and the split frontend build.
 9. Closed the P1 verification defects, reran the aggregate gate and browser
    E2E, observed the mandatory hosted CI and Compose jobs, and recorded the P1
    evidence in [35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md).
+10. Closed P2 with request-boundary validation, lint-enforced catch handling,
+    a universal successful-response schema rule, semantic relevance exclusion,
+    and an additional lazy boundary for the authenticated workspace shell.
 
 ## Design Rules
 
@@ -143,6 +153,10 @@ As of 2026-12-18:
 | 2026-12-18 | Distributed metric regression  | `node --test server/distributed-metrics.test.mjs`                                                      | Passed: both `name` and `name_total` inputs render one `_total`; no `_total_total` emitted                                                                                                                                          |
 | 2026-12-18 | P1 aggregate verification      | `npm.cmd run verify`                                                                                  | Passed: ESLint, type checks, backend 143/137 with 6 environment-gated skips, frontend 26 tests, build, and documentation audit                                                                                                     |
 | 2026-12-18 | Browser E2E teardown fix       | `npm.cmd run test:e2e`                                                                                | Passed: 4 tasks, 4 roles, 4 PIDs, 10 ordered events, reload, resume attempt 2, cancellation cleanup, worker management, and EPERM-free teardown                                                                                    |
+| 2026-12-18 | P2 aggregate verification      | `npm.cmd run verify`                                                                                  | Passed: ESLint with `no-empty`, type checks, backend 144/138 with 6 environment-gated skips, frontend 26 tests, 32-chunk production build, and documentation audit                                                                |
+| 2026-12-18 | P2 focused API contracts       | `node --test server/api.test.mjs`; `node --test server/openapi.test.mjs`                              | Passed: API 60/60 and OpenAPI 6/6, including the semantic-search billing distractor and universal successful-response schema checks                                                                                               |
+| 2026-12-18 | P2 OpenAPI inventory           | `node --test server/openapi.test.mjs`                                                                 | Passed with version `0.5.0`, 78 paths, 88 operations, and 130 schemas; only `POST /worker/tasks/claim` returns the bodyless `204` exception                                                                                         |
+| 2026-12-18 | P2 production dependency audit | `npm.cmd audit --omit=dev --audit-level=high`                                                         | 0 vulnerabilities                                                                                                                                                                                                                  |
 | 2026-12-10 | Backend regression             | `npm.cmd run verify`                                                                                  | 110 discovered, 109 passed, 0 failed, 1 gated Docker test skipped                                                                                                                                                                  |
 | 2026-12-10 | Frontend unit/component tests  | `npm.cmd run test:web`                                                                                | 5 files, 23 tests passed                                                                                                                                                                                                           |
 | 2026-12-10 | Production build               | `npm.cmd run build`                                                                                   | TypeScript and Vite build passed: 1,852 modules, 31 chunks, no large-chunk warning; main JS chunks 315.32 kB and 168.98 kB                                                                                                         |
@@ -168,18 +182,20 @@ As of 2026-12-18:
 | 2026-12-10 | Frontend bundle split          | `npm.cmd run build`                                                                                   | Nine lazy surfaces; 31 chunks; no Vite large-chunk warning                                                                                                                                                                         |
 | 2026-12-10 | Item 9 code formatting         | `npx prettier@3.6.2 --write <edited files>`                                                           | Edited JavaScript and declaration files formatted                                                                                                                                                                                  |
 | 2026-12-10 | Item 9 production audit        | `npm.cmd audit --omit=dev --audit-level=high`                                                         | 0 vulnerabilities                                                                                                                                                                                                                  |
-| 2026-12-18 | Hosted CI execution            | GitHub Actions run `50030028688`                                                                      | Passed: mandatory `Verify` and `Distributed Compose Smoke`; optional browser, container, and live-provider jobs were not run                                                                                                       |
+| 2026-12-18 | Hosted CI execution            | GitHub Actions run `50216672003`                                                                      | P1 passed mandatory `Verify` and `Distributed Compose Smoke`; optional browser, container, and live-provider jobs were not run. The P2 branch run is recorded after push in page 36                                                     |
 
 ## Remaining Work in Priority Order
 
-The requested P1 set is complete. The remaining work is outside that acceptance
-boundary:
+The requested P1 and P2 sets are complete. The remaining work is outside their
+acceptance boundaries:
 
-1. Observe the optional hosted browser, real-container, and protected
+1. Observe the P2 branch's mandatory hosted verification and compose smoke,
+   then retain the exact run result in page 36.
+2. Observe the optional hosted browser, real-container, and protected
    live-provider jobs. Local equivalents pass for browser and Docker; the live
    provider job remains undispatched.
-2. Add Podman and additional Docker Desktop storage-driver coverage.
-3. Add hardware-rooted worker attestation if the threat model requires a root
+3. Add Podman and additional Docker Desktop storage-driver coverage.
+4. Add hardware-rooted worker attestation if the threat model requires a root
    of trust stronger than the current Ed25519 software claims.
-4. Add dashboards, alerts, retention, and long-running collection evidence for
+5. Add dashboards, alerts, retention, and long-running collection evidence for
    the exported metrics.

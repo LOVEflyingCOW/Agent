@@ -2,7 +2,8 @@
 
 ## Status
 
-Completed on 2026-12-10 as production-hardening backlog item 14.
+Completed and strengthened on 2026-12-18 as production-hardening backlog item
+14.
 
 The checked contract is the repository's OpenAPI document and its focused
 verification test. It describes the mounted HTTP surface; it does not generate
@@ -17,17 +18,20 @@ The document is maintained in
 
 Current document facts:
 
-- version: `0.4.0`;
-- paths: `63`;
-- operations: `69`;
-- schemas: `103`.
+- version: `0.5.0`;
+- paths: `78`;
+- operations: `88`;
+- schemas: `130`.
 
 The tests verify that:
 
 - local `$ref` targets resolve;
 - operation IDs are unique;
 - mounted Express routes and documented routes match exactly;
-- core successful responses declare media types and schemas;
+- every successful response that declares a body has at least one media type
+  with a schema;
+- the only bodyless success response is `POST /worker/tasks/claim` with `204 No
+  Content`, and it must not declare response content;
 - documented error responses use `ErrorEnvelope`, except health `503`
   responses;
 - important schemas include concrete examples;
@@ -71,6 +75,12 @@ exists.
   same review as field definitions.
 - Request IDs are useful only when the header and response body remain
   consistent under error paths.
+- Checking only a hand-picked set of core routes left future successful
+  responses able to omit a schema. The test now applies the body-schema rule to
+  every documented success status.
+- A `204 No Content` response is not a missing schema if it correctly declares
+  no content. The rule treats that status as an explicit exception rather than
+  weakening the check globally.
 
 ## Verified Evidence
 
@@ -80,17 +90,20 @@ The focused verification was run with:
 node --test server/openapi.test.mjs
 ```
 
+Result: 6 of 6 tests passed.
+
 The aggregate verification also passed:
 
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Backend: 144 discovered, 138 passed, 0 failed, 6 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
-Production build passed
+Production build: 1,852 modules, 32 chunks
+Documentation audit: passed
 ```
 
-The current document reports `63` paths, `69` operations, and `103` schemas.
+The current document reports `78` paths, `88` operations, and `130` schemas.
 
 ## Mocked Evidence
 
@@ -103,8 +116,9 @@ not treated as evidence that an external service is available.
 - No hosted API consumer has parsed the document in CI.
 - No generated client or SDK is produced from the document.
 - No complete live-provider response matrix is recorded.
-- Hosted CI execution remains pending because the workspace is not connected
-  to a Git host.
+- P1 hosted run `50216672003` observed the earlier aggregate verification. The
+  P2 branch result for the strengthened universal schema rule is recorded in
+  [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md) after push.
 
 ## Explicit Non-Claims
 

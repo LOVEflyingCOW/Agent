@@ -24,6 +24,7 @@ export default tseslint.config(
     },
     rules: {
       "no-dupe-keys": "error",
+      "no-empty": ["error", { allowEmptyCatch: false }],
       "no-func-assign": "error",
       "no-import-assign": "error",
       "no-obj-calls": "error",
@@ -55,6 +56,7 @@ export default tseslint.config(
     },
     rules: {
       "@typescript-eslint/no-dupe-class-members": "error",
+      "no-empty": ["error", { allowEmptyCatch: false }],
       "@typescript-eslint/no-unused-vars": [
         "error",
         {

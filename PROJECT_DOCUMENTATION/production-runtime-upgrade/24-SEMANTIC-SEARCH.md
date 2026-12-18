@@ -2,7 +2,8 @@
 
 ## Status
 
-Completed on 2026-12-10 as production-hardening backlog item 15.
+Completed and strengthened on 2026-12-18 as production-hardening backlog item
+15.
 
 The implementation is hybrid retrieval, not a general-purpose vector database
 and not a claim of strong semantic quality on every corpus.
@@ -69,6 +70,10 @@ local embeddings.
 - A fallback is not useful if the response does not disclose that it was used.
 - Hybrid scoring can make lexical and semantic results look equivalent unless
   both component scores are returned for inspection.
+- A relevance test with only the intended document can pass even when the
+  candidate threshold is too permissive. The HTTP test now inserts an unrelated
+  billing document and proves that a registration-concept query returns the
+  research document while excluding billing.
 
 ## Verified Evidence
 
@@ -78,16 +83,20 @@ Focused coverage was run with:
 node --test server/semantic-search.test.mjs
 ```
 
-The tests cover local embeddings, a small concept map, remote request
-normalization, remote failure fallback, migration backfill, and HTTP retrieval.
+Result: 6 of 6 tests passed. The tests cover local embeddings, a small concept
+map, remote request normalization, remote failure fallback, migration backfill,
+and HTTP retrieval. The HTTP relevance assertion now includes an unrelated
+billing-document distractor and requires it to be absent from the activation
+query results.
 The aggregate verification passed:
 
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Backend: 144 discovered, 138 passed, 0 failed, 6 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
-Production build passed
+Production build: 1,852 modules, 32 chunks
+Documentation audit: passed
 ```
 
 ## Mocked Evidence

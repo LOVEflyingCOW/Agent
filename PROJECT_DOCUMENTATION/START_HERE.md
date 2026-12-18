@@ -6,8 +6,8 @@
 > for the current durable runtime. Schema version `4`, `35/35` tests,
 > sequential-only execution, and statements that durable queues, leases,
 > replay, resume, or a container sandbox did not exist are historical. The
-> current schema is `9`. The latest aggregate P1 verification discovered 143
-> backend tests: 137 passed and 6 gated tests were skipped. The frontend suite
+> current schema is `11`. The latest aggregate P2 verification discovered 144
+> backend tests: 138 passed and 6 gated tests were skipped. The frontend suite
 > passed 26 tests in 5 files. See
 > [production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md](production-runtime-upgrade/14-DAG-FRONTEND-AND-SANDBOX-VERIFICATION.md).
 > Runtime metric semantics are documented in
@@ -30,6 +30,7 @@
 > - [production-runtime-upgrade/27-ATTESTATION-BOUNDARIES.md](production-runtime-upgrade/27-ATTESTATION-BOUNDARIES.md)
 > - [production-runtime-upgrade/28-IDENTITY-TENANCY-BOUNDARIES.md](production-runtime-upgrade/28-IDENTITY-TENANCY-BOUNDARIES.md)
 > - [production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md](production-runtime-upgrade/29-MULTIMODAL-PARSER-BOUNDARIES.md)
+> - [production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md](production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md)
 
 ## Historical Runtime Addendum (2026-12-06)
 
@@ -107,6 +108,7 @@ supported repository tools but did not support image understanding.
 | [production-runtime-upgrade/17-BROWSER-E2E.md](production-runtime-upgrade/17-BROWSER-E2E.md)                     | Browser-driven DAG completion, reload, resume, cancellation, and real-process cleanup evidence              |
 | [production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md](production-runtime-upgrade/18-SERVER-TYPE-CONTRACTS.md) | Static server contracts, compiler defects, runtime-validation boundary, and honest limitations              |
 | [production-runtime-upgrade/19-CI-PIPELINE.md](production-runtime-upgrade/19-CI-PIPELINE.md)                     | Mandatory lockfile verification, optional integration jobs, workflow controls, and hosted-run boundary      |
+| [production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md](production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md) | P2 bundle split, API contracts, lint enforcement, semantic exclusion test, and closeout evidence          |
 | [START_HERE.md](START_HERE.md)                                                                                   | This entry point and reading order                                                                          |
 
 ## Read In This Order
@@ -296,7 +298,8 @@ Latest verification results at that stage:
   enabled, vision disabled.
 - Historical build advisory: at this early stage the main JavaScript bundle
   exceeded Vite's 500 kB advisory. The current build lazy-loads nine
-  non-initial surfaces, emits 31 chunks, and has no large-chunk warning.
+  major product surfaces plus the workspace shell, emits 32 chunks, and has no
+  large-chunk warning.
 
 ## Historical Architecture In One Page
 

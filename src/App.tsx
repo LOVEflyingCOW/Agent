@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -13,7 +15,6 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { WorkspaceApp } from "./components/WorkspaceApp";
 import {
   defaultSettings,
   initialAgents,
@@ -39,6 +40,12 @@ import type {
   WorkspaceSnapshot,
   WorkspaceSummary,
 } from "./types";
+
+const WorkspaceApp = lazy(() =>
+  import("./components/WorkspaceApp").then(({ WorkspaceApp: Component }) => ({
+    default: Component,
+  })),
+);
 
 type AuthMode = "login" | "register";
 
@@ -270,18 +277,20 @@ export default function App() {
 
   return (
     <>
-      <WorkspaceApp
-        key={`${session.user.id}:${activeWorkspace.id}`}
-        user={session.user}
-        workspace={activeWorkspace}
-        workspaces={session.workspaces}
-        onSelectWorkspace={selectWorkspace}
-        onCreateWorkspace={() => {
-          setCreateError("");
-          setCreateOpen(true);
-        }}
-        onLogout={() => void logout()}
-      />
+      <Suspense fallback={<AppLoading />}>
+        <WorkspaceApp
+          key={`${session.user.id}:${activeWorkspace.id}`}
+          user={session.user}
+          workspace={activeWorkspace}
+          workspaces={session.workspaces}
+          onSelectWorkspace={selectWorkspace}
+          onCreateWorkspace={() => {
+            setCreateError("");
+            setCreateOpen(true);
+          }}
+          onLogout={() => void logout()}
+        />
+      </Suspense>
       {createOpen && (
         <WorkspaceCreateDialog
           busy={createBusy}

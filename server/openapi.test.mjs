@@ -115,6 +115,41 @@ test("core operations have structured success and error contracts", () => {
   }
 });
 
+test("every successful response declares a schema or explicit no-content body", () => {
+  for (const [pathname, item] of Object.entries(openApiDocument.paths)) {
+    for (const [method, operation] of Object.entries(item)) {
+      if (!httpMethods.has(method)) continue;
+      for (const [status, response] of Object.entries(
+        operation.responses || {},
+      )) {
+        const statusCode = Number(status);
+        if (statusCode < 200 || statusCode >= 300) continue;
+
+        const content = response.content || {};
+        if (status === "204") {
+          assert.deepEqual(
+            content,
+            {},
+            `${method.toUpperCase()} ${pathname} 204 must not declare a body`,
+          );
+          continue;
+        }
+
+        assert.ok(
+          Object.keys(content).length > 0,
+          `${method.toUpperCase()} ${pathname} ${status} needs a response body`,
+        );
+        for (const [mediaType, entry] of Object.entries(content)) {
+          assert.ok(
+            entry.schema && Object.keys(entry.schema).length > 0,
+            `${method.toUpperCase()} ${pathname} ${status} ${mediaType} needs a schema`,
+          );
+        }
+      }
+    }
+  }
+});
+
 test("important schemas publish nonempty request and response examples", () => {
   const schemaNames = [
     "ErrorEnvelope",

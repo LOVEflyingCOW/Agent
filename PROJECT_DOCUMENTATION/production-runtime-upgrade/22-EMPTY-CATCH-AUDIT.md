@@ -2,22 +2,33 @@
 
 ## Status
 
-Completed on 2026-12-10 as production-hardening backlog item 13.
+Completed and strengthened on 2026-12-18 as production-hardening backlog item
+13.
 
-The audited claim is narrow: there are no syntactically empty `catch` blocks in
-the production server, frontend source, or scripts directories. It does not
-mean that every possible error is logged, propagated, or harmless.
+The enforced claim is narrow: JavaScript and TypeScript/React source cannot
+merge a syntactically empty block, including an empty `catch`. It does not mean
+that every possible error is logged, propagated, or harmless.
 
 ## Implementation
 
-The repository was checked with an exact empty-body search:
+The ESLint configuration in [eslint.config.js](../../eslint.config.js) enables
+the core `no-empty` rule for both JavaScript and TypeScript/React scopes:
+
+```js
+"no-empty": ["error", { allowEmptyCatch: false }],
+```
+
+This runs in the aggregate `npm run verify` command. It rejects empty blocks,
+not only catches, and the explicit `allowEmptyCatch: false` prevents ESLint's
+default catch exception from weakening the rule.
+
+The exact empty-body search remains useful as a second check:
 
 ```powershell
 rg -n -U 'catch(?: \([^)]*\))? \{\s*\}' server src scripts
 ```
 
-The command produced no output. The search covers both `catch {}` and
-`catch (error) {}` forms, including whitespace-only bodies.
+It returned no matches after the lint rule was enabled.
 
 Non-empty catches that intentionally continue after a best-effort failure
 remain in these files:
@@ -52,8 +63,8 @@ fallback. The surrounding code and comments explain the intended boundary.
 | --- | --- | --- | --- |
 | Remove every catch | Forces every failure to propagate | Turns harmless close races, stale cache entries, and unavailable browser storage into user-visible failures | Rejected |
 | Replace every catch with a generic logger | More error records | Produces duplicate logs on normal disconnect and cleanup paths; contextual severity is still missing | Rejected |
-| Add a broad lint rule that rejects all catches | Mechanically prevents a class of defect | Rejects required fallback and idempotent cleanup paths | Deferred |
-| Keep targeted suppression and audit empty bodies | Preserves failure isolation and makes the risky syntax visible | Requires code review and future maintenance | Chosen |
+| Reject all catches | Mechanically prevents a larger class of defect | Rejects required fallback and idempotent cleanup paths | Rejected |
+| Enable `no-empty` and keep targeted non-empty suppression | Mechanically prevents accidental empty handlers while preserving failure isolation | Does not prove a non-empty suppression is correctly classified | Chosen |
 
 ## Defects Learned
 
@@ -62,6 +73,10 @@ fallback. The surrounding code and comments explain the intended boundary.
 - Catch bodies that only contain a comment are still empty at runtime. The
   exact regex is therefore part of the audit, not just a search for the word
   `catch`.
+- A scan-only convention is easy to omit from future verification. Moving the
+  rule into ESLint made the repository policy executable in the mandatory gate.
+- ESLint's default `no-empty` behavior permits empty catches, so enabling the
+  rule without `allowEmptyCatch: false` would have created a misleading check.
 - Cleanup code must tolerate repeated close, cancellation, and terminal-state
   events without turning a harmless race into a second failure.
 - Fallback behavior is easier to reason about when the fallback value and the
@@ -69,22 +84,19 @@ fallback. The surrounding code and comments explain the intended boundary.
 
 ## Verified Evidence
 
-The empty-catch scan returned no matches:
-
-```text
-rg -n -U 'catch(?: \([^)]*\))? \{\s*\}' server src scripts
-no output
-```
-
-The aggregate verification completed after the audit:
+The aggregate verification now rejects an empty catch through ESLint and
+reported:
 
 ```text
 npm.cmd run verify
 Server static checks passed
-Backend: 143 discovered, 137 passed, 0 failed, 6 environment-gated tests skipped
+Backend: 144 discovered, 138 passed, 0 failed, 6 environment-gated tests skipped
 Frontend: 5 files, 26 tests passed
-Production build passed
+Production build: 1,852 modules, 32 chunks
+Documentation audit: passed
 ```
+
+The exact empty-catch search also returned no matches.
 
 ## Mocked Evidence
 
@@ -98,8 +110,10 @@ responses, and worker cancellation.
 - No complete static analysis proves the control-flow intent of every
   non-empty catch.
 - No production incident replay has been run against every fallback branch.
-- Hosted run `50030028688` observed the aggregate verification path containing
-  this audit; browser, container, and live-provider jobs were not dispatched.
+- P1 hosted run `50216672003` observed the aggregate verification path that
+  preceded this P2 lint change. The P2 hosted result is recorded in
+  [36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md) after push;
+  browser, container, and live-provider jobs were not dispatched.
 
 ## Explicit Non-Claims
 

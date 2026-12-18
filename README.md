@@ -910,12 +910,13 @@ npm.cmd run test:e2e
 ### Latest recorded repository results
 
 These are verification snapshots, not guarantees for a different host. The
-standard gate and P1 browser path were rerun on 2026-12-18:
+standard gate and browser path were rerun on 2026-12-18:
 
-- Backend: 143 tests discovered; 137 passed; 6 environment-gated tests skipped.
+- Backend: 144 tests discovered; 138 passed; 6 environment-gated tests skipped.
 - Frontend: 26 tests passed across 5 files.
-- Build: 1,852 transformed modules; the two main JavaScript chunks were
-  314.30 kB and 168.98 kB before gzip.
+- Build: 1,852 transformed modules and 32 chunks. The initial entry is 259.15
+  kB (81.22 kB gzip), the shared chunk is 168.98 kB (51.44 kB gzip), and the
+  lazy workspace chunk is 54.74 kB (16.29 kB gzip).
 - PostgreSQL: 9 embedded-PostgreSQL contract tests passed, including the
   outbox crash-recovery contract.
 - Distributed store/bootstrap/effect: 8 tests discovered; 6 passed and the 2
@@ -944,7 +945,7 @@ not.
 `.github/workflows/ci.yml` configures locked-install verification, documentation
 and dependency audits, a distributed Compose smoke job, optional Windows browser
 and Ubuntu real-container jobs, and a protected live-provider job. GitHub
-Actions run `50030028688` passed the mandatory `Verify` and `Distributed Compose
+Actions run `50216672003` passed the mandatory `Verify` and `Distributed Compose
 Smoke` jobs. The optional browser, container, and live-provider jobs were not
 run in that observation and are not claimed as hosted successes.
 
@@ -1082,6 +1083,8 @@ The current runtime source of truth is
 | [32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/32-SINGLE-HOST-DISTRIBUTED-IMPLEMENTATION-PLAN.md) | Distributed implementation plan |
 | [33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md)       | Distributed runtime evidence and boundaries |
 | [34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md)           | Provider smoke and durable effect outbox |
+| [35-P1-PRODUCTION-HARDENING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/35-P1-PRODUCTION-HARDENING.md)                           | P1 production hardening closeout          |
+| [36-P2-PRODUCTION-HARDENING.md](./PROJECT_DOCUMENTATION/production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md)                           | P2 production hardening closeout          |
 
 ## Implementation and License
 

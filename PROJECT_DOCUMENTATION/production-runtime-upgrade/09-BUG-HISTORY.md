@@ -35,7 +35,7 @@ decisions.
 |  13 | Visual fixture omitted the real role-model metadata                         | Fixture now mirrors the API `meta.specialistModels` shape                                                       |
 |  14 | Commands attempted WSL on a machine without WSL2/Hyper-V                    | Project operations moved to native Windows PowerShell and `npm.cmd`                                             |
 |  15 | Complex PowerShell quoting caused a parser error                            | Search commands were simplified and split                                                                       |
-|  16 | Vite reported a main chunk above 500 KiB                                    | Resolved by lazy-loading the main product surfaces; the final build emits 31 chunks with no large-chunk warning |
+|  16 | Vite reported a main chunk above 500 KiB                                    | Resolved by lazy-loading the workspace shell and product surfaces; the final build emits 32 chunks with no large-chunk warning |
 |  17 | Provider requests could wait indefinitely                                   | Provider deadline and run abort signal were combined                                                            |
 |  18 | Closing the browser did not always stop work                                | Response close aborts orchestration and active provider work                                                    |
 |  19 | SSE code could write after response end                                     | Guarded send checks `destroyed` and `writableEnded`                                                             |
@@ -747,6 +747,39 @@ Windows it uses `taskkill /PID <pid> /T /F` to terminate the whole tree, waits
 again for the child exit, and retries temporary-directory removal up to forty
 times. A clean rerun completed the same durable DAG, reload, resume, cancel, and
 worker-management scenarios without a cleanup warning.
+
+### Defect 90: The Authenticated Workspace Shell Still Dominated the Initial Bundle
+
+The previous split delayed nine major product views, but `WorkspaceApp` was
+still imported synchronously by the authentication shell. Every user paid for
+the workspace implementation before the session and workspace were ready.
+
+`WorkspaceApp` now uses `React.lazy` behind a `Suspense` boundary. The initial
+entry fell from 314.30 kB to 259.15 kB before gzip, while the workspace became a
+54.74 kB lazy chunk. The shared dependency chunk remained 168.98 kB rather
+than being duplicated into each lazy surface.
+
+### Defect 91: ESLint's Default `no-empty` Behavior Allowed Empty Catches
+
+Enabling `no-empty` alone would not have enforced the stated rule because
+ESLint permits empty catch blocks by default. The configuration now sets
+`allowEmptyCatch: false` for both source scopes, making an empty handler fail
+the mandatory verification command.
+
+### Defect 92: OpenAPI Response Checks Sampled Only Core Operations
+
+Core-route assertions could pass while a newer successful operation omitted a
+media type or schema. The contract test now walks every successful response in
+the document and requires schema-bearing content, except for an explicit `204`
+response that declares no body.
+
+### Defect 93: A Single-Document Relevance Test Could Prove Too Little
+
+The semantic-search HTTP test previously queried only for the document it
+expected to find. A permissive threshold could therefore pass without showing
+that unrelated material was excluded. The test now inserts a billing document
+as a distractor and requires an activation-concept query to return the research
+document without returning billing.
 
 ## Why These Bugs Mattered
 

@@ -2,23 +2,23 @@
 
 ## Status
 
-Documentation status: reconciled through the P1 closeout on 2026-12-18. All
-34 numbered files (`00` through `20`, then `22` through `35`; document `21` is
+Documentation status: reconciled through the P2 closeout on 2026-12-18. All
+35 numbered files (`00` through `20`, then `22` through `36`; document `21` is
 intentionally absent) and the folder README are present. Page
-[35-P1-PRODUCTION-HARDENING.md](35-P1-PRODUCTION-HARDENING.md) records the
+[36-P2-PRODUCTION-HARDENING.md](36-P2-PRODUCTION-HARDENING.md) records the
 latest hardening iteration.
 
 Runtime status: implemented and verified by the split backend/frontend test
 suites, a production build, browser E2E, real Docker integration, and the
 mandatory hosted GitHub Actions path. The repository is on
-`codex/p1-production-hardening`; this log remains the engineering chronology
-and page 35 is the current P1 closeout.
+`codex/p2-production-hardening`; this log remains the engineering chronology
+and page 36 is the current P2 closeout.
 
 Local SQLite schema version: `11`.
 
 Distributed PostgreSQL schema version: `3`.
 
-OpenAPI version: `0.4.0`; 63 paths, 69 operations, and 103 schemas.
+OpenAPI version: `0.5.0`; 78 paths, 88 operations, and 130 schemas.
 
 ## Objective
 
@@ -170,7 +170,7 @@ incomplete:
 - Added read-only token permissions, same-reference concurrency cancellation,
   job timeouts, npm caching, and production build artifact upload.
 - Added the curated ESLint policy to the aggregate verification command.
-- Observed GitHub Actions run `50030028688`: the mandatory `Verify` and
+- Observed GitHub Actions run `50216672003`: the mandatory `Verify` and
   `Distributed Compose Smoke` jobs passed. Optional browser, container, and
   protected live-provider jobs remain manual and were not run in that run.
 
@@ -239,13 +239,15 @@ npm.cmd run typecheck
 Server and TypeScript project references: passed
 
 npm.cmd run test:backend
-Backend:  143 discovered, 137 passed, 0 failed, 6 environment-gated skips
+Backend:  144 discovered, 138 passed, 0 failed, 6 environment-gated skips
 
 npm.cmd run build
 1,852 modules transformed
-31 chunks emitted
+32 chunks emitted
 No Vite large-chunk warning
-Main JavaScript chunks: 314.30 kB and 168.98 kB
+Initial entry: 259.15 kB (81.22 kB gzip)
+Shared chunk: 168.98 kB (51.44 kB gzip)
+Lazy workspace chunk: 54.74 kB (16.29 kB gzip)
 
 npm.cmd run test:web
 Frontend: 5 files passed, 26 tests passed, 0 failed
@@ -331,14 +333,15 @@ A local smoke test on port `8799` also verified:
 - graceful draining worked.
 
 The earlier large-chunk warning is resolved by lazy-loading the main product
-surfaces. The current production build emits 31 chunks and no large-chunk
-warning.
+surfaces. The P2 pass additionally moved the authenticated workspace shell
+behind `React.lazy`, reducing the initial entry from 314.30 kB to 259.15 kB.
+The current production build emits 32 chunks and no large-chunk warning.
 
 ## Documentation Audit
 
 The latest documentation pass verified:
 
-- 34 numbered files (`00` through `20`, then `22` through `35`) plus
+- 35 numbered files (`00` through `20`, then `22` through `36`) plus
   `README.md`;
 - `npm.cmd run audit:docs` resolves every relative Markdown link in
   `PROJECT_DOCUMENTATION`, including all explicit heading-fragment links across
@@ -358,9 +361,9 @@ The latest documentation pass verified:
   to the current runtime documentation.
 
 The final closeout run also executed `npm.cmd run verify`: server static checks
-passed, the backend suite discovered 143 tests with 137 passing and six
+passed, the backend suite discovered 144 tests with 138 passing and six
 environment-gated skips, all 26 frontend tests passed, and the production
-build completed with 1,852 transformed modules and 31 output chunks. The
+build completed with 1,852 transformed modules and 32 output chunks. The
 separate browser E2E result remains the verified DAG completion, hydration,
 reload, resume, cancellation, worker-management, and process-reaping run
 recorded in [17-BROWSER-E2E.md](17-BROWSER-E2E.md).
@@ -455,6 +458,16 @@ PROJECT_DOCUMENTATION/production-runtime-upgrade/32-SINGLE-HOST-DISTRIBUTED-IMPL
 PROJECT_DOCUMENTATION/production-runtime-upgrade/33-DISTRIBUTED-RUNTIME-IMPLEMENTATION.md
 PROJECT_DOCUMENTATION/production-runtime-upgrade/34-P0-PROVIDER-AND-EFFECT-CONTRACTS.md
 PROJECT_DOCUMENTATION/production-runtime-upgrade/35-P1-PRODUCTION-HARDENING.md
+PROJECT_DOCUMENTATION/production-runtime-upgrade/36-P2-PRODUCTION-HARDENING.md
+```
+
+P2 code and focused tests:
+
+```text
+src/App.tsx
+eslint.config.js
+server/openapi.test.mjs
+server/api.test.mjs
 ```
 
 ## Completion Checklist
@@ -485,11 +498,14 @@ PROJECT_DOCUMENTATION/production-runtime-upgrade/35-P1-PRODUCTION-HARDENING.md
       production build, dependency audit, and optional gated integration jobs.
 - [x] Add exact terminal replay, conflict detection, immutable worker
       completion retries, and regression tests for task idempotency.
-- [x] Add empty-catch audit and intentional-suppression inventory.
-- [x] Update OpenAPI response contracts and live envelope checks.
+- [x] Enforce empty-catch rejection with ESLint and retain the
+      intentional-suppression inventory.
+- [x] Require schemas for every successful OpenAPI response body and document
+      the explicit `204` exception.
 - [x] Add hybrid lexical and embedding knowledge retrieval with migration and
       fallback coverage.
-- [x] Lazy load non-initial frontend surfaces and record the split build.
+- [x] Lazy load the workspace shell and non-initial frontend surfaces and
+      record the split build.
 - [x] Add runtime, sandbox, attestation, identity, and multimodal boundary
       records.
 - [x] Update OpenAPI.
@@ -500,7 +516,7 @@ PROJECT_DOCUMENTATION/production-runtime-upgrade/35-P1-PRODUCTION-HARDENING.md
       capacity claims.
 - [x] Replace stale runtime documentation.
 - [x] Preserve older pages as historical records with notices.
-- [x] Verify all 34 numbered files (`00` through `20` and `22` through `35`)
+- [x] Verify all 35 numbered files (`00` through `20` and `22` through `36`)
       plus `README.md`.
 - [x] Resolve every relative Markdown link in `PROJECT_DOCUMENTATION`.
 - [x] Reconcile current parameter limits and retry event names.
@@ -509,12 +525,14 @@ PROJECT_DOCUMENTATION/production-runtime-upgrade/35-P1-PRODUCTION-HARDENING.md
 
 The next useful production steps are not more prompt personas. They are:
 
-1. Run the optional hosted browser, real-container, and protected
+1. Observe the P2 branch's mandatory hosted verification and compose smoke,
+   then retain the exact result in page 36.
+2. Run the optional hosted browser, real-container, and protected
    live-provider jobs; the mandatory hosted jobs already pass.
-2. Verify Podman and additional Docker storage-driver combinations.
-3. Replace SQLite with PostgreSQL plus a queue when multi-host HA is required.
-4. Add hardware-rooted worker attestation or mutual TLS for stronger trust.
-5. Add artifact storage for large task outputs instead of storing everything in
+3. Verify Podman and additional Docker storage-driver combinations.
+4. Replace SQLite with PostgreSQL plus a queue when multi-host HA is required.
+5. Add hardware-rooted worker attestation or mutual TLS for stronger trust.
+6. Add artifact storage for large task outputs instead of storing everything in
    SQLite JSON.
-6. Add dashboards, alerts, retention, and external aggregation for the exported
+7. Add dashboards, alerts, retention, and external aggregation for the exported
    runtime metrics.

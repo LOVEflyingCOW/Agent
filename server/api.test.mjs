@@ -714,6 +714,16 @@ test("knowledge ingestion replaces chunks, searches, deletes, and stays workspac
   assert.equal(first.body.retrieval.provider, "local-feature-hash");
   assert.equal(first.body.retrieval.hybrid, true);
 
+  const distractor = await jsonRequest(fixture, "/api/knowledge", workspaceA, {
+    method: "POST",
+    body: {
+      itemId: "billing-1",
+      name: "Billing operations",
+      content: "Invoice payment tax receipt and accounts receivable.",
+    },
+  });
+  assert.equal(distractor.response.status, 201);
+
   const firstSearch = await jsonRequest(
     fixture,
     "/api/knowledge/search?q=activation%20funnel",
@@ -733,6 +743,12 @@ test("knowledge ingestion replaces chunks, searches, deletes, and stays workspac
   assert.equal(semanticSearch.body.results[0].itemId, "research-1");
   assert.equal(semanticSearch.body.results[0].lexicalScore, 0);
   assert.ok(semanticSearch.body.results[0].semanticScore > 0);
+  assert.ok(
+    semanticSearch.body.results.every(
+      (result) => result.itemId !== "billing-1",
+    ),
+    "an unrelated billing document must not match a registration query",
+  );
 
   const otherWorkspace = await jsonRequest(
     fixture,
