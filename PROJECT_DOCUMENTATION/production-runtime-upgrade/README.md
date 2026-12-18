@@ -109,6 +109,12 @@ Study and operate it:
 - [37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md](37-FINAL-PRODUCTION-AUDIT-AND-HARDENING.md)
 - [38-EXTERNAL-ENVIRONMENT-EVIDENCE.md](38-EXTERNAL-ENVIRONMENT-EVIDENCE.md)
 
+Historical, superseded material:
+
+- [archive/ORIGINAL-PLANNING-CHECKLIST.md](archive/ORIGINAL-PLANNING-CHECKLIST.md):
+  the pre-implementation phase checklist, kept only as history. It is
+  superseded by 32 and its numbers are the old baseline.
+
 ## Architecture in One Page
 
 The default local path is:

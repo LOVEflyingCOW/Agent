@@ -10,5 +10,6 @@ server/data/*.sqlite
 server/data/*.sqlite-shm
 server/data/*.sqlite-wal
 .tandem/
+tmp/
 *.log
 .DS_Store
