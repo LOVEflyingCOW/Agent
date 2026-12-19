@@ -101,6 +101,10 @@ different system prompts. Tandem takes a more inspectable approach:
 | ------------------------------------------------------------------------ | -------------------------------------------------- |
 | ![Repository proposal history in Tandem](./tandem-code-history-1440.png) | ![Tandem mobile workspace](./tandem-final-390.png) |
 
+[Open the complete 22-view annotated product page guide](./PROJECT_DOCUMENTATION/PAGE-GUIDE/README.md)
+for numbered diagrams of every primary page, settings tab, and meaningful
+workspace dialog.
+
 ## Quick Start
 
 ### Prerequisites

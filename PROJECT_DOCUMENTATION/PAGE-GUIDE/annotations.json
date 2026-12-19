@@ -1,0 +1,269 @@
+{
+  "guides": [
+    {
+      "file": "01-workspace-tasks",
+      "title": "Workspace and Tasks",
+      "subtitle": "The main task conversation, navigation, context controls, and composer.",
+      "boxes": [
+        { "x": 0, "y": 84, "width": 244, "height": 916, "label": "Sidebar navigation: switch between tasks, projects, agents, workers, workflows, and knowledge; recent tasks and account controls sit below." },
+        { "x": 244, "y": 0, "width": 1196, "height": 58, "label": "Top bar: shows the active project and task, runtime chip, sharing, team-panel toggle, and account avatar." },
+        { "x": 424, "y": 83, "width": 820, "height": 58, "label": "Conversation heading: identifies the task and exposes conversation options." },
+        { "x": 424, "y": 141, "width": 820, "height": 50, "label": "Context row: changes project context and orchestration, inspects indexed sources, and checks project memory." },
+        { "x": 424, "y": 191, "width": 820, "height": 480, "label": "Conversation stream: contains the user objective, streamed team response, run status, and response feedback controls." },
+        { "x": 437, "y": 876, "width": 810, "height": 96, "label": "Composer: sends a new objective and selects Team, DAG, or Solo execution, workspace or knowledge context, and attachments." }
+      ]
+    },
+    {
+      "file": "02-projects",
+      "title": "Projects",
+      "subtitle": "Shared project context, health metrics, project cards, and recently used knowledge.",
+      "boxes": [
+        { "x": 0, "y": 84, "width": 244, "height": 916, "label": "Sidebar navigation: Projects is the active workspace section." },
+        { "x": 244, "y": 0, "width": 1196, "height": 58, "label": "Page top bar: breadcrumb, search or command menu, and the New project action." },
+        { "x": 272, "y": 89, "width": 1140, "height": 71, "label": "Page heading: explains that projects give agents shared files, decisions, and memory." },
+        { "x": 272, "y": 185, "width": 1140, "height": 72, "label": "Portfolio summary: active projects, indexed files, and task-thread counts." },
+        { "x": 272, "y": 271, "width": 1140, "height": 372, "label": "Project grid: status filter, project search, project cards, and the create-project card." },
+        { "x": 272, "y": 669, "width": 1140, "height": 198, "label": "Recently used context: research, links, and project memory currently available to the team." }
+      ]
+    },
+    {
+      "file": "03-project-create-dialog",
+      "title": "Create Project Dialog",
+      "subtitle": "A lightweight modal for naming a project and recording its initial goal.",
+      "boxes": [
+        { "x": 490, "y": 329, "width": 460, "height": 342, "label": "Create-project modal: focused task surface shown over the Projects page." },
+        { "x": 491, "y": 330, "width": 459, "height": 68, "label": "Modal header: labels the shared-context action and provides the close control." },
+        { "x": 508, "y": 405, "width": 425, "height": 145, "label": "Project details: required project name and an optional goal or description." },
+        { "x": 508, "y": 563, "width": 425, "height": 35, "label": "Helper note: explains that files, links, and memory can be added after creation." },
+        { "x": 491, "y": 612, "width": 459, "height": 59, "label": "Action footer: cancel the modal or create the project once the name is valid." }
+      ]
+    },
+    {
+      "file": "04-agent-team",
+      "title": "Agent Team",
+      "subtitle": "The process-isolated specialist architecture and its task handoff model.",
+      "boxes": [
+        { "x": 0, "y": 84, "width": 244, "height": 916, "label": "Sidebar navigation: Agent team is the active architecture view." },
+        { "x": 244, "y": 0, "width": 1196, "height": 58, "label": "Page top bar: breadcrumb and access to runtime execution or trace views." },
+        { "x": 272, "y": 89, "width": 1140, "height": 71, "label": "Architecture heading: describes four forked specialists coordinated by a parent." },
+        { "x": 272, "y": 185, "width": 1140, "height": 34, "label": "View toolbar: switches between the execution contract and recorded traces." },
+        { "x": 272, "y": 232, "width": 1140, "height": 242, "label": "Specialist cards: Researcher, Coder, Reviewer, and Synthesizer, including tools, model routes, and readiness." },
+        { "x": 272, "y": 485, "width": 1140, "height": 184, "label": "Orchestration summary: the sequential DAG and the parent-owned worker security boundary." }
+      ]
+    },
+    {
+      "file": "05-workers",
+      "title": "Remote Workers",
+      "subtitle": "The distributed execution fleet and its current empty state.",
+      "boxes": [
+        { "x": 0, "y": 84, "width": 244, "height": 916, "label": "Sidebar navigation: Workers is the active fleet-health view." },
+        { "x": 244, "y": 0, "width": 1196, "height": 58, "label": "Page top bar: breadcrumb, search, and worker refresh action." },
+        { "x": 272, "y": 89, "width": 1140, "height": 71, "label": "Page heading: frames the worker page as distributed execution and trust management." },
+        { "x": 272, "y": 176, "width": 1140, "height": 70, "label": "Fleet summary: online workers, stale leases, attested workers, and concurrent execution slots." },
+        { "x": 272, "y": 258, "width": 1140, "height": 142, "label": "Empty fleet state: confirms that no remote workers are registered and explains how to extend the workspace." }
+      ]
+    },
+    {
+      "file": "06-workflows",
+      "title": "Workflows",
+      "subtitle": "Automation inventory, workflow metrics, selected-workflow details, and suggested automation.",
+      "boxes": [
+        { "x": 0, "y": 84, "width": 244, "height": 916, "label": "Sidebar navigation: Workflows is the active automation section." },
+        { "x": 244, "y": 0, "width": 1196, "height": 58, "label": "Page top bar: breadcrumb, search, and the New workflow action." },
+        { "x": 272, "y": 89, "width": 1140, "height": 71, "label": "Page heading: describes recurring, reviewable agent operations and runtime state." },
+        { "x": 272, "y": 185, "width": 1140, "height": 92, "label": "Workflow metrics: configured workflows, average success, and automated-step counts." },
+        { "x": 272, "y": 294, "width": 1140, "height": 34, "label": "Workflow filters: narrow the list by execution state." },
+        { "x": 272, "y": 339, "width": 791, "height": 449, "label": "Workflow list: trigger, last run, status, enable or disable actions, and editing controls." },
+        { "x": 1074, "y": 339, "width": 338, "height": 449, "label": "Workflow inspector: the selected workflow's trigger, schedule, ordered steps, run, edit, and history actions." },
+        { "x": 272, "y": 800, "width": 1140, "height": 91, "label": "Suggested automation: a one-click starting point for a recurring analytics review." }
+      ]
+    },
+    {
+      "file": "07-workflow-history",
+      "title": "Workflow Run History",
+      "subtitle": "The durable run-record surface for the selected workflow.",
+      "boxes": [
+        { "x": 490, "y": 355, "width": 460, "height": 290, "label": "Run-history modal: opens from the selected workflow and preserves the workflow page behind it." },
+        { "x": 491, "y": 356, "width": 459, "height": 68, "label": "History header: identifies durable records and the current workflow." },
+        { "x": 491, "y": 424, "width": 459, "height": 220, "label": "Run list: would show durable execution attempts; the current empty state explains how to create the first record." }
+      ]
+    },
+    {
+      "file": "08-workflow-editor",
+      "title": "Workflow Editor",
+      "subtitle": "Editing the selected workflow's name, objective, trigger, cadence, steps, and enabled state.",
+      "boxes": [
+        { "x": 490, "y": 230, "width": 460, "height": 541, "label": "Workflow editor modal: the complete create-or-update surface used by automations." },
+        { "x": 491, "y": 230, "width": 459, "height": 68, "label": "Editor header: states that this is an update operation and closes the dialog." },
+        { "x": 491, "y": 298, "width": 459, "height": 413, "label": "Workflow form: name, objective, trigger, schedule, one-step-per-line sequence, and enabled switch." },
+        { "x": 491, "y": 711, "width": 459, "height": 59, "label": "Action footer: discard edits or save the workflow." }
+      ]
+    },
+    {
+      "file": "09-knowledge",
+      "title": "Knowledge Library",
+      "subtitle": "Workspace-scoped retrieval sources, source filters, and the selected-source inspector.",
+      "boxes": [
+        { "x": 0, "y": 84, "width": 244, "height": 916, "label": "Sidebar navigation: Knowledge is the active shared-context section." },
+        { "x": 244, "y": 0, "width": 1196, "height": 58, "label": "Page top bar: breadcrumb, search, and Add knowledge actions." },
+        { "x": 272, "y": 89, "width": 1140, "height": 71, "label": "Page heading: explains that sources are connected for agents to use, cite, and remember." },
+        { "x": 272, "y": 185, "width": 1140, "height": 80, "label": "Index banner: confirms retrieval health and the number of searchable sources, with a file-upload action." },
+        { "x": 272, "y": 279, "width": 1140, "height": 34, "label": "Library toolbar: searches the library and filters by all sources, documents, datasets, links, or images." },
+        { "x": 272, "y": 324, "width": 819, "height": 386, "label": "Source table: source name and size, owning context, update time, and indexing status." },
+        { "x": 1102, "y": 324, "width": 310, "height": 386, "label": "Source inspector: selected-source type, metadata, retrieval behavior, scope, and removal control." }
+      ]
+    },
+    {
+      "file": "10-settings-general",
+      "title": "Settings: General",
+      "subtitle": "Workspace defaults and stored-data controls.",
+      "boxes": [
+        { "x": 340, "y": 243, "width": 760, "height": 515, "label": "Settings modal: owner-visible workspace controls." },
+        { "x": 341, "y": 243, "width": 759, "height": 68, "label": "Settings header: identifies the workspace-controls surface." },
+        { "x": 341, "y": 312, "width": 170, "height": 390, "label": "Settings navigation: General, Models and runtime, Approvals, Members, Activity, Usage, and Help." },
+        { "x": 511, "y": 312, "width": 589, "height": 390, "label": "General content: project-memory and citation defaults plus workspace-data actions." },
+        { "x": 341, "y": 702, "width": 759, "height": 55, "label": "Settings footer: communicates autosave and closes the modal." }
+      ]
+    },
+    {
+      "file": "11-settings-models-runtime",
+      "title": "Settings: Models and Runtime",
+      "subtitle": "The server-selected model provider and its capability limits.",
+      "boxes": [
+        { "x": 340, "y": 243, "width": 760, "height": 515, "label": "Settings modal: the active tab changes the content pane while preserving the modal shell." },
+        { "x": 341, "y": 243, "width": 759, "height": 68, "label": "Settings header: page identity and close control." },
+        { "x": 341, "y": 312, "width": 170, "height": 390, "label": "Settings navigation: Models and runtime is selected." },
+        { "x": 511, "y": 312, "width": 589, "height": 390, "label": "Runtime content: provider, model, base URL, readiness, tool-calling, and vision support." },
+        { "x": 341, "y": 702, "width": 759, "height": 55, "label": "Settings footer: configuration is read-only here because credentials remain server-side." }
+      ]
+    },
+    {
+      "file": "12-settings-approvals",
+      "title": "Settings: Approvals",
+      "subtitle": "Execution policy for file changes, network tools, and production data.",
+      "boxes": [
+        { "x": 340, "y": 243, "width": 760, "height": 515, "label": "Settings modal: approval policy is a workspace-level execution boundary." },
+        { "x": 341, "y": 243, "width": 759, "height": 68, "label": "Settings header: page identity and close control." },
+        { "x": 341, "y": 312, "width": 170, "height": 390, "label": "Settings navigation: Approvals is selected." },
+        { "x": 511, "y": 312, "width": 589, "height": 390, "label": "Approval controls: review generated code, allow network tools, and restrict production database access." },
+        { "x": 341, "y": 702, "width": 759, "height": 55, "label": "Settings footer: autosave status and close action." }
+      ]
+    },
+    {
+      "file": "13-settings-members",
+      "title": "Settings: Members",
+      "subtitle": "Tenant membership and role assignment.",
+      "boxes": [
+        { "x": 340, "y": 243, "width": 760, "height": 515, "label": "Settings modal: membership management for the current workspace." },
+        { "x": 341, "y": 243, "width": 759, "height": 68, "label": "Settings header: page identity and close control." },
+        { "x": 341, "y": 312, "width": 170, "height": 390, "label": "Settings navigation: Members is selected." },
+        { "x": 511, "y": 312, "width": 589, "height": 390, "label": "Member controls: owner and viewer permissions, email and role fields, add action, and current members." },
+        { "x": 341, "y": 702, "width": 759, "height": 55, "label": "Settings footer: autosave status and close action." }
+      ]
+    },
+    {
+      "file": "14-settings-activity",
+      "title": "Settings: Activity",
+      "subtitle": "Owner-visible audit records for durable workspace mutations.",
+      "boxes": [
+        { "x": 340, "y": 243, "width": 760, "height": 515, "label": "Settings modal: audit activity for the current tenant." },
+        { "x": 341, "y": 243, "width": 759, "height": 68, "label": "Settings header: page identity and close control." },
+        { "x": 341, "y": 312, "width": 170, "height": 390, "label": "Settings navigation: Activity is selected." },
+        { "x": 511, "y": 312, "width": 589, "height": 390, "label": "Activity log: resource action, object identifier, and timestamp for each durable mutation." },
+        { "x": 341, "y": 702, "width": 759, "height": 55, "label": "Settings footer: autosave status and close action." }
+      ]
+    },
+    {
+      "file": "15-settings-usage",
+      "title": "Settings: Usage",
+      "subtitle": "Token and estimated-cost totals from completed runtime events.",
+      "boxes": [
+        { "x": 340, "y": 243, "width": 760, "height": 515, "label": "Settings modal: usage accounting for the current tenant." },
+        { "x": 341, "y": 243, "width": 759, "height": 68, "label": "Settings header: page identity and close control." },
+        { "x": 341, "y": 312, "width": 170, "height": 390, "label": "Settings navigation: Usage is selected." },
+        { "x": 511, "y": 312, "width": 589, "height": 390, "label": "Usage content: event count, input tokens, output tokens, estimated cost, and the empty accounting state." },
+        { "x": 341, "y": 702, "width": 759, "height": 55, "label": "Settings footer: autosave status and close action." }
+      ]
+    },
+    {
+      "file": "16-command-palette",
+      "title": "Command Palette",
+      "subtitle": "The global action and navigation launcher opened with Ctrl+K.",
+      "boxes": [
+        { "x": 425, "y": 120, "width": 590, "height": 514, "label": "Command palette: global search and action launcher over the current page." },
+        { "x": 426, "y": 121, "width": 589, "height": 54, "label": "Search input: filters actions and destinations; Escape closes the palette." },
+        { "x": 426, "y": 175, "width": 589, "height": 430, "label": "Grouped results: task actions, navigation destinations, and workspace settings." },
+        { "x": 433, "y": 205, "width": 559, "height": 45, "label": "Keyboard selection: the highlighted result can be activated without the mouse." }
+      ]
+    },
+    {
+      "file": "17-live-team-panel",
+      "title": "Live Team Panel",
+      "subtitle": "The in-task orchestration monitor for specialists, task steps, output, and approval policy.",
+      "boxes": [
+        { "x": 1116, "y": 58, "width": 324, "height": 942, "label": "Live team panel: opens from the Team control and runs alongside the task conversation." },
+        { "x": 1117, "y": 58, "width": 323, "height": 66, "label": "Panel header: identifies live orchestration and exposes panel options." },
+        { "x": 1131, "y": 137, "width": 295, "height": 59, "label": "Run health: completion percentage, task and specialist counts, live state, and specialist management." },
+        { "x": 1131, "y": 240, "width": 295, "height": 197, "label": "Specialist list: each process worker's role, status, process identifier, and model-route variable." },
+        { "x": 1131, "y": 489, "width": 295, "height": 244, "label": "Task plan: ordered task ownership and status from requirements through synthesis." },
+        { "x": 1131, "y": 925, "width": 295, "height": 58, "label": "Approval footer: confirms that generated code changes require review and links to approval settings." }
+      ]
+    },
+    {
+      "file": "18-account-menu",
+      "title": "Account Menu",
+      "subtitle": "Identity, current workspace, and session exit controls.",
+      "boxes": [
+        { "x": 12, "y": 768, "width": 220, "height": 54, "label": "Signed-in identity: display name, account email, and profile avatar." },
+        { "x": 12, "y": 822, "width": 220, "height": 67, "label": "Current workspace: the active data boundary and the owner's access level." },
+        { "x": 12, "y": 889, "width": 220, "height": 44, "label": "Session action: sign out of the HttpOnly-cookie-authenticated workspace." }
+      ]
+    },
+    {
+      "file": "19-sign-in",
+      "title": "Sign In",
+      "subtitle": "The unauthenticated entry page for returning workspace members.",
+      "boxes": [
+        { "x": 0, "y": 0, "width": 778, "height": 1000, "label": "Product story: positions Tandem around coordinated, reviewed work rather than a single chat box." },
+        { "x": 86, "y": 42, "width": 605, "height": 42, "label": "Brand lockup: product name and Agent workspace descriptor." },
+        { "x": 86, "y": 301, "width": 605, "height": 424, "label": "Capability narrative: multi-agent work, workspace access, durable tasks, workflows, and session security." },
+        { "x": 778, "y": 0, "width": 662, "height": 1000, "label": "Authentication panel: a focused sign-in surface on the right." },
+        { "x": 914, "y": 408, "width": 390, "height": 39, "label": "Mode switch: move between sign in and account creation." },
+        { "x": 914, "y": 467, "width": 390, "height": 200, "label": "Sign-in form: email, password, and submit controls protected by server sessions and CSRF validation." }
+      ]
+    },
+    {
+      "file": "20-create-account",
+      "title": "Create Account",
+      "subtitle": "Registration creates the first workspace automatically.",
+      "boxes": [
+        { "x": 0, "y": 0, "width": 778, "height": 1000, "label": "Product story: the same capability narrative remains visible during registration." },
+        { "x": 86, "y": 42, "width": 605, "height": 42, "label": "Brand lockup: Tandem Agent workspace." },
+        { "x": 778, "y": 0, "width": 662, "height": 1000, "label": "Registration panel: explains that a workspace and starter project are created automatically." },
+        { "x": 914, "y": 370, "width": 390, "height": 39, "label": "Mode switch: Create account is selected." },
+        { "x": 914, "y": 429, "width": 390, "height": 276, "label": "Create-account form: display name, email, password, security note, and account-creation action." }
+      ]
+    },
+    {
+      "file": "21-workspace-menu",
+      "title": "Workspace Switcher",
+      "subtitle": "Switches the tenant data boundary or starts a new workspace.",
+      "boxes": [
+        { "x": 12, "y": 716, "width": 220, "height": 52, "label": "Popover heading: identifies Workspaces and explains that switching changes the session's data boundary." },
+        { "x": 12, "y": 768, "width": 220, "height": 108, "label": "Workspace list: the current workspace, its owner role, and the active-workspace marker." },
+        { "x": 12, "y": 876, "width": 220, "height": 52, "label": "Create workspace: opens the new-tenant dialog." }
+      ]
+    },
+    {
+      "file": "22-create-workspace-dialog",
+      "title": "Create Workspace Dialog",
+      "subtitle": "Creates a new tenant boundary with its own membership and data scope.",
+      "boxes": [
+        { "x": 490, "y": 392, "width": 460, "height": 217, "label": "Workspace-creation modal: a focused tenant-creation surface." },
+        { "x": 491, "y": 392, "width": 459, "height": 68, "label": "Modal header: identifies the new-workspace operation and provides the close action." },
+        { "x": 508, "y": 474, "width": 425, "height": 64, "label": "Workspace name field: creates the display name for the new tenant boundary." },
+        { "x": 491, "y": 549, "width": 459, "height": 59, "label": "Action footer: cancel or create the workspace." }
+      ]
+    }
+  ]
+}
