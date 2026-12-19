@@ -1,0 +1,283 @@
+.workflow-inspector {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dfe3e7;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.inspector-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid #e2e6ea;
+  border-radius: 7px;
+  background: #fafbfb;
+}
+
+.inspector-head > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.inspector-head > div span {
+  color: #939ca6;
+  font-size: 7.5px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.inspector-head h2 {
+  margin: 2px 0 0;
+  color: #28323e;
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.inspector-description {
+  margin: 11px 0 13px;
+  color: #77818d;
+  font-size: 9.5px;
+  line-height: 1.55;
+}
+
+.inspector-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.inspector-meta > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px;
+  border-radius: 5px;
+  background: #f8f9fa;
+  color: #76818e;
+}
+
+.inspector-meta > div > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.inspector-meta small {
+  color: #969ea8;
+  font-size: 7.5px;
+}
+
+.inspector-meta strong {
+  overflow: hidden;
+  color: #515c68;
+  font-size: 8.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflow-steps {
+  padding: 13px 0 8px;
+}
+
+.workflow-steps > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.workflow-steps > div:first-child strong {
+  color: #4a5561;
+  font-size: 9.5px;
+}
+
+.workflow-steps > div:first-child small {
+  color: #99a1ab;
+  font-size: 8px;
+}
+
+.workflow-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gaps: 8px;
+  gap: 8px;
+  min-height: 35px;
+}
+
+.workflow-step:not(:last-child)::after {
+  position: absolute;
+  top: 26px;
+  bottom: -6px;
+  left: 9px;
+  width: 1px;
+  background: #e4e8eb;
+  content: "";
+}
+
+.step-index {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  border: 1px solid #dce1e5;
+  border-radius: 50%;
+  background: #fff;
+  color: #89929d;
+  font-size: 7.5px;
+}
+
+.workflow-step--running .step-index {
+  border-color: #efb9aa;
+  background: #fff2ee;
+  color: #ce6042;
+  box-shadow: 0 0 0 3px rgba(244, 107, 69, 0.07);
+}
+
+.workflow-step--completed .step-index {
+  border-color: #bde2d2;
+  background: #eaf7f1;
+  color: #27875b;
+}
+
+.workflow-step--failed .step-index {
+  border-color: #efcbc3;
+  background: #fff0ed;
+  color: #ad4d3a;
+}
+
+.workflow-step--cancelled .step-index {
+  border-color: #d7dde3;
+  background: #f1f3f5;
+  color: #707b87;
+}
+
+.workflow-step > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.workflow-step strong {
+  color: #586370;
+  font-size: 8.5px;
+  font-weight: 550;
+}
+
+.workflow-step small {
+  color: #9ba3ac;
+  font-size: 7.5px;
+}
+
+.workflow-step--running strong {
+  color: #c65d41;
+}
+
+.workflow-step--completed small {
+  color: #6e9685;
+}
+
+.workflow-step--failed small {
+  color: #a56a5d;
+}
+
+.workflow-step--cancelled small {
+  color: #7f8993;
+}
+
+.inspector-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.inspector-actions .primary-button {
+  flex: 1;
+}
+
+.button-spinner {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+
+.activity-link {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #7d8792;
+  font-size: 8.5px;
+  cursor: pointer;
+}
+
+.activity-link svg:last-child {
+  margin-left: auto;
+}
+
+.automation-banner {
+  display: flex;
+  min-height: 91px;
+  align-items: center;
+  gap: 13px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #e4dfda;
+  border-radius: 7px;
+  background:
+    radial-gradient(circle at 90% 20%, rgba(13, 148, 136, 0.06), transparent 30%),
+    #fff;
+}
+
+.automation-orbit {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid #d8e5e2;
+  border-radius: 50%;
+  background: #f0f9f7;
+  color: #18887e;
+}
+
+.automation-banner > div:nth-child(2) {
+  flex: 1;
+}
+
+.automation-banner strong {
+  display: block;
+  margin: 3px 0 2px;
+  color: #36404c;
+  font-size: 11px;
+}
+
+.automation-banner p {
+  margin: 0;
+  color: #88919c;
+  font-size: 9px;
+}

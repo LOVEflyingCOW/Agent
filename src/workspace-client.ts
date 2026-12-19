@@ -24,6 +24,9 @@ import type {
   WorkspaceSnapshot,
   WorkspaceSummary,
 } from "./types";
+import { ApiClientError } from "./api-client-error";
+
+export { ApiClientError } from "./api-client-error";
 
 type ApiRequestInit = Omit<RequestInit, "body"> & {
   body?: BodyInit | Record<string, unknown>;
@@ -31,30 +34,6 @@ type ApiRequestInit = Omit<RequestInit, "body"> & {
 };
 
 export const AUTH_EXPIRED_EVENT = "tandem:auth-expired";
-
-export class ApiClientError extends Error {
-  status: number;
-  code: string;
-  details?: unknown;
-  requestId?: string;
-
-  constructor(
-    message: string,
-    options: {
-      status: number;
-      code?: string;
-      details?: unknown;
-      requestId?: string;
-    },
-  ) {
-    super(message);
-    this.name = "ApiClientError";
-    this.status = options.status;
-    this.code = options.code || "request_failed";
-    this.details = options.details;
-    this.requestId = options.requestId;
-  }
-}
 
 export type WorkspaceSaveResult =
   | { ok: true; record: WorkspaceRecord }

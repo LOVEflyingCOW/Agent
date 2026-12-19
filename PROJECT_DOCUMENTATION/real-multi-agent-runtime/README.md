@@ -152,7 +152,7 @@ The claim to avoid is:
 | [`server/migrations.mjs`](../../server/migrations.mjs) | Schema version 4 execution-graph tables |
 | [`server/database.mjs`](../../server/database.mjs) | Specialist execution, handoff, tool trace, and run persistence |
 | [`src/components/AgentsView.tsx`](../../src/components/AgentsView.tsx) | Truthful execution-graph UI |
-| [`server/api.test.mjs`](../../server/api.test.mjs) | Runtime, authority, crash, cancellation, and persistence tests |
+| [`server/`](../../server) API test modules (`api-team-dag.test.mjs`, `api-worker-process.test.mjs`, and related suites) | Runtime, authority, crash, cancellation, and persistence tests |
 | [`scripts/visual-qa.mjs`](../../scripts/visual-qa.mjs) | Desktop/mobile browser evidence for the execution graph and trace UI |
 
 Continue with [01-ARCHITECTURE.md](01-ARCHITECTURE.md).

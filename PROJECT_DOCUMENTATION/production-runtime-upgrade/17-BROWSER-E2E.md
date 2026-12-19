@@ -223,7 +223,7 @@ Repeated runs create new values.
 | Playwright                 | Adds a large dependency, separate browser lifecycle, and browser downloads when the repository already has a working CDP helper                               | Strong candidate for a future cross-browser CI matrix |
 | Selenium WebDriver         | Adds a driver protocol and service layer without improving the assertions this test needs                                                                     | Useful if an organization standardizes on WebDriver   |
 | Vitest with jsdom          | Fast and useful for component contracts, but it is not a browser and cannot prove SSE-to-UI behavior, navigation reload, or process rendering                 | Keep component tests for close-to-the-code feedback   |
-| API-only integration tests | Prove HTTP, SSE framing, and SQLite behavior but cannot prove that the visible composer sends DAG mode correctly                                              | Already retained in `server/api.test.mjs`             |
+| API-only integration tests | Prove HTTP, SSE framing, and SQLite behavior but cannot prove that the visible composer sends DAG mode correctly                                              | Already retained in the `server/api-*.test.mjs` suites |
 | Manual browser test        | Can inspect the experience but is not repeatable or suitable for regression evidence                                                                          | Useful for exploratory testing                        |
 | Microsoft Edge CDP         | Uses the real installed browser, reuses existing project code, needs no new npm dependency, and can inspect durable state through an authenticated page fetch | Chosen for this Windows-first production shell        |
 
@@ -386,7 +386,8 @@ deployment property at once.
 5. Read `runFailedDag()` and compare its assertions with the resume section.
 6. Follow `waitForRunningPids()` through cancellation and reaping.
 7. Read `assertWorkflowShape()` to see which claims are considered evidence.
-8. Compare the browser test with the API test in `server/api.test.mjs`.
+8. Compare the browser test with the API integration tests in
+   `server/api-team-dag.test.mjs` and `server/api-worker-process.test.mjs`.
 9. Explain which parts are production code, which are test infrastructure, and
    which boundaries remain mocked.
 

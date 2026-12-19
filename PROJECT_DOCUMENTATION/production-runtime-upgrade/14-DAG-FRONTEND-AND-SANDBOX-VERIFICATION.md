@@ -19,8 +19,9 @@ runtime or that a browser receives the corresponding SSE frames.
 
 ## HTTP DAG Chat
 
-The public DAG request path is covered in
-[`server/api.test.mjs`](../../server/api.test.mjs).
+The public DAG request path is covered in the focused API integration suite
+under [`server/`](../../server), primarily
+`server/api-team-dag.test.mjs`.
 
 ### Streaming and persistence
 

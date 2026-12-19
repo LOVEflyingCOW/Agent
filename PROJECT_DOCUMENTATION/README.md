@@ -235,7 +235,7 @@ Key source files:
 - `server/database.mjs`: SQLite snapshots, workflow/agent history, traces, proposals, and lexical retrieval.
 - `server/repository.mjs`: contained repository tools and proposal transactions.
 - `server/runtime.mjs`: demo, live model/tool loop, and live workflow streaming.
-- `server/api.test.mjs`: integration coverage for the durable MVP behavior.
+- `server/api-*.test.mjs`: domain-split integration coverage for authentication, chat, team/DAG execution, workers, operations, knowledge, repository, and provider behavior.
 
 ## Persistence Model
 

@@ -334,9 +334,6 @@ Recorded on 2026-12-18:
 node --test server/durable-runtime.test.mjs
 16 tests, 16 passed, 0 failed
 
-node --test server/api.test.mjs
-50 tests, 50 passed, 0 failed
-
 npm.cmd run test:backend
 172 discovered, 163 passed, 0 failed, 9 environment-gated skips
 
@@ -395,7 +392,8 @@ Focused behavior covered by the metrics tests:
 | Worker claim instrumentation                 | `server/worker-api.mjs`           |
 | Distributed API and worker metrics endpoints | `server/distributed/http-api.mjs`, `server/distributed/worker-index.mjs` |
 | Focused durable metrics tests                | `server/durable-runtime.test.mjs` |
-| HTTP, SSE, authorization, and provider tests | `server/api.test.mjs`             |
+| HTTP, SSE, and provider tests                | `server/api-chat.test.mjs`, `server/api-runtime-provider.test.mjs` |
+| Authorization, workers, and operations tests | `server/api-system-auth.test.mjs`, `server/api-workers.test.mjs`, `server/api-operations.test.mjs` |
 | Distributed counter regression               | `server/distributed-metrics.test.mjs` |
 | OpenAPI declaration                          | `server/openapi.mjs`              |
 

@@ -32,6 +32,7 @@ export function resolveProviderConfig(env = process.env) {
       configured: false,
       supportsTools: false,
       supportsVision: false,
+      visionPolicy: visionPolicy(env),
       configurationError: null,
     };
   }
@@ -84,7 +85,9 @@ export function resolveProviderConfig(env = process.env) {
     apiKey,
     configured: !configurationError,
     supportsTools: !configurationError,
-    supportsVision: !configurationError && modelSupportsVision(model, env),
+    supportsVision:
+      !configurationError && modelSupportsVision(model, env, provider),
+    visionPolicy: visionPolicy(env),
     configurationError,
   };
 }
@@ -753,13 +756,54 @@ function clean(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function modelSupportsVision(model, env) {
-  const configured = clean(env.TANDEM_MODEL_VISION).toLowerCase();
-  if (configured === "true" || configured === "1") return true;
-  if (configured === "false" || configured === "0") return false;
-  return /(?:^|[-_:])(vl|vision|llava|pixtral|gemma3|minicpm-v|qvq)(?:$|[-_:])/i.test(
+export function visionPolicy(env = process.env) {
+  return clean(env.TANDEM_MODEL_VISION);
+}
+
+export function resolveModelVisionSupport({
+  provider = "",
+  model = "",
+  policy = "",
+} = {}) {
+  const configured = clean(policy).toLowerCase();
+  if (configured === "true" || configured === "1" || configured === "on") {
+    return true;
+  }
+  if (configured === "false" || configured === "0" || configured === "off") {
+    return false;
+  }
+  const normalizedProvider = clean(provider).toLowerCase();
+  const normalizedModel = clean(model).toLowerCase();
+  if (!normalizedModel) return false;
+  if (
+    /(?:^|[-_:])(vl|vision|llava|pixtral|gemma3|minicpm-v|qvq|moondream)(?:$|[-_:])/i.test(
+      normalizedModel,
+    ) ||
+    /(?:vl|vision)(?:$|[-_:])/i.test(normalizedModel)
+  ) {
+    return true;
+  }
+  if (
+    normalizedProvider === "openai" &&
+    /^(gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|chatgpt-4o|o1|o3|o4)/i.test(normalizedModel)
+  ) {
+    return true;
+  }
+  if (/^claude-(?:3|4|3\.5|3\.7|sonnet-4|opus-4|haiku-4)/i.test(normalizedModel)) {
+    return true;
+  }
+  if (/^gemini-(?:1\.5|2(?:\.|$))/i.test(normalizedModel)) {
+    return true;
+  }
+  return false;
+}
+
+export function modelSupportsVision(model, env = process.env, provider = "") {
+  return resolveModelVisionSupport({
+    provider,
     model,
-  );
+    policy: visionPolicy(env),
+  });
 }
 
 function clampProbeTimeout(value) {

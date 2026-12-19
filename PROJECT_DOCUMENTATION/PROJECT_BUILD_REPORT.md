@@ -1492,7 +1492,7 @@ The historical Stage 8 production backlog was:
 | `server/runtime.mjs`                              | Demo/live chat, bounded tool loop, workflow streams, and trace hooks                                                |
 | `server/multi-agent-orchestrator.mjs`             | Four-role process orchestration, parent-owned model/tool authority, handoffs, persistence, and team SSE             |
 | `server/agent-worker.mjs`                         | Isolated child-process entrypoint and bounded specialist model loop                                                 |
-| `server/api.test.mjs`                             | API integration suite                                                                                               |
+| `server/api-*.test.mjs`                           | Domain-split API integration suites for auth, chat, team/DAG, workers, operations, knowledge, repository, and provider contracts |
 | `scripts/visual-qa.mjs`                           | Headless Edge proposal lifecycle, accessibility, desktop/mobile containment, and screenshot regression check        |
 | `scripts/stress-api.mjs`                          | Temporary API, authenticated fixture, k6 orchestration, process sampling, and capacity result normalization         |
 | `scripts/load/api-load.js`                        | Closed-loop and constant-arrival-rate k6 scenarios                                                                  |

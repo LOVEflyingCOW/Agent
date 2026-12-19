@@ -94,7 +94,8 @@ The relevant tests cover the following claims.
 
 ### Process-Isolated Specialists
 
-`server/api.test.mjs` test:
+The process-isolated specialist integration test in
+`server/api-team-dag.test.mjs` runs:
 
 ```text
 team runs four process-isolated specialists and persists their handoffs

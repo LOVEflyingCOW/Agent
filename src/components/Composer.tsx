@@ -20,6 +20,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
+import { verifiedRasterDataUrl } from "../attachment-verification";
 import { fileToAttachment, formatBytes } from "../lib";
 import { runOptionsForMode } from "../task-graph";
 import type { Attachment, ChatRunOptions } from "../types";
@@ -81,6 +82,7 @@ export function Composer({
   const [agentMode, setAgentMode] = useState<ChatRunOptions["agentMode"]>("team");
   const [contextMode, setContextMode] =
     useState<ChatRunOptions["contextMode"]>("workspace");
+  const canSend = !readOnly && Boolean(prompt.trim() || attachments.length);
 
   const addFiles = async (files: FileList | File[]) => {
     if (readOnly) {
@@ -146,7 +148,7 @@ export function Composer({
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
-      if (readOnly) return;
+      if (!canSend) return;
       onSend(runOptionsForMode(agentMode, contextMode));
     }
   };
@@ -173,32 +175,35 @@ export function Composer({
       >
         {attachments.length > 0 && (
           <div className="attachment-strip">
-            {attachments.map((attachment) => (
-              <div className="attachment-chip" key={attachment.id}>
-                {attachment.type.startsWith("image/") && attachment.dataUrl ? (
-                  <img src={attachment.dataUrl} alt="" />
-                ) : (
-                  <div className="attachment-file-icon">
-                    {attachment.type === "application/pdf" ? (
-                      <FileText size={17} />
-                    ) : (
-                      <Paperclip size={16} />
-                    )}
+            {attachments.map((attachment) => {
+              const previewUrl = verifiedRasterDataUrl(attachment);
+              return (
+                <div className="attachment-chip" key={attachment.id}>
+                  {previewUrl ? (
+                    <img src={previewUrl} alt="" />
+                  ) : (
+                    <div className="attachment-file-icon">
+                      {attachment.type === "application/pdf" ? (
+                        <FileText size={17} />
+                      ) : (
+                        <Paperclip size={16} />
+                      )}
+                    </div>
+                  )}
+                  <div>
+                    <span>{attachment.name}</span>
+                    <small>{formatBytes(attachment.size)}</small>
                   </div>
-                )}
-                <div>
-                  <span>{attachment.name}</span>
-                  <small>{formatBytes(attachment.size)}</small>
+                  <button
+                    onClick={() => removeAttachment(attachment.id)}
+                    disabled={readOnly}
+                    aria-label={`Remove ${attachment.name}`}
+                  >
+                    <X size={13} />
+                  </button>
                 </div>
-                <button
-                  onClick={() => removeAttachment(attachment.id)}
-                  disabled={readOnly}
-                  aria-label={`Remove ${attachment.name}`}
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -231,7 +236,6 @@ export function Composer({
               ref={fileInputRef}
               type="file"
               multiple
-              accept="image/*,.pdf,.txt,.md,.csv,.json,.ts,.tsx,.js,.jsx"
               hidden
               onChange={handleFileChange}
             />
@@ -312,7 +316,7 @@ export function Composer({
               <button
                 className="send-button"
                 onClick={() => onSend(runOptionsForMode(agentMode, contextMode))}
-                disabled={readOnly || !prompt.trim()}
+                disabled={!canSend}
                 aria-label="Send message"
               >
                 <ArrowUp size={18} strokeWidth={2.4} />

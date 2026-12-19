@@ -1,0 +1,300 @@
+/* Modals and command palette */
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 150;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 17, 24, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: min(460px, 100%);
+  overflow: hidden;
+  border: 1px solid #d5dae0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 28px 90px rgba(8, 13, 20, 0.3);
+}
+
+.modal > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 17px 13px;
+  border-bottom: 1px solid #e7eaed;
+}
+
+.modal > header h2 {
+  margin: 3px 0 0;
+  color: #26313d;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.create-agent-modal > label {
+  display: flex;
+  margin: 13px 17px 0;
+  flex-direction: column;
+  gap: 5px;
+  color: #626d79;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.create-agent-modal input,
+.create-agent-modal select,
+.create-agent-modal textarea {
+  width: 100%;
+  min-height: 35px;
+  padding: 7px 9px;
+  resize: none;
+  border: 1px solid #dce1e6;
+  border-radius: 5px;
+  outline: 0;
+  background: #fff;
+  color: #303a46;
+  font-size: 10.5px;
+}
+
+.create-agent-modal input:focus,
+.create-agent-modal select:focus,
+.create-agent-modal textarea:focus {
+  border-color: #b7c2ce;
+  box-shadow: 0 0 0 2px rgba(47, 102, 208, 0.05);
+}
+
+.execution-contract-modal {
+  width: min(620px, 100%);
+}
+
+.execution-contract-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 17px 0;
+  padding: 9px 10px;
+  border: 1px solid #dce9e5;
+  border-radius: 5px;
+  background: #f4faf7;
+  color: #577268;
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
+.execution-contract-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.execution-contract-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 17px 15px;
+}
+
+.execution-contract-grid > div {
+  display: flex;
+  min-height: 82px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid #e3e7eb;
+  border-radius: 5px;
+  background: #fafbfb;
+}
+
+.execution-contract-grid span {
+  color: #89939e;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.execution-contract-grid strong {
+  color: #4b5763;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 8.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.modal-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 13px 17px;
+  padding: 9px;
+  border: 1px solid #e3e8eb;
+  border-radius: 5px;
+  background: #f8f9fa;
+  color: #7f8993;
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 12px 17px;
+  border-top: 1px solid #e7eaed;
+  background: #fbfcfc;
+}
+
+.command-backdrop {
+  align-items: start;
+  padding-top: 12vh;
+}
+
+.command-palette {
+  width: min(590px, 100%);
+  overflow: hidden;
+  border: 1px solid #cfd5dc;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 28px 100px rgba(8, 13, 20, 0.32);
+}
+
+.command-input {
+  display: flex;
+  height: 54px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid #e4e7ea;
+  color: #7d8792;
+}
+
+.command-input input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  color: #2c3642;
+  font-size: 13px;
+}
+
+.command-input button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: #f1f3f5;
+  color: #8f98a2;
+  cursor: pointer;
+}
+
+.command-results {
+  max-height: 430px;
+  padding: 7px;
+  overflow-y: auto;
+}
+
+.command-group-label {
+  display: block;
+  padding: 8px 8px 5px;
+  color: #99a1ab;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.command-result-group > button {
+  display: flex;
+  width: 100%;
+  min-height: 45px;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-result-group > button:hover,
+.command-result-group > button.command-option--active {
+  background: #f5f6f7;
+}
+
+.command-icon {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  place-items: center;
+  border-radius: 5px;
+  background: #f0f2f4;
+  color: #687481;
+}
+
+.command-icon--orange {
+  background: #fff1ec;
+  color: #d96241;
+}
+
+.command-icon--teal {
+  background: #eaf8f5;
+  color: #188a80;
+}
+
+.command-result-group > button > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.command-results strong {
+  color: #3b4652;
+  font-size: 10px;
+}
+
+.command-results small {
+  color: #8f98a2;
+  font-size: 8px;
+}
+
+.command-result-group > button > svg {
+  color: #a0a8b1;
+}
+
+.command-empty {
+  display: flex;
+  min-height: 90px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #8f98a2;
+  font-size: 10px;
+}
+
+.command-palette > footer {
+  display: flex;
+  gap: 14px;
+  padding: 8px 13px;
+  border-top: 1px solid #e6e9ec;
+  background: #fafbfb;
+  color: #9aa2ab;
+  font-size: 7.5px;
+}
+
+.command-palette > footer span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

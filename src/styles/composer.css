@@ -1,0 +1,280 @@
+/* Composer */
+
+.composer-wrap {
+  flex: 0 0 auto;
+  padding: 0 24px 11px;
+  background: linear-gradient(transparent, #fff 16%);
+}
+
+.composer {
+  position: relative;
+  width: min(810px, 100%);
+  margin: 0 auto;
+  padding: 9px 10px 8px;
+  border: 1px solid #d8dde3;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(24, 32, 43, 0.08), 0 1px 2px rgba(24, 32, 43, 0.05);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.composer:focus-within {
+  border-color: #bfc7d0;
+  box-shadow: 0 12px 38px rgba(24, 32, 43, 0.11), 0 0 0 2px rgba(47, 102, 208, 0.06);
+}
+
+.composer--dragging {
+  border-color: #f46b45;
+  box-shadow: 0 0 0 3px rgba(244, 107, 69, 0.1);
+}
+
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  max-height: 120px;
+  padding: 2px 4px 6px;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #26303c;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.composer textarea::placeholder {
+  color: #99a1ac;
+}
+
+.composer-toolbar {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.composer-tools,
+.composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tool-button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #69737f;
+  cursor: pointer;
+}
+
+.tool-button:hover {
+  background: #f1f3f5;
+  color: #26303d;
+}
+
+.composer-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: #e3e6ea;
+}
+
+.mode-button {
+  display: flex;
+  height: 27px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #596471;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-button:hover {
+  background: #f3f5f6;
+}
+
+.run-mode-control {
+  display: inline-flex;
+  height: 27px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid #e3e7ea;
+  border-radius: 5px;
+  background: #f7f8f9;
+}
+
+.run-mode-option {
+  display: inline-flex;
+  height: 21px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #6d7681;
+  font-size: 8.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.run-mode-option:hover {
+  color: #303b47;
+}
+
+.run-mode-option--active {
+  background: #fff;
+  color: #26313d;
+  box-shadow: 0 1px 3px rgba(31, 42, 55, 0.12);
+}
+
+.run-mode-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.mode-spark {
+  color: #e16f4d;
+  font-size: 11px;
+}
+
+.composer-mode-secondary {
+  color: #818a95;
+}
+
+.send-button {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  margin-left: 3px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: #f46b45;
+  color: #fff;
+  cursor: pointer;
+}
+
+.send-button:hover {
+  background: #e65d38;
+}
+
+.send-button:disabled {
+  background: #e4e7eb;
+  color: #aab1b9;
+  opacity: 1;
+}
+
+.send-button--stop {
+  background: #26303d;
+}
+
+.attachment-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 7px;
+}
+
+.attachment-chip {
+  display: flex;
+  max-width: 220px;
+  height: 43px;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border: 1px solid #e2e6ea;
+  border-radius: 6px;
+  background: #f8f9fa;
+}
+
+.attachment-chip > img,
+.attachment-file-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 4px;
+  background: #fff;
+  object-fit: cover;
+  color: #56708c;
+}
+
+.attachment-chip > div:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.attachment-chip span {
+  overflow: hidden;
+  color: #3e4854;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-chip small {
+  margin-top: 1px;
+  color: #929ba6;
+  font-size: 8px;
+}
+
+.attachment-chip > button {
+  display: grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #8a93a0;
+  cursor: pointer;
+}
+
+.attachment-chip > button:hover {
+  background: #e8ebee;
+}
+
+.drop-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 5px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #f28a6e;
+  border-radius: 6px;
+  background: rgba(255, 246, 243, 0.94);
+  color: #ba563b;
+  font-size: 12px;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+.composer-note {
+  margin: 6px 0 0;
+  color: #a1a8b1;
+  font-size: 8.5px;
+  text-align: center;
+}

@@ -3,17 +3,35 @@ import test from "node:test";
 import JSZip from "jszip";
 import {
   ATTACHMENT_LIMITS,
+  attachmentsFromPersistedMetadata,
+  isRasterAttachment,
   parseAttachments,
+  persistedAttachmentMetadata,
 } from "./attachment-parser.mjs";
 
-test("parses text, reports images, and marks unsupported formats honestly", async () => {
+test("parses text from its bytes, identifies real rasters, and rejects spoofed images", async () => {
   const parsed = await parseAttachments([
     textAttachment("notes.md", "# Heading\n\nUseful context."),
     {
       id: "image-1",
       name: "diagram.png",
+      type: "application/octet-stream",
+      dataUrl: dataUrl("application/octet-stream", minimalPng()),
+    },
+    {
+      id: "fake-image",
+      name: "pretend.png",
       type: "image/png",
-      dataUrl: dataUrl("image/png", Buffer.from([0x89, 0x50, 0x4e, 0x47])),
+      dataUrl: dataUrl("image/png", Buffer.from("plain text, not a PNG")),
+    },
+    {
+      id: "svg",
+      name: "diagram.svg",
+      type: "image/svg+xml",
+      dataUrl: dataUrl(
+        "image/svg+xml",
+        Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><title>Map</title></svg>'),
+      ),
     },
     {
       id: "binary-1",
@@ -27,11 +45,51 @@ test("parses text, reports images, and marks unsupported formats honestly", asyn
   ]);
 
   assert.match(parsed.text, /Useful context/);
-  assert.match(parsed.text, /deferred-to-vision/);
+  assert.match(parsed.text, /ready-for-vision/);
+  assert.match(parsed.text, /do not contain a supported raster image signature/);
+  assert.match(parsed.text, /<title>Map<\/title>/);
   assert.match(parsed.text, /Status: unsupported/);
   assert.equal(parsed.metadata[0].status, "parsed");
   assert.equal(parsed.metadata[1].kind, "image");
-  assert.equal(parsed.metadata[2].omitted, true);
+  assert.equal(parsed.metadata[1].detectedType, "image/png");
+  assert.equal(parsed.metadata[2].status, "rejected");
+  assert.equal(parsed.metadata[3].kind, "document");
+  assert.equal(isRasterAttachment(parsed.attachments[1]), true);
+  assert.equal(isRasterAttachment(parsed.attachments[2]), false);
+  assert.equal(isRasterAttachment(parsed.attachments[3]), false);
+  assert.equal(parsed.metadata[4].omitted, true);
+});
+
+test("detects PNG, JPEG, GIF, and WebP raster formats from bytes rather than labels", async () => {
+  const formats = [
+    ["photo.txt", minimalPng(), "image/png"],
+    ["photo.bin", Buffer.from([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"],
+    ["photo.dat", Buffer.from("GIF89a", "ascii"), "image/gif"],
+    [
+      "photo.unknown",
+      Buffer.concat([
+        Buffer.from("RIFF", "ascii"),
+        Buffer.from([0x04, 0, 0, 0]),
+        Buffer.from("WEBP", "ascii"),
+      ]),
+      "image/webp",
+    ],
+  ];
+  for (const [name, bytes, expectedType] of formats) {
+    const parsed = await parseAttachments([
+      {
+        id: name,
+        name,
+        type: "text/plain",
+        dataUrl: dataUrl("text/plain", bytes),
+      },
+    ]);
+    assert.equal(parsed.metadata[0].detectedType, expectedType);
+    assert.equal(parsed.metadata[0].status, "ready-for-vision");
+    assert.equal(isRasterAttachment(parsed.attachments[0]), true);
+    assert.match(parsed.attachments[0].dataUrl, new RegExp(`^data:${expectedType};base64,`));
+    assert.equal(parsed.metadata[0].declaredTypeMismatch, "text/plain");
+  }
 });
 
 test("rejects malformed data URLs, oversize files, attachment count, and aggregate bytes", async () => {
@@ -143,6 +201,56 @@ test("bounds archive entry count and expansion, and tolerates unreadable PDFs", 
     },
   ]);
   assert.equal(pdfResult.metadata[0].status, "unreadable");
+
+  const headerOnlyPdf = await parseAttachments([
+    {
+      name: "malformed.pdf",
+      type: "text/plain",
+      dataUrl: dataUrl("text/plain", Buffer.from("%PDF-1.7\nbroken")),
+    },
+  ]);
+  assert.equal(headerOnlyPdf.metadata[0].detectedType, "application/pdf");
+  assert.equal(headerOnlyPdf.metadata[0].status, "unreadable");
+});
+
+test("detects OOXML documents from ZIP entries even when the label is generic", async () => {
+  const attachment = await archiveAttachment(
+    {
+      "word/document.xml":
+        "<w:document><w:body><w:p><w:r><w:t>Requirements from the uploaded brief.</w:t></w:r></w:p></w:body></w:document>",
+    },
+    "application/octet-stream",
+    "upload.bin",
+  );
+  const parsed = await parseAttachments([attachment]);
+  assert.equal(
+    parsed.metadata[0].detectedType,
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  );
+  assert.equal(parsed.metadata[0].kind, "document");
+  assert.match(parsed.attachments[0].parsedText, /Requirements from the uploaded brief/);
+});
+
+test("persists bounded attachment metadata without retaining raw image data", async () => {
+  const parsed = await parseAttachments([
+    {
+      id: "image-1",
+      name: "diagram.png",
+      type: "image/png",
+      dataUrl: dataUrl("image/png", minimalPng()),
+    },
+    textAttachment("notes.txt", "remember this context"),
+  ]);
+  const persisted = persistedAttachmentMetadata(parsed.attachments);
+  assert.equal(persisted[0].kind, "image");
+  assert.equal(persisted[0].preview, null);
+  assert.equal(JSON.stringify(persisted).includes("data:image"), false);
+  assert.equal(persisted[1].preview, "remember this context");
+
+  const restored = attachmentsFromPersistedMetadata(persisted);
+  assert.equal(restored[0].parse.status, "unavailable-on-resume");
+  assert.equal(restored[0].dataUrl, null);
+  assert.equal(restored[1].parsedText, "remember this context");
 });
 
 test("truncates text at the per-file and aggregate extraction boundaries", async () => {
@@ -198,4 +306,11 @@ async function archiveAttachment(files, type = "application/zip", name = "archiv
 
 function dataUrl(type, bytes) {
   return `data:${type};base64,${bytes.toString("base64")}`;
+}
+
+function minimalPng() {
+  return Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+    "base64",
+  );
 }

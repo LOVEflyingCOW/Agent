@@ -270,3 +270,92 @@ describe("WorkspaceView DAG workflow evidence", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("WorkspaceView execution evidence", () => {
+  it("suppresses an artifact card for an answer-only receipt", () => {
+    renderWorkspace(
+      createConversation({
+        content: "The request was answered without changing files.",
+        executionReceipt: {
+          version: 1,
+          status: "answer_only",
+          filesChanged: 0,
+          proposalCount: 0,
+          proposals: [],
+          summary: "No files changed.",
+        },
+        artifact: {
+          title: "Fabricated artifact",
+          path: "snake/index.html",
+          additions: 10,
+          deletions: 0,
+          proposalId: "proposal-1",
+        },
+      }),
+    );
+
+    expect(screen.getByText("Answer only - no files changed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Fabricated artifact/ })).not.toBeInTheDocument();
+  });
+
+  it("shows an artifact card for a proposal-ready receipt", () => {
+    renderWorkspace(
+      createConversation({
+        content: "The proposal is ready for approval.",
+        executionReceipt: {
+          version: 1,
+          status: "proposal_ready",
+          filesChanged: 0,
+          proposalCount: 1,
+          proposals: [
+            {
+              proposalId: "proposal-1",
+              path: "snake/index.html",
+              additions: 10,
+              deletions: 0,
+            },
+          ],
+          summary: "One proposal is pending.",
+        },
+        artifact: {
+          title: "Snake game proposal",
+          path: "snake/index.html",
+          additions: 10,
+          deletions: 0,
+          proposalId: "proposal-1",
+        },
+      }),
+    );
+
+    expect(screen.getByText("Proposal ready for approval")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Snake game proposal/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("marks a persisted image as unavailable after resume", () => {
+    const conversation = createConversation();
+    conversation.messages.unshift({
+      id: "user-image",
+      role: "user",
+      content: "What is in this image?",
+      createdAt: "10:00",
+      attachments: [
+        {
+          id: "resumed-image",
+          name: "diagram.png",
+          type: "image/png",
+          size: 68,
+          kind: "image",
+          status: "unavailable-on-resume",
+          detectedType: "image/png",
+        },
+      ],
+    });
+
+    renderWorkspace(conversation);
+
+    expect(screen.getByText("Image unavailable after resume")).toBeInTheDocument();
+    expect(screen.queryByAltText("diagram.png")).not.toBeInTheDocument();
+  });
+});

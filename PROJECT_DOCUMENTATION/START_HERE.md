@@ -196,6 +196,28 @@ Important configuration groups:
 
 ## Run The Project
 
+For a one-click start that checks every prerequisite and starts only resources
+already installed on this machine, run from PowerShell at the repository root:
+
+```powershell
+.\start-tandem.cmd
+```
+
+The default `all` mode starts the native API, Vite workspace, configured local
+Ollama service when it is stopped, and the Docker Compose stack. Use
+`.\start-tandem.cmd --mode=local` for native services only,
+`.\start-tandem.cmd --mode=distributed` for Compose only, and
+`.\start-tandem.cmd --mode=check` for preflight without starting anything. The
+launcher prints a failed check and manual remediation before starting any
+service when Node, packages, `.env`, models, Docker, Compose, or images are
+missing. It never installs packages, downloads models or images, builds
+containers, or edits `.env`. See the
+[Windows runbook](production-runtime-upgrade/12-WINDOWS-RUNBOOK.md) for the
+one-time manual bootstrap commands and process lifecycle details.
+
+The manual steps below remain available when you need full control or a
+production-like compiled build.
+
 Check prerequisites:
 
 ```powershell

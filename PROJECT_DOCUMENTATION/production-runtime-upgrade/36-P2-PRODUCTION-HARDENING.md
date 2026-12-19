@@ -169,6 +169,10 @@ node --test server/api.test.mjs
 60 tests passed
 ```
 
+The 60-test result is historical: `server/api.test.mjs` was later split into
+domain-specific `server/api-*.test.mjs` modules. Rerun the current complete
+set with `npm.cmd run test:backend`.
+
 The production browser E2E passed after the top-level chunk split:
 
 ```text
@@ -222,7 +226,7 @@ are not represented here as hosted successes.
 
 ```text
 eslint.config.js
-server/api.test.mjs
+server/api.test.mjs (later split into server/api-*.test.mjs)
 server/openapi.test.mjs
 src/App.tsx
 PROJECT_DOCUMENTATION/production-runtime-upgrade/22-EMPTY-CATCH-AUDIT.md

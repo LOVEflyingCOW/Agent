@@ -1,0 +1,105 @@
+/* Workspace */
+
+.workspace-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.chat-pane {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  background:
+    linear-gradient(#f8f9fa 0, #f8f9fa 1px, transparent 1px) 0 0 / 100% 40px,
+    #fff;
+}
+
+.chat-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.conversation {
+  width: min(820px, calc(100% - 54px));
+  margin: 0 auto;
+  padding: 25px 0 18px;
+}
+
+.conversation-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 17px;
+}
+
+.conversation-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid #f0d8d1;
+  border-radius: 7px;
+  background: #fff5f2;
+  color: #de5f3d;
+}
+
+.conversation-heading > div:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+
+.conversation-heading h1 {
+  margin: 3px 0 0;
+  color: #17202c;
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.context-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 0 22px;
+  overflow: hidden;
+}
+
+.context-row button {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid #e5e8ec;
+  border-radius: 5px;
+  background: #fff;
+  color: #6a7481;
+  font-size: 10.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.context-row button:hover {
+  border-color: #cfd5dc;
+  background: #f8f9fa;
+}
+
+.context-row .memory-chip {
+  border-color: #d7eae5;
+  background: #f4fbf9;
+  color: #357c6f;
+}
+
+.context-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: #e4e7eb;
+}

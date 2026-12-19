@@ -710,7 +710,19 @@ which are independently enforced by the API.
 
 Read:
 
-- `server/api.test.mjs`
+- `server/api-system-auth.test.mjs`
+- `server/api-chat.test.mjs`
+- `server/api-team-dag.test.mjs`
+- `server/api-workers.test.mjs`
+- `server/api-worker-process.test.mjs`
+- `server/api-operations.test.mjs`
+- `server/api-knowledge-repository.test.mjs`
+- `server/api-runtime-provider.test.mjs`
+- `server/api-boundaries.test.mjs`
+
+Each module owns one API concern. Shared setup lives in
+`server/api-test-support.mjs`. Run the complete set with
+`npm.cmd run test:backend`.
 
 Questions:
 

@@ -1,5 +1,8 @@
 import { ApiError } from "./database.mjs";
-import { publicRuntimeMetadata } from "./provider.mjs";
+import {
+  publicRuntimeMetadata,
+  resolveModelVisionSupport,
+} from "./provider.mjs";
 
 const DEMO_MODEL = "Tandem orchestrator";
 
@@ -28,9 +31,15 @@ export function resolveEffectiveProviderConfig(baseConfig, state) {
     baseConfig.configured &&
     state.provider === baseConfig.provider
   ) {
+    const model = state.model || baseConfig.model;
     return {
       ...baseConfig,
-      model: state.model,
+      model,
+      supportsVision: resolveModelVisionSupport({
+        provider: baseConfig.provider,
+        model,
+        policy: baseConfig.visionPolicy,
+      }),
       workspaceOverride: true,
     };
   }

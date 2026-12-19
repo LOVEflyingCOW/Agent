@@ -1,4 +1,5 @@
-import type { Attachment } from "./types";
+import { ApiClientError } from "./api-client-error";
+import type { ApiErrorPayload, Attachment } from "./types";
 
 type StreamHandler = (event: string, data: Record<string, unknown>) => void;
 
@@ -63,8 +64,28 @@ export async function streamSse(
   onEvent: StreamHandler,
 ): Promise<void> {
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Request failed with ${response.status}`);
+    const body = await response.text();
+    let payload: ApiErrorPayload | null = null;
+    try {
+      const parsed = JSON.parse(body) as ApiErrorPayload;
+      if (parsed && typeof parsed === "object") payload = parsed;
+    } catch {
+      // Plain-text failures are preserved as the fallback error message.
+    }
+    throw new ApiClientError(
+      payload?.error?.message ||
+        body.trim() ||
+        `Request failed with ${response.status}`,
+      {
+        status: response.status,
+        code: payload?.error?.code,
+        details: payload?.error?.details,
+        requestId:
+          payload?.requestId ||
+          response.headers.get("X-Request-Id") ||
+          undefined,
+      },
+    );
   }
 
   if (!response.body) {
@@ -74,34 +95,68 @@ export async function streamSse(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let streamFinished = false;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+  const dispatchBlock = (block: string) => {
+    if (!block.trim()) return;
+    let event = "message";
+    const dataLines: string[] = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (!line || line.startsWith(":")) continue;
+      const separator = line.indexOf(":");
+      const field = separator === -1 ? line : line.slice(0, separator);
+      const value =
+        separator === -1
+          ? ""
+          : line.slice(separator + 1).replace(/^ /, "");
+      if (field === "event") event = value.trim() || "message";
+      if (field === "data") dataLines.push(value);
+    }
+    if (!dataLines.length) return;
 
+    const raw = dataLines.join("\n");
+    if (raw.trim() === "[DONE]") return;
+    let data: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      data =
+        parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : { raw };
+    } catch {
+      data = { raw };
+    }
+    onEvent(event, data);
+  };
+
+  const dispatchBufferedBlocks = (flush: boolean) => {
     const blocks = buffer.split(/\r?\n\r?\n/);
     buffer = blocks.pop() || "";
-
     for (const block of blocks) {
-      const eventLine = block
-        .split(/\r?\n/)
-        .find((line) => line.startsWith("event:"));
-      const dataLines = block
-        .split(/\r?\n/)
-        .filter((line) => line.startsWith("data:"))
-        .map((line) => line.slice(5).trim());
-
-      if (!dataLines.length) continue;
-      const event = eventLine?.slice(6).trim() || "message";
-      const raw = dataLines.join("\n");
-
-      try {
-        onEvent(event, JSON.parse(raw) as Record<string, unknown>);
-      } catch {
-        onEvent(event, { raw });
-      }
+      dispatchBlock(block);
     }
+    if (flush && buffer.trim()) {
+      const finalBlock = buffer;
+      buffer = "";
+      dispatchBlock(finalBlock);
+    }
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        streamFinished = true;
+        buffer += decoder.decode();
+        dispatchBufferedBlocks(true);
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      dispatchBufferedBlocks(false);
+    }
+  } finally {
+    if (!streamFinished) await reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
 }
 

@@ -1,0 +1,15 @@
+
+
+export const DEFAULT_MODEL_TIMEOUT_MS = 120_000;
+
+export const MAX_MODEL_TIMEOUT_MS = 300_000;
+
+export const DEFAULT_MAX_MODEL_ROUNDS = 5;
+
+export const DEFAULT_MAX_TOOL_CALLS = 12;
+
+export const MAX_TOOL_RESULT_CHARS = 40_000;
+
+export const MAX_REPOSITORY_READ_CHARS = 24_000;
+
+export const MAX_WORKFLOW_STEPS = 12;

@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   PanelRightClose,
   Play,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
   X,
@@ -30,6 +29,16 @@ import type {
 } from "../types";
 import { ApiClientError } from "../workspace-client";
 import type { WorkspaceClient } from "../workspace-client";
+import { ProposalHistory } from "./code-drawer/ProposalHistory";
+import {
+  errorText,
+  groupLifecycleEvents,
+  proposalStatusLabel,
+  proposedSummaryFor,
+  type DrawerTab,
+  type HistoryLoadState,
+  type LoadState,
+} from "./code-drawer/model";
 
 type CodeDrawerProps = {
   open: boolean;
@@ -40,10 +49,6 @@ type CodeDrawerProps = {
   onClose: () => void;
   onNotify: (message: string) => void;
 };
-
-type LoadState = "loading" | "ready" | "missing" | "error";
-type HistoryLoadState = "idle" | "loading" | "ready" | "error";
-type DrawerTab = "review" | "preview" | "history";
 
 const drawerTabs: Array<{
   id: DrawerTab;
@@ -406,25 +411,7 @@ export function CodeDrawer({
   };
 
   const lifecycleEventsByProposal = useMemo(() => {
-    const grouped = new Map<string, AuditEvent[]>();
-    for (const event of auditEvents) {
-      if (
-        event.resourceType !== "repository_proposal" ||
-        !event.resourceId
-      ) {
-        continue;
-      }
-      const linked = grouped.get(event.resourceId) || [];
-      linked.push(event);
-      grouped.set(event.resourceId, linked);
-    }
-    for (const events of grouped.values()) {
-      events.sort(
-        (left, right) =>
-          Date.parse(left.createdAt) - Date.parse(right.createdAt),
-      );
-    }
-    return grouped;
+    return groupLifecycleEvents(auditEvents);
   }, [auditEvents]);
 
   const exportDraft = () => {
@@ -670,238 +657,24 @@ export function CodeDrawer({
                 )}
               </div>
             ) : (
-              <div className="proposal-history">
-                <header className="proposal-history__header">
-                  <div>
-                    <span>Lifecycle ledger</span>
-                    <h2>Proposal history</h2>
-                    <p>
-                      Persisted decisions, quota usage, and linked audit events.
-                    </p>
-                  </div>
-                  <button
-                    className="quiet-button"
-                    type="button"
-                    disabled={historyState === "loading"}
-                    onClick={() =>
-                      setHistoryReloadKey((current) => current + 1)
-                    }
-                  >
-                    <RefreshCw
-                      className={
-                        historyState === "loading" ? "spin" : undefined
-                      }
-                      size={14}
-                    />
-                    Refresh
-                  </button>
-                </header>
-
-                {historyError && (
-                  <div className="proposal-history__error" role="alert">
-                    <AlertTriangle size={15} />
-                    <span>{historyError}</span>
-                  </div>
-                )}
-
-                <section
-                  className="proposal-quota"
-                  aria-label="Repository quota"
-                >
-                  <div className="proposal-quota__heading">
-                    <span>Repository capacity</span>
-                    {quota?.exceeded && <strong>Quota exceeded</strong>}
-                  </div>
-                  {quota ? (
-                    <div className="proposal-quota__grid">
-                      <QuotaMetric
-                        label="Files"
-                        value={`${quota.fileCount} / ${quota.maxFiles}`}
-                        detail={`${quota.remainingFiles} remaining`}
-                      />
-                      <QuotaMetric
-                        label="Text storage"
-                        value={`${formatBytes(quota.totalBytes)} / ${formatBytes(
-                          quota.maxBytes,
-                        )}`}
-                        detail={`${formatBytes(quota.remainingBytes)} remaining`}
-                      />
-                      <div className="proposal-quota__usage">
-                        <span
-                          style={{
-                            width: `${quotaUsagePercent(
-                              quota.totalBytes,
-                              quota.maxBytes,
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="proposal-history__state">
-                      {historyState === "loading" ? (
-                        <>
-                          <LoaderCircle className="spin" size={16} />
-                          Loading quota
-                        </>
-                      ) : (
-                        "Quota is unavailable."
-                      )}
-                    </div>
-                  )}
-                </section>
-
-                {historyState === "loading" && proposals.length === 0 ? (
-                  <div className="proposal-history__state">
-                    <LoaderCircle className="spin" size={18} />
-                    Loading proposal history
-                  </div>
-                ) : proposals.length === 0 ? (
-                  <div className="proposal-history__state">
-                    <GitPullRequest size={19} />
-                    <strong>No proposals yet</strong>
-                    <span>
-                      Preparing a draft creates the first reviewable proposal.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="proposal-history__list">
-                    {proposals.map((item) => {
-                      const events =
-                        lifecycleEventsByProposal.get(item.id) || [];
-                      const itemStatus = item.status || "pending";
-                      const isArtifactProposal =
-                        item.id === artifact.proposalId ||
-                        item.id === proposal?.id;
-                      return (
-                        <article
-                          className={`proposal-history-card${
-                            isArtifactProposal
-                              ? " proposal-history-card--linked"
-                              : ""
-                          }`}
-                          key={item.id}
-                        >
-                          <header>
-                            <div>
-                              <span className="proposal-history-card__eyebrow">
-                                {isArtifactProposal
-                                  ? "Current artifact"
-                                  : "Repository proposal"}
-                              </span>
-                              <strong>{shortProposalId(item.id)}</strong>
-                            </div>
-                            <span
-                              className={`proposal-status proposal-status--${itemStatus}`}
-                            >
-                              {proposalStatusLabel(itemStatus)}
-                            </span>
-                          </header>
-
-                          <dl className="proposal-history-card__meta">
-                            <div>
-                              <dt>Created</dt>
-                              <dd>{formatProposalTime(item.createdAt)}</dd>
-                            </div>
-                            <div>
-                              <dt>Expires</dt>
-                              <dd>
-                                {item.expiresAt
-                                  ? formatProposalTime(item.expiresAt)
-                                  : "No expiry"}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>Files</dt>
-                              <dd>{item.fileCount ?? item.files.length}</dd>
-                            </div>
-                          </dl>
-
-                          <div className="proposal-history-card__files">
-                            {item.files.map((file) => (
-                              <div key={file.path}>
-                                <FileCode2 size={13} />
-                                <span>{file.path}</span>
-                                <small>
-                                  +{file.additions ?? 0} / -
-                                  {file.deletions ?? 0}
-                                </small>
-                              </div>
-                            ))}
-                          </div>
-
-                          {itemStatus === "expired" && (
-                            <div className="proposal-history-card__notice">
-                              <AlertTriangle size={14} />
-                              <span>
-                                This proposal expired and cannot be applied.
-                                Prepare a new proposal from the current draft.
-                              </span>
-                            </div>
-                          )}
-
-                          {canMutate && itemStatus === "pending" && (
-                            <button
-                              className="danger-quiet-button proposal-reject-button"
-                              type="button"
-                              disabled={rejectingId === item.id}
-                              onClick={() => void rejectProposal(item)}
-                            >
-                              {rejectingId === item.id ? (
-                                <LoaderCircle className="spin" size={14} />
-                              ) : (
-                                <X size={14} />
-                              )}
-                              {confirmRejectId === item.id
-                                ? "Confirm reject"
-                                : "Reject proposal"}
-                            </button>
-                          )}
-
-                          <div className="proposal-history-card__audit">
-                            <div>
-                              <History size={13} />
-                              <strong>Lifecycle audit</strong>
-                            </div>
-                            {!canMutate ? (
-                              <p>
-                                Lifecycle events are visible to workspace
-                                owners.
-                              </p>
-                            ) : auditState === "loading" && events.length === 0 ? (
-                              <p>Loading linked events...</p>
-                            ) : auditError ? (
-                              <p>{auditError}</p>
-                            ) : events.length === 0 ? (
-                              <p>No linked events in the loaded history.</p>
-                            ) : (
-                              <ol>
-                                {events.map((event) => (
-                                  <li key={event.id}>
-                                    <span
-                                      className={`audit-dot audit-dot--${auditTone(
-                                        event.action,
-                                      )}`}
-                                    />
-                                    <div>
-                                      <strong>
-                                        {auditActionLabel(event.action)}
-                                      </strong>
-                                      <time>
-                                        {formatProposalTime(event.createdAt)}
-                                      </time>
-                                    </div>
-                                  </li>
-                                ))}
-                              </ol>
-                            )}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <ProposalHistory
+                canMutate={canMutate}
+                artifactProposalId={artifact.proposalId}
+                activeProposalId={proposal?.id}
+                proposals={proposals}
+                quota={quota}
+                historyState={historyState}
+                historyError={historyError}
+                auditState={auditState}
+                auditError={auditError}
+                lifecycleEventsByProposal={lifecycleEventsByProposal}
+                confirmRejectId={confirmRejectId}
+                rejectingId={rejectingId}
+                onRefresh={() =>
+                  setHistoryReloadKey((current) => current + 1)
+                }
+                onReject={(item) => void rejectProposal(item)}
+              />
             )}
           </main>
 
@@ -1052,110 +825,4 @@ export function CodeDrawer({
       </div>
     </div>
   );
-}
-
-function proposedSummaryFor(proposal: RepositoryProposal) {
-  const count = proposal.files.length;
-  return `${count} file${count === 1 ? "" : "s"} prepared`;
-}
-
-function QuotaMetric({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="proposal-quota__metric">
-      <small>{label}</small>
-      <strong>{value}</strong>
-      <span>{detail}</span>
-    </div>
-  );
-}
-
-function errorText(error: unknown) {
-  if (error instanceof Error && error.message) return error.message;
-  return "The repository lifecycle data could not be loaded.";
-}
-
-function formatProposalTime(value: string | null | undefined) {
-  if (!value) return "Not recorded";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatBytes(bytes: number) {
-  const value = Math.max(0, Number(bytes) || 0);
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
-  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function quotaUsagePercent(used: number, maximum: number) {
-  if (!Number.isFinite(used) || !Number.isFinite(maximum) || maximum <= 0) {
-    return 0;
-  }
-  return Math.min(100, Math.max(0, (used / maximum) * 100));
-}
-
-function shortProposalId(id: string) {
-  return id.length > 20 ? `Proposal ${id.slice(-10)}` : id;
-}
-
-function proposalStatusLabel(status: string) {
-  switch (status) {
-    case "pending":
-      return "Pending";
-    case "approved":
-      return "Approved";
-    case "applying":
-      return "Applying";
-    case "applied":
-      return "Applied";
-    case "rejected":
-      return "Rejected";
-    case "expired":
-      return "Expired";
-    case "failed":
-      return "Failed";
-    default:
-      return status;
-  }
-}
-
-function auditActionLabel(action: string) {
-  switch (action) {
-    case "repository.proposal_created":
-      return "Proposal created";
-    case "repository.proposal_applied":
-      return "Applied to repository";
-    case "repository.proposal_failed":
-      return "Apply failed";
-    case "repository.proposal_rejected":
-      return "Rejected";
-    case "repository.proposal_expired":
-      return "Expired";
-    default:
-      return action.replaceAll("_", " ").replaceAll(".", " / ");
-  }
-}
-
-function auditTone(action: string) {
-  if (action.endsWith("_applied")) return "success";
-  if (action.endsWith("_failed") || action.endsWith("_rejected")) {
-    return "danger";
-  }
-  if (action.endsWith("_expired")) return "warning";
-  return "neutral";
 }

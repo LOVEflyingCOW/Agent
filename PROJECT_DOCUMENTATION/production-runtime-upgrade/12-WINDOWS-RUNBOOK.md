@@ -107,6 +107,69 @@ The normalized graph concurrency fallback is `4`. The default environment
 ceiling is `8`, the environment source maximum is `64`, and SQLite stores no
 more than `32`.
 
+## One-Click Start With Existing Local Resources
+
+After the manual prerequisites above and the container images described below
+exist on the machine, start the workspace from the repository root:
+
+```powershell
+.\start-tandem.cmd
+```
+
+The launcher performs preflight before any service starts. It checks Node.js
+24 and `node:sqlite`, installed npm packages, `.env`, free or reusable native
+and distributed ports, the configured model provider, the local Ollama
+executable and every referenced model blob, Docker CLI, Docker engine, Docker
+Compose, the Compose service definition, and all required local images. A
+healthy native API or Vite workspace is reused. If a prerequisite fails, the
+launcher prints the failed check and the manual fix, then exits without
+starting anything.
+
+The launcher never runs `npm install`, `npm ci`, `docker build`, `docker pull`,
+or `ollama pull`. Prepare missing resources once by hand:
+
+```powershell
+# Native application
+npm.cmd ci
+if (-not (Test-Path -LiteralPath ".env")) {
+  Copy-Item -LiteralPath ".env.example" -Destination ".env"
+}
+
+# Local model
+ollama pull qwen2.5-coder:3b
+
+# Docker images used by the Compose stack and sandbox
+docker build -f Dockerfile.distributed -t tandem-distributed-runtime:local .
+docker build -f Dockerfile.specialist -t tandem-specialist:local .
+docker pull pgvector/pgvector:pg16
+docker pull node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+```
+
+Select a narrower startup mode when needed:
+
+```powershell
+.\start-tandem.cmd --mode=local
+.\start-tandem.cmd --mode=distributed
+.\start-tandem.cmd --mode=check
+.\start-tandem.cmd --mode=local --check
+.\start-tandem.cmd --mode=distributed --check
+```
+
+- `all` starts the native API, Vite, configured Ollama when it is stopped, and
+  the Compose stack.
+- `local` starts only the native API, Vite, and configured local provider.
+- `distributed` starts only the Compose stack.
+- `check` runs preflight without starting any service.
+
+The Compose command is pinned to `docker compose up -d --no-build --pull never`,
+so a missing image stops startup instead of causing a pull or build. Compose
+containers continue in the background. Stop them with `docker compose stop`;
+named volumes are preserved. With `all` or `local`, pressing `Ctrl+C` stops
+the native API, Vite, and any provider process started by that invocation,
+while leaving Docker Desktop and Compose containers running. Detached provider
+processes are reported explicitly and do not keep an otherwise idle launcher
+window open.
+
 ## Start Ollama
 
 If Ollama is already running as a service, skip `ollama serve`.

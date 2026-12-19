@@ -66,6 +66,27 @@ const ARCHIVE_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
+const RASTER_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+]);
+
+const IMAGE_EXTENSIONS = new Set([
+  ".gif",
+  ".jpeg",
+  ".jpg",
+  ".png",
+  ".svg",
+  ".webp",
+]);
+
+const STRUCTURED_FILE_TYPES = new Set([
+  "application/pdf",
+  ...ARCHIVE_MIME_TYPES,
+]);
+
 export async function parseAttachments(attachments) {
   const list = Array.isArray(attachments) ? attachments : [];
   if (list.length > ATTACHMENT_LIMITS.maxAttachments) {
@@ -102,6 +123,7 @@ export async function parseAttachments(attachments) {
     aggregateTextCharacters += result.text.length;
     parsed.push({
       ...attachment,
+      dataUrl: result.dataUrl || null,
       parsedText: result.text,
       parse: result.metadata,
     });
@@ -126,9 +148,9 @@ export function buildAttachmentContext(parsedAttachments) {
     : []) {
     const name = boundedText(attachment?.name || "attachment", 240);
     const metadata = attachment?.parse || {};
-    if (metadata.kind === "image") {
+    if (isRasterAttachment(attachment)) {
       sections.push(
-        `File: ${name}\nKind: image\nStatus: ${metadata.status || "deferred-to-vision"}`,
+        `File: ${name}\nKind: image (${metadata.detectedType})\nStatus: ${metadata.status || "ready-for-vision"}`,
       );
       continue;
     }
@@ -159,16 +181,155 @@ export function buildAttachmentContext(parsedAttachments) {
   return sections.join("\n\n---\n\n");
 }
 
+export function isRasterAttachment(attachment) {
+  const metadata = attachment?.parse || attachment || {};
+  return (
+    metadata.kind === "image" &&
+    typeof metadata.detectedType === "string" &&
+    metadata.detectedType.startsWith("image/") &&
+    metadata.detectedType !== "image/svg+xml" &&
+    metadata.status === "ready-for-vision" &&
+    typeof attachment?.dataUrl === "string" &&
+    /^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(attachment.dataUrl)
+  );
+}
+
+export function rasterImageDataUrl(attachment) {
+  return isRasterAttachment(attachment) ? attachment.dataUrl : null;
+}
+
+export function attachmentMetadataSummary(attachment) {
+  const metadata = attachment?.parse || {};
+  return {
+    id: attachment?.id || null,
+    name: boundedText(attachment?.name || "attachment", 500),
+    declaredType: normalizeMime(attachment?.type) || null,
+    detectedType: metadata.detectedType || attachment?.detectedType || null,
+    kind: metadata.kind || attachment?.kind || "file",
+    status: metadata.status || attachment?.status || "unknown",
+    decodedBytes: numberOrNull(metadata.decodedBytes ?? attachment?.decodedBytes),
+    truncated: Boolean(metadata.truncated ?? attachment?.truncated),
+    omitted: Boolean(metadata.omitted ?? attachment?.omitted),
+    reason: boundedText(
+      metadata.reason || attachment?.reason || "",
+      1_000,
+    ) || null,
+  };
+}
+
+export function persistedAttachmentMetadata(attachments) {
+  return (Array.isArray(attachments) ? attachments : []).map((attachment) => {
+    const summary = attachmentMetadataSummary(attachment);
+    const preview = boundedText(
+      attachment?.parsedText || attachment?.contentPreview || "",
+      12_000,
+    );
+    return {
+      ...summary,
+      preview: preview || null,
+      previewTruncated:
+        Boolean(attachment?.parse?.truncated) &&
+        preview.length > 0,
+    };
+  });
+}
+
+export function attachmentsFromPersistedMetadata(metadata) {
+  return (Array.isArray(metadata) ? metadata : [])
+    .slice(0, ATTACHMENT_LIMITS.maxAttachments)
+    .map((item) => {
+      const kind = item?.kind || "file";
+      const isImage = kind === "image";
+      return {
+        id: typeof item?.id === "string" ? item.id : null,
+        name: boundedText(item?.name || "attachment", 500),
+        type:
+          normalizeMime(item?.declaredType) ||
+          normalizeMime(item?.detectedType) ||
+          "application/octet-stream",
+        parsedText: isImage ? "" : boundedText(item?.preview || "", 12_000),
+        dataUrl: null,
+        parse: {
+          kind,
+          detectedType:
+            normalizeMime(item?.detectedType) || "application/octet-stream",
+          status: isImage ? "unavailable-on-resume" : item?.status || "unknown",
+          decodedBytes: numberOrNull(item?.decodedBytes),
+          truncated: Boolean(item?.truncated || item?.previewTruncated),
+          omitted: true,
+          reason: isImage
+            ? "Raw image bytes were not persisted; this resumed run cannot inspect the image."
+            : item?.reason || undefined,
+        },
+      };
+    });
+}
+
+export function attachmentLabel(attachment) {
+  const metadata = attachment?.parse || {};
+  const name = boundedText(attachment?.name || "attachment", 200);
+  const kind = metadata.kind || attachment?.kind || "file";
+  const detectedType =
+    normalizeMime(metadata.detectedType) ||
+    normalizeMime(attachment?.detectedType) ||
+    normalizeMime(attachment?.declaredType) ||
+    normalizeMime(attachment?.type) ||
+    "unknown type";
+  const status =
+    metadata.status || attachment?.status || attachment?.parseStatus || "unknown";
+  const reason = boundedText(
+    metadata.reason || attachment?.reason || "",
+    240,
+  );
+  return `${name} (${kind}, ${detectedType}, status: ${status}${reason ? ` - ${reason}` : ""})`;
+}
+
+export function messageTextWithAttachments(message, maximum = 16_000) {
+  const content =
+    typeof message?.content === "string" ? message.content.trim() : "";
+  const attachments = Array.isArray(message?.attachments)
+    ? message.attachments
+    : [];
+  if (!attachments.length) {
+    return content.length > maximum
+      ? `${content.slice(0, Math.max(0, maximum - 3))}...`
+      : content;
+  }
+  const labels = attachments.map((attachment) => attachmentLabel(attachment));
+  const previews = attachments
+    .map((attachment) => {
+      const preview =
+        typeof attachment?.preview === "string"
+          ? attachment.preview.trim()
+          : "";
+      if (!preview) return "";
+      return `[Excerpt from ${boundedText(attachment?.name || "attachment", 200)}]\n${preview}`;
+    })
+    .filter(Boolean);
+  const combined = [
+    content,
+    `Attachments: ${labels.join("; ")}`,
+    ...previews,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return combined.length > maximum
+    ? `${combined.slice(0, Math.max(0, maximum - 3))}...`
+    : combined;
+}
+
 async function parseAttachment(attachment) {
   const name = boundedText(attachment?.name || "attachment", 500);
   const declaredType = normalizeMime(attachment?.type);
   const extension = path.extname(name).toLowerCase();
   const source = await attachmentBytes(attachment);
-  const detectedType =
-    declaredType || mimeFromExtension(extension) || source.mime || "application/octet-stream";
   const metadata = {
     kind: "file",
-    detectedType,
+    detectedType:
+      declaredType ||
+      mimeFromExtension(extension) ||
+      source.mime ||
+      "application/octet-stream",
     status: "parsed",
     decodedBytes: source.bytes.length,
     omitted: false,
@@ -182,25 +343,15 @@ async function parseAttachment(attachment) {
     );
   }
 
-  if (detectedType.startsWith("image/")) {
-    return {
-      text: "",
-      metadata: {
-        ...metadata,
-        kind: "image",
-        status: source.available ? "deferred-to-vision" : "unavailable",
-        reason: source.available
-          ? undefined
-          : "Image bytes were not supplied inline.",
-      },
-    };
-  }
-
   if (!source.available) {
     return {
       text: "",
       metadata: {
         ...metadata,
+        detectedType:
+          declaredType ||
+          mimeFromExtension(extension) ||
+          "application/octet-stream",
         status: "unavailable",
         omitted: true,
         reason:
@@ -209,37 +360,108 @@ async function parseAttachment(attachment) {
     };
   }
 
-  if (detectedType === "application/pdf" || extension === ".pdf") {
+  const rasterType = detectRasterType(source.bytes);
+  if (rasterType) {
+    metadata.detectedType = rasterType;
+    metadata.kind = "image";
+    metadata.status = "ready-for-vision";
+    if (declaredType && declaredType !== rasterType) {
+      metadata.declaredTypeMismatch = declaredType;
+    }
+    return {
+      text: "",
+      dataUrl: `data:${rasterType};base64,${source.bytes.toString("base64")}`,
+      metadata: {
+        ...metadata,
+      },
+    };
+  }
+
+  const declaredOrNamedImage =
+    declaredType.startsWith("image/") ||
+    IMAGE_EXTENSIONS.has(extension);
+  const actualTextType = detectTextType(
+    source.bytes,
+    declaredType,
+    extension,
+  );
+  if (declaredOrNamedImage && actualTextType !== "image/svg+xml") {
+    return {
+      text: "",
+      metadata: {
+        ...metadata,
+        kind: "file",
+        detectedType: actualTextType || "application/octet-stream",
+        status: "rejected",
+        omitted: true,
+        reason:
+          "The attachment is declared or named as an image, but its bytes do not contain a supported raster image signature.",
+      },
+    };
+  }
+
+  if (isPdfBytes(source.bytes)) {
+    metadata.detectedType = "application/pdf";
+    metadata.kind = "document";
     return parsePdf(source.bytes, metadata);
   }
 
-  if (
-    detectedType.includes("wordprocessingml.document") ||
-    extension === ".docx"
-  ) {
-    return parseDocx(source.bytes, metadata);
+  if (isZipBytes(source.bytes)) {
+    const archive = await openArchive(source.bytes, metadata);
+    if (archive.error) return archive.error;
+    const names = Object.keys(archive.zip.files);
+    if (names.includes("word/document.xml")) {
+      metadata.detectedType =
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      metadata.kind = "document";
+      return parseDocx(source.bytes, metadata, archive);
+    }
+    if (
+      names.includes("xl/workbook.xml") ||
+      names.some((entry) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(entry))
+    ) {
+      metadata.detectedType =
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      metadata.kind = "document";
+      return parseXlsx(source.bytes, metadata, archive);
+    }
+    if (
+      names.includes("ppt/presentation.xml") ||
+      names.some((entry) => /^ppt\/slides\/slide\d+\.xml$/i.test(entry))
+    ) {
+      metadata.detectedType =
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+      metadata.kind = "document";
+      return parsePptx(source.bytes, metadata, archive);
+    }
+    metadata.detectedType = "application/zip";
+    metadata.kind = "archive";
+    return parseZip(source.bytes, metadata, archive);
   }
 
   if (
-    detectedType.includes("spreadsheetml.sheet") ||
-    extension === ".xlsx"
+    STRUCTURED_FILE_TYPES.has(declaredType) ||
+    STRUCTURED_FILE_TYPES.has(mimeFromExtension(extension) || "")
   ) {
-    return parseXlsx(source.bytes, metadata);
+    return {
+      text: "",
+      metadata: {
+        ...metadata,
+        status: "unreadable",
+        omitted: true,
+        reason: `The attachment bytes do not match the declared ${metadata.detectedType} format.`,
+      },
+    };
   }
 
-  if (
-    detectedType.includes("presentationml.presentation") ||
-    extension === ".pptx"
-  ) {
-    return parsePptx(source.bytes, metadata);
-  }
-
-  if (ARCHIVE_MIME_TYPES.has(detectedType) || extension === ".zip") {
-    return parseZip(source.bytes, metadata);
-  }
-
-  if (isTextLike(detectedType, extension)) {
-    return parseText(source.bytes, detectedType, extension, metadata);
+  const textType = actualTextType;
+  if (textType) {
+    metadata.detectedType = textType;
+    metadata.kind = textType === "image/svg+xml" ? "document" : "text";
+    if (declaredType && declaredType !== textType) {
+      metadata.declaredTypeMismatch = declaredType;
+    }
+    return parseText(source.bytes, textType, extension, metadata);
   }
 
   return {
@@ -248,7 +470,7 @@ async function parseAttachment(attachment) {
       ...metadata,
       status: "unsupported",
       omitted: true,
-      reason: `Text extraction is not implemented for ${detectedType}.`,
+      reason: `Text extraction is not implemented for ${metadata.detectedType}.`,
     },
   };
 }
@@ -341,8 +563,13 @@ async function parsePdf(bytes, metadata) {
   }
 }
 
-async function parseDocx(bytes, metadata) {
-  const archive = await openArchive(bytes, metadata);
+/**
+ * @param {Buffer} bytes
+ * @param {Record<string, unknown>} metadata
+ * @param {Awaited<ReturnType<typeof openArchive>>} [openedArchive]
+ */
+async function parseDocx(bytes, metadata, openedArchive) {
+  const archive = openedArchive || (await openArchive(bytes, metadata));
   if (archive.error) return archive.error;
   const documentXml = await readArchiveEntry(
     archive,
@@ -361,8 +588,13 @@ async function parseDocx(bytes, metadata) {
   };
 }
 
-async function parseXlsx(bytes, metadata) {
-  const archive = await openArchive(bytes, metadata);
+/**
+ * @param {Buffer} bytes
+ * @param {Record<string, unknown>} metadata
+ * @param {Awaited<ReturnType<typeof openArchive>>} [openedArchive]
+ */
+async function parseXlsx(bytes, metadata, openedArchive) {
+  const archive = openedArchive || (await openArchive(bytes, metadata));
   if (archive.error) return archive.error;
   const sharedStrings = await readArchiveEntry(
     archive,
@@ -409,8 +641,13 @@ async function parseXlsx(bytes, metadata) {
   };
 }
 
-async function parsePptx(bytes, metadata) {
-  const archive = await openArchive(bytes, metadata);
+/**
+ * @param {Buffer} bytes
+ * @param {Record<string, unknown>} metadata
+ * @param {Awaited<ReturnType<typeof openArchive>>} [openedArchive]
+ */
+async function parsePptx(bytes, metadata, openedArchive) {
+  const archive = openedArchive || (await openArchive(bytes, metadata));
   if (archive.error) return archive.error;
   const slides = Object.keys(archive.zip.files)
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
@@ -431,8 +668,13 @@ async function parsePptx(bytes, metadata) {
   };
 }
 
-async function parseZip(bytes, metadata) {
-  const archive = await openArchive(bytes, metadata);
+/**
+ * @param {Buffer} bytes
+ * @param {Record<string, unknown>} metadata
+ * @param {Awaited<ReturnType<typeof openArchive>>} [openedArchive]
+ */
+async function parseZip(bytes, metadata, openedArchive) {
+  const archive = openedArchive || (await openArchive(bytes, metadata));
   if (archive.error) return archive.error;
   const files = Object.keys(archive.zip.files)
     .filter((name) => !archive.zip.files[name].dir)
@@ -664,21 +906,183 @@ function isTextLike(type, extension) {
   );
 }
 
+function detectRasterType(bytes) {
+  if (!bytes || bytes.length < 4) return null;
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  ) {
+    return "image/jpeg";
+  }
+  if (bytes.length >= 6) {
+    const signature = bytes.subarray(0, 6).toString("ascii");
+    if (signature === "GIF87a" || signature === "GIF89a") {
+      return "image/gif";
+    }
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+    bytes.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
+function isPdfBytes(bytes) {
+  return (
+    bytes?.length >= 5 &&
+    bytes.subarray(0, 5).toString("ascii") === "%PDF-"
+  );
+}
+
+function isZipBytes(bytes) {
+  if (!bytes || bytes.length < 4) return false;
+  const signature = bytes.subarray(0, 4);
+  return (
+    (signature[0] === 0x50 &&
+      signature[1] === 0x4b &&
+      ((signature[2] === 0x03 && signature[3] === 0x04) ||
+        (signature[2] === 0x05 && signature[3] === 0x06) ||
+        (signature[2] === 0x07 && signature[3] === 0x08)))
+  );
+}
+
+function detectTextType(bytes, declaredType, extension) {
+  if (!bytes?.length) {
+    if (declaredType === "image/svg+xml" || extension === ".svg") {
+      return "image/svg+xml";
+    }
+    if (isTextLike(declaredType, extension)) {
+      return declaredType || mimeFromExtension(extension) || "text/plain";
+    }
+    return null;
+  }
+
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+
+  const sample = text.slice(0, 65_536);
+  let controlCharacters = 0;
+  for (let index = 0; index < sample.length; index += 1) {
+    const code = sample.charCodeAt(index);
+    if (
+      code === 0 ||
+      (code < 8 && code !== 0) ||
+      (code > 13 && code < 32)
+    ) {
+      controlCharacters += 1;
+    }
+  }
+  if (
+    controlCharacters > 2 &&
+    controlCharacters > Math.max(2, sample.length * 0.01)
+  ) {
+    return null;
+  }
+
+  const trimmed = text
+    .replace(/^\uFEFF/, "")
+    .trimStart()
+    .slice(0, 4_096);
+  if (
+    /^<svg(?:\s|>)/i.test(trimmed) ||
+    (/^<\?xml\b/i.test(trimmed) && /<svg(?:\s|>)/i.test(trimmed))
+  ) {
+    return "image/svg+xml";
+  }
+
+  if (
+    extension === ".json" ||
+    declaredType === "application/json" ||
+    declaredType.endsWith("+json")
+  ) {
+    return "application/json";
+  }
+
+  const declaredTextType =
+    (declaredType.startsWith("text/") ||
+      /(?:json|xml|csv|javascript|typescript|yaml|x-sh|sql)/i.test(
+        declaredType,
+      )) &&
+    !RASTER_MIME_TYPES.has(declaredType)
+      ? declaredType
+      : "";
+  if (declaredTextType) return declaredTextType;
+
+  const extensionType = mimeFromExtension(extension);
+  if (extensionType) {
+    if (extension === ".xml" && /^\s*</.test(trimmed)) {
+      return "application/xml";
+    }
+    return extensionType;
+  }
+
+  return "text/plain";
+}
+
 function mimeFromExtension(extension) {
   const map = {
+    ".conf": "text/plain",
+    ".cpp": "text/x-c++",
     ".csv": "text/csv",
+    ".css": "text/css",
     ".docx":
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".gif": "image/gif",
+    ".go": "text/x-go",
+    ".h": "text/x-c",
+    ".hpp": "text/x-c++",
     ".html": "text/html",
+    ".ini": "text/plain",
+    ".jpeg": "image/jpeg",
+    ".jpg": "image/jpeg",
+    ".js": "text/javascript",
     ".json": "application/json",
+    ".jsx": "text/javascript",
+    ".log": "text/plain",
     ".md": "text/markdown",
+    ".mjs": "text/javascript",
+    ".png": "image/png",
     ".pdf": "application/pdf",
     ".pptx":
       "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".py": "text/x-python",
+    ".rb": "text/x-ruby",
+    ".rs": "text/x-rust",
+    ".sh": "text/x-shellscript",
+    ".sql": "application/sql",
+    ".svg": "image/svg+xml",
+    ".toml": "application/toml",
+    ".ts": "text/typescript",
+    ".tsx": "text/typescript",
     ".txt": "text/plain",
+    ".webp": "image/webp",
     ".xlsx":
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".xml": "application/xml",
+    ".yaml": "application/yaml",
+    ".yml": "application/yaml",
     ".zip": "application/zip",
   };
   return map[extension] || null;
@@ -699,6 +1103,11 @@ function boundedText(value, maximum) {
   return text.length <= maximum ? text : `${text.slice(0, maximum - 3)}...`;
 }
 
+function numberOrNull(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? Math.trunc(number) : null;
+}
+
 function errorMessage(error) {
   return boundedText(
     error instanceof Error ? error.message : "Attachment parsing failed.",
@@ -707,5 +1116,9 @@ function errorMessage(error) {
 }
 
 function attachmentError(status, message) {
-  return new AttachmentError(status, message);
+  return new AttachmentError(
+    status,
+    message,
+    status === 413 ? "payload_too_large" : "invalid_attachment",
+  );
 }

@@ -210,8 +210,9 @@ record.
 
 ## Stage 9: Integration Tests
 
-Read the multi-agent section of `server/api.test.mjs` and all of
-`server/multi-agent-runtime.test.mjs`.
+Read `server/api-team-dag.test.mjs` and
+`server/api-worker-process.test.mjs` for team, DAG, and process-boundary
+integration coverage, plus all of `server/multi-agent-runtime.test.mjs`.
 
 Study:
 

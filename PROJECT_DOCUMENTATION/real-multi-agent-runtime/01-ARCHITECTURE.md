@@ -212,7 +212,8 @@ agents that the runtime cannot execute.
    state uses local SQLite schema `11` and distributed PostgreSQL schema `5`.
 6. Read `createSpecialistExecution`, `recordHandoff`, and `getAgentRun` in
    `server/database.mjs`.
-7. Read the team tests near the end of `server/api.test.mjs`.
+7. Read the team and process-boundary tests in
+   `server/api-team-dag.test.mjs` and `server/api-worker-process.test.mjs`.
 8. Read `AgentsView.tsx` and the execution-graph checks in
    `scripts/visual-qa.mjs`.
 

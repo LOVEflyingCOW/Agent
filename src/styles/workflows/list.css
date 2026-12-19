@@ -1,0 +1,248 @@
+/* Workflows */
+
+.workflow-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 17px;
+}
+
+.stat-block {
+  display: flex;
+  min-height: 92px;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #e1e5e9;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.stat-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 7px;
+}
+
+.stat-icon--orange {
+  background: #fff1ec;
+  color: #d95e3d;
+}
+
+.stat-icon--teal {
+  background: #eaf8f5;
+  color: #168a80;
+}
+
+.stat-icon--blue {
+  background: #edf3ff;
+  color: #3b68bf;
+}
+
+.stat-block > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 1px 8px;
+}
+
+.stat-block small {
+  grid-column: 1 / -1;
+  color: #858f9b;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-block strong {
+  color: #27313d;
+  font-size: 23px;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+
+.stat-block > div > span {
+  color: #789085;
+  font-size: 8px;
+}
+
+.workflow-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+
+.workflow-layout {
+  display: grid;
+  grid-template-columns: minmax(560px, 1fr) 338px;
+  gap: 11px;
+}
+
+.workflow-list {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dfe3e7;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.list-heading {
+  display: grid;
+  height: 32px;
+  grid-template-columns: minmax(260px, 1.5fr) minmax(125px, 0.65fr) 112px 80px;
+  align-items: center;
+  padding: 0 14px;
+  border-bottom: 1px solid #e5e8eb;
+  background: #fafbfb;
+  color: #8c95a0;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.workflow-row {
+  display: grid;
+  width: 100%;
+  min-height: 74px;
+  grid-template-columns: minmax(260px, 1.5fr) minmax(125px, 0.65fr) 112px 80px;
+  align-items: center;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid #edf0f2;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workflow-row:last-of-type {
+  border-bottom: 0;
+}
+
+.workflow-row:hover {
+  background: #fbfcfc;
+}
+
+.workflow-row--selected {
+  background: #fffaf8;
+}
+
+.workflow-row--selected:hover {
+  background: #fffaf8;
+}
+
+.workflow-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding-right: 14px;
+}
+
+.workflow-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 1px solid #e6e9ec;
+  border-radius: 6px;
+  background: #fafbfb;
+}
+
+.workflow-name > span:last-child,
+.workflow-trigger,
+.workflow-last-run {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workflow-name strong {
+  color: #313b47;
+  font-size: 10.5px;
+}
+
+.workflow-name small {
+  max-width: 300px;
+  overflow: hidden;
+  color: #8b949f;
+  font-size: 8.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflow-trigger strong,
+.workflow-last-run {
+  color: #56616e;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.workflow-trigger small,
+.workflow-last-run small {
+  color: #949ca6;
+  font-size: 8px;
+}
+
+.workflow-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #9aa2ac;
+}
+
+.workflow-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 8px;
+  border: 1px solid #d8ebe3;
+  border-radius: 6px;
+  background: #f3faf7;
+  color: #388264;
+}
+
+.workflow-result div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workflow-result strong {
+  font-size: 9px;
+}
+
+.workflow-result span {
+  color: #71877d;
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.workflow-result--failed {
+  border-color: #f0d2cc;
+  background: #fff5f2;
+  color: #a54d3d;
+}
+
+.workflow-result--failed span {
+  color: #8f655d;
+}
+
+.workflow-result--cancelled {
+  border-color: #dce1e6;
+  background: #f5f7f8;
+  color: #67737e;
+}
+
+.workflow-result--cancelled span {
+  color: #7f8993;
+}

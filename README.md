@@ -108,7 +108,9 @@ different system prompts. Tandem takes a more inspectable approach:
 - **Node.js 24 or newer**
 - **npm** with the repository lockfile
 - A live model provider, or demo mode for a UI-only walkthrough
-- Optional: Docker or Podman for a remote sandbox worker
+- Docker Desktop with Compose for the default `all` and `distributed` startup
+  modes; optional for `local`
+- Optional: Podman for a remote sandbox worker
 - Optional: Microsoft Edge for the Windows browser E2E test
 
 Verify the runtime first:
@@ -120,6 +122,73 @@ npm.cmd --version
 
 `node:sqlite` and `process.loadEnvFile()` are required, which is why Node 24 is
 the minimum supported version.
+
+### One-click startup: existing local resources only
+
+From PowerShell at the repository root, run:
+
+```powershell
+.\start-tandem.cmd
+```
+
+The launcher checks the local environment first and starts only resources that
+already exist on this machine. It never runs `npm install`, `npm ci`,
+`docker build`, `docker pull`, or `ollama pull`, and it never creates, edits, or
+deletes `.env`, models, images, containers, or volumes.
+
+| Command                                      | What it checks and starts                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `.\start-tandem.cmd`                         | Native API, Vite workspace, Ollama when needed, and the Docker Compose stack    |
+| `.\start-tandem.cmd --mode=local`            | Native API, Vite workspace, and the configured local model provider only       |
+| `.\start-tandem.cmd --mode=distributed`      | Docker Compose stack only                                                      |
+| `.\start-tandem.cmd --mode=check`            | Full preflight for `all`; starts nothing                                        |
+| `.\start-tandem.cmd --mode=local --check`    | Preflight for the native local environment only                                 |
+| `.\start-tandem.cmd --mode=distributed --check` | Preflight for Docker, Compose, images, and the distributed port             |
+
+`npm.cmd run start:all` is the equivalent npm entry point. A normal preflight
+checks Node 24 and `node:sqlite`, installed packages, `.env`, native and
+distributed ports, the configured provider, local Ollama manifests and every
+referenced model blob, Docker CLI/engine/Compose, the Compose service
+configuration, and every required local image. A healthy Tandem API or Vite
+workspace that is already listening is reused instead of started twice.
+
+If anything is missing, the launcher prints the failed check and a manual
+command, then exits without starting any service. For a one-time manual
+bootstrap, run only the commands that apply to your machine:
+
+```powershell
+# 1. Install Node.js 24+ manually, reopen PowerShell, and verify it.
+node --version
+npm.cmd --version
+
+# 2. Install the locked npm dependencies once.
+npm.cmd ci
+
+# 3. Create .env once if it is missing, then review it.
+if (-not (Test-Path -LiteralPath ".env")) {
+  Copy-Item -LiteralPath ".env.example" -Destination ".env"
+}
+
+# 4. Install Ollama manually, then download the configured model once.
+ollama pull qwen2.5-coder:3b
+
+# 5. Install and start Docker Desktop manually. Prepare local images once.
+docker build -f Dockerfile.distributed -t tandem-distributed-runtime:local .
+docker build -f Dockerfile.specialist -t tandem-specialist:local .
+docker pull pgvector/pgvector:pg16
+docker pull node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+```
+
+The pinned Node image is the sandbox allowlist image used by Compose. If the
+configured Ollama models live outside the default directory, set
+`OLLAMA_MODELS` so the launcher can verify the same local model store.
+
+When the launcher starts the native services, keep that window open. Press
+`Ctrl+C` to stop the native API, Vite, and any provider process that this
+invocation started. Docker Desktop and Compose containers are left running;
+stop them with `docker compose stop`, which preserves named volumes. If a
+provider is already running and no native service needed starting, the
+launcher reports the detached background service and exits successfully.
 
 ### Run the UI in demo mode
 
@@ -171,7 +240,18 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Open <http://127.0.0.1:18787>. The stack contains:
+The distributed API publishes its readiness endpoint at
+<http://127.0.0.1:18787/readyz>; it is not the workspace UI. Open the Vite
+workspace at <http://127.0.0.1:5173> during development, or the built
+application at <http://127.0.0.1:8787> after `npm.cmd run build`.
+
+Check the distributed readiness response:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:18787/readyz | ConvertTo-Json -Depth 6
+```
+
+The stack contains:
 
 - one PostgreSQL authority;
 - a one-shot bootstrap service;

@@ -147,6 +147,11 @@ As of 2026-12-18:
 
 ## Verification Log
 
+Path note: the rows below preserve the commands used when each check was
+recorded. The former `server/api.test.mjs` monolith was later split into
+domain-specific `server/api-*.test.mjs` suites. For a current rerun, use
+`npm.cmd run test:backend`.
+
 | Date       | Scope                          | Evidence                                                                                              | Result                                                                                                                                                                                                                             |
 | ---------- | ------------------------------ | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-10 | Docker engine preflight        | `docker version --format '{{json .Server}}'`                                                          | Blocked: engine pipe unavailable                                                                                                                                                                                                   |

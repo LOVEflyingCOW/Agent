@@ -1,0 +1,241 @@
+@media (max-width: 1280px) {
+  .agent-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .workflow-layout {
+    grid-template-columns: minmax(530px, 1fr) 310px;
+  }
+
+  .workflow-inspector {
+    padding: 14px;
+  }
+
+  .routing-flow {
+    gap: 4px;
+  }
+
+  .routing-node {
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .agent-panel--open {
+    position: fixed;
+    z-index: 70;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(345px, 92vw);
+    height: 100dvh;
+    box-shadow: -18px 0 50px rgba(14, 21, 30, 0.18);
+  }
+
+  .agent-panel__close {
+    display: grid;
+  }
+
+  .panel-backdrop {
+    position: fixed;
+    z-index: 65;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgba(14, 19, 27, 0.3);
+  }
+
+  .topbar-search {
+    display: grid;
+  }
+
+  .agent-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .workflow-layout {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+
+  .library-layout {
+    grid-template-columns: minmax(500px, 1fr) 290px;
+  }
+}
+
+@media (max-width: 980px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 254px;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+  }
+
+  .sidebar--open {
+    transform: translateX(0);
+    box-shadow: 18px 0 55px rgba(10, 15, 23, 0.25);
+  }
+
+  .sidebar__close {
+    display: grid;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    z-index: 35;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgba(13, 18, 26, 0.32);
+    backdrop-filter: blur(2px);
+  }
+
+  .mobile-menu {
+    display: grid;
+  }
+
+  .page-container {
+    width: min(1240px, calc(100% - 38px));
+  }
+
+  .worker-row__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .worker-security {
+    border-top: 1px solid #edf0f2;
+    border-left: 0;
+  }
+
+  .workflow-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workflow-inspector {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 0 18px;
+  }
+
+  .inspector-head,
+  .inspector-description,
+  .inspector-meta {
+    grid-column: 1;
+  }
+
+  .workflow-steps,
+  .workflow-result,
+  .inspector-actions,
+  .activity-link {
+    grid-column: 2;
+  }
+
+  .workflow-steps {
+    grid-row: 1 / span 3;
+  }
+
+  .inspector-actions {
+    align-self: start;
+  }
+
+  .activity-link {
+    align-self: start;
+  }
+
+  .agent-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .library-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .library-inspector {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 18px;
+  }
+
+  .library-inspector header,
+  .library-inspector > div,
+  .library-inspector dl {
+    grid-column: 1;
+  }
+
+  .retrieval-preview,
+  .library-inspector > .quiet-button,
+  .library-inspector > .danger-quiet-button {
+    grid-column: 2;
+  }
+
+  .retrieval-preview {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+}
+
+@media (max-width: 850px) {
+  .code-drawer__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .proposal-history {
+    padding: 18px 16px 30px;
+  }
+
+  .proposal-history__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .file-tree,
+  .review-sidebar {
+    display: none;
+  }
+
+  .diff-line {
+    grid-template-columns: 32px 32px minmax(560px, 1fr);
+  }
+
+  .agent-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .orchestration-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-stats {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  .stat-block {
+    padding: 12px;
+  }
+
+  .stat-block strong {
+    font-size: 20px;
+  }
+
+  .stat-block > div > span {
+    display: none;
+  }
+
+  .workflow-inspector {
+    display: block;
+  }
+
+  .project-overview > div:not(.project-search-wrap) {
+    min-width: 145px;
+    padding: 0 12px;
+  }
+
+  .project-search-wrap {
+    max-width: 180px;
+  }
+}

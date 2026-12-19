@@ -54,6 +54,7 @@
     "bench:dag:scale": "node scripts/dag-capacity.mjs --profile=scale",
     "bench:dag:extreme": "node scripts/dag-capacity.mjs --profile=extreme",
     "qa:visual": "node scripts/visual-qa.mjs",
+    "start:all": "node scripts/start-tandem.mjs",
     "start": "node server/index.mjs",
     "worker": "node scripts/remote-worker.mjs",
     "preview": "vite preview"

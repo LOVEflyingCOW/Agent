@@ -157,6 +157,12 @@ test("important schemas publish nonempty request and response examples", () => {
     "SessionResponse",
     "Workspace",
     "ChatRequest",
+    "ChatAttachmentInput",
+    "ChatAttachment",
+    "AttachmentParseMetadata",
+    "ExecutionReceipt",
+    "ExecutionReceiptProposal",
+    "ExecutionArtifact",
     "AgentWorkflow",
     "WorkflowEvent",
     "TaskGraph",
@@ -176,6 +182,34 @@ test("important schemas publish nonempty request and response examples", () => {
       `${name} needs at least one concrete example`,
     );
   }
+});
+
+test("chat contract publishes attachment limits and authoritative execution receipts", () => {
+  const schemas = openApiDocument.components.schemas;
+  const chatOperation = openApiDocument.paths["/chat"].post;
+
+  assert.equal(schemas.ChatRequest.properties.attachments.maxItems, 12);
+  assert.equal(
+    schemas.ChatAttachmentInput.properties.dataUrl.maxLength,
+    6000000,
+  );
+  assert.equal(
+    schemas.AttachmentParseMetadata.properties.decodedBytes.minimum,
+    0,
+  );
+  assert.deepEqual(schemas.ExecutionReceipt.properties.status.enum, [
+    "answer_only",
+    "proposal_ready",
+  ]);
+  assert.equal(schemas.ExecutionReceipt.properties.filesChanged.const, 0);
+  assert.ok(chatOperation.responses["413"]);
+  assert.ok(chatOperation.responses["415"]);
+  assert.match(chatOperation.description, /artifact.*completed/i);
+  assert.match(chatOperation.description, /done\.executionReceipt/);
+  assert.match(chatOperation.description, /12 records/);
+  assert.match(chatOperation.description, /4 MiB/);
+  assert.match(chatOperation.description, /8 MiB/);
+  assert.match(chatOperation.description, /120,000/);
 });
 
 test("representative HTTP envelopes match their documented schemas", async (t) => {

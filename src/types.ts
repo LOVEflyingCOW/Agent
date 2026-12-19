@@ -286,12 +286,61 @@ export type Task = {
   attempt?: number | null;
 };
 
+export type AttachmentParse = {
+  kind?: string;
+  detectedType?: string;
+  declaredType?: string;
+  declaredTypeMismatch?: string;
+  status?: string;
+  decodedBytes?: number;
+  truncated?: boolean;
+  truncationReason?: string;
+  originalCharacters?: number;
+  omitted?: boolean;
+  reason?: string;
+  preview?: string;
+  previewTruncated?: boolean;
+  pageCount?: number;
+  extractedPages?: number;
+  archiveEntries?: number;
+  sheets?: number;
+  slides?: number;
+  parseWarning?: string;
+};
+
 export type Attachment = {
   id: string;
   name: string;
   type: string;
   size: number;
-  dataUrl?: string;
+  dataUrl?: string | null;
+  parsedText?: string;
+  parse?: AttachmentParse;
+  kind?: string;
+  detectedType?: string;
+  status?: string;
+  decodedBytes?: number;
+  truncated?: boolean;
+  omitted?: boolean;
+  reason?: string;
+  preview?: string;
+  previewTruncated?: boolean;
+};
+
+export type ExecutionReceiptProposal = {
+  proposalId: string;
+  path: string;
+  additions: number;
+  deletions: number;
+};
+
+export type ExecutionReceipt = {
+  version: 1;
+  status: "proposal_ready" | "answer_only";
+  filesChanged: number;
+  proposalCount: number;
+  proposals: ExecutionReceiptProposal[];
+  summary: string;
 };
 
 export type Artifact = {
@@ -375,6 +424,7 @@ export type Message = {
   workflowStatus?: AgentWorkflowStatus;
   workflowEventSequence?: number;
   workflowEvents?: WorkflowEvent[];
+  executionReceipt?: ExecutionReceipt | null;
 };
 
 export type Conversation = {

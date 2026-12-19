@@ -30,6 +30,14 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import {
+  isUnavailableRasterAttachment,
+  verifiedRasterDataUrl,
+} from "../attachment-verification";
+import {
+  latestProposalArtifact,
+  proposalArtifactsForMessage,
+} from "../execution-receipt";
 import { formatBytes, initialsFor } from "../lib";
 import { rolesInTaskGraph, runOptionsForMode } from "../task-graph";
 import type {
@@ -113,9 +121,10 @@ export function WorkspaceView({
     [conversation?.messages],
   );
   const tasks = conversation?.tasks || [];
-  const latestArtifact =
-    [...messages].reverse().find((message) => message.artifact)?.artifact ||
-    messages.find((message) => message.artifact)?.artifact;
+  const latestArtifact = useMemo(
+    () => latestProposalArtifact(messages),
+    [messages],
+  );
   const runMode = conversation?.runOptions?.agentMode ?? "team";
   const taskGraph = runMode === "dag" ? conversation?.runOptions?.taskGraph : undefined;
   const graphRoles = rolesInTaskGraph(taskGraph);
@@ -179,7 +188,7 @@ export function WorkspaceView({
                 <span key={agent.id} style={{ background: agent.color }}>
                   {agent.name.slice(0, 1)}
                 </span>
-              ))}
+        ))}
             </div>
             <span>{runModeLabel}</span>
             <PanelRight size={15} />
@@ -435,13 +444,31 @@ function UserMessage({
         <p>{message.content}</p>
         {message.attachments && message.attachments.length > 0 && (
           <div className="user-attachments">
-            {message.attachments.map((attachment) =>
-              attachment.type.startsWith("image/") && attachment.dataUrl ? (
-                <div className="message-image" key={attachment.id}>
-                  <img src={attachment.dataUrl} alt={attachment.name} />
-                  <span>{attachment.name}</span>
-                </div>
-              ) : (
+            {message.attachments.map((attachment) => {
+              const previewUrl = verifiedRasterDataUrl(attachment);
+              if (previewUrl) {
+                return (
+                  <div className="message-image" key={attachment.id}>
+                    <img src={previewUrl} alt={attachment.name} />
+                    <span>{attachment.name}</span>
+                  </div>
+                );
+              }
+              if (isUnavailableRasterAttachment(attachment)) {
+                return (
+                  <div
+                    className="message-file message-file--unavailable"
+                    key={attachment.id}
+                  >
+                    <AlertTriangle size={16} />
+                    <span>
+                      <strong>{attachment.name}</strong>
+                      <small>Image unavailable after resume</small>
+                    </span>
+                  </div>
+                );
+              }
+              return (
                 <div className="message-file" key={attachment.id}>
                   <FileCode2 size={16} />
                   <span>
@@ -449,8 +476,8 @@ function UserMessage({
                     <small>{formatBytes(attachment.size)}</small>
                   </span>
                 </div>
-              ),
-            )}
+              );
+            })}
           </div>
         )}
       </div>
@@ -505,6 +532,11 @@ function AssistantMessage({
       ? `${specialistExecutions.length} DAG workers · ${handoffs.length} dependencies`
       : `${specialistExecutions.length} process specialists · ${handoffs.length} handoffs`
     : null;
+  const executionReceipt = message.executionReceipt ?? null;
+  const proposalArtifacts =
+    executionReceipt?.status === "proposal_ready"
+      ? proposalArtifactsForMessage(message)
+      : [];
   const status = message.failed
     ? "failed"
     : message.cancelled
@@ -568,25 +600,50 @@ function AssistantMessage({
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
           {message.pending && <span className="stream-cursor" />}
         </div>
-        {message.artifact && (
-          <button className="artifact-card" onClick={() => onOpenArtifact(message.artifact!)}>
+        {executionReceipt && (
+          <div
+            className={`execution-outcome execution-outcome--${executionReceipt.status}`}
+            role="status"
+          >
+            {executionReceipt.status === "proposal_ready" ? (
+              <GitBranch size={13} />
+            ) : (
+              <Check size={13} />
+            )}
+            <span>
+              {executionReceipt.status === "proposal_ready"
+                ? "Proposal ready for approval"
+                : "Answer only - no files changed"}
+            </span>
+          </div>
+        )}
+        {proposalArtifacts.map((artifact) => (
+          <button
+            className="artifact-card"
+            key={artifact.proposalId || artifact.path}
+            onClick={() => onOpenArtifact(artifact)}
+          >
             <span className="artifact-icon">
               <GitBranch size={18} />
             </span>
             <span className="artifact-copy">
-              <span>{message.artifact.title}</span>
-              <small>{message.artifact.path}</small>
+              <span>{artifact.title}</span>
+              <small>{artifact.path}</small>
             </span>
             <span className="artifact-stats">
-              <span className="diff-stat diff-stat--add">+{message.artifact.additions}</span>
-              <span className="diff-stat diff-stat--remove">−{message.artifact.deletions}</span>
+              <span className="diff-stat diff-stat--add">
+                +{artifact.additions}
+              </span>
+              <span className="diff-stat diff-stat--remove">
+                −{artifact.deletions}
+              </span>
             </span>
             <span className="artifact-review">
               Review
               <ArrowUpRight size={14} />
             </span>
           </button>
-        )}
+        ))}
         <div className="message-footer">
           <div className="message-sources">
             <span className={`message-run-status message-run-status--${status}`}>
